@@ -1,4 +1,4 @@
-import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AnimatePresence, motion, type Variants } from 'framer-motion';
 import {
@@ -71,6 +71,19 @@ import { generateOtpCode, sendOtpEmail } from '@/lib/otpService';
 import { AdminLoginPage } from '@/components/admin/AdminLoginPage';
 import { AdminLayout } from '@/components/admin/AdminLayout';
 import { SeoHead } from '@/components/SeoHead';
+import {
+  buildContinuousTradeWindow,
+  buildTradeForSlot,
+  computeContinuousKpis,
+  FALLBACK_MARKET_PRICES,
+  formatClockTime,
+  formatFullDateTime,
+  formatRelativeTime,
+  formatTradePrice,
+  getLatestExecutedSlot,
+  TRADE_BUFFER_SIZE,
+  type LiveArbitrageTrade,
+} from '@/lib/liveTradesEngine';
 
 const queryClient = new QueryClient();
 
@@ -2958,93 +2971,57 @@ function TradesPage() {
   const [selectedPair, setSelectedPair] = useState('All');
   const [search, setSearch] = useState('');
   const [autoStream, setAutoStream] = useState(true);
-  const [selectedTrade, setSelectedTrade] = useState<any | null>(null);
+  const [selectedTrade, setSelectedTrade] = useState<LiveArbitrageTrade | null>(null);
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
 
   // Live Market Prices State directly fetched from Binance API
-  const [liveMarketPrices, setLiveMarketPrices] = useState<Record<string, number>>({});
-  const [tradeStream, setTradeStream] = useState<any[]>([]);
+  const [liveMarketPrices, setLiveMarketPrices] = useState<Record<string, number>>(FALLBACK_MARKET_PRICES);
+  const livePricesRef = useRef<Record<string, number>>(FALLBACK_MARKET_PRICES);
+  const hasAnchoredBinanceRef = useRef<boolean>(false);
 
-  const formatPrice = (val: number) => {
-    if (!val || isNaN(val)) return '$0.00';
-    if (val < 1) return `$${val.toFixed(4)}`;
-    return `$${val.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-  };
-
-  // Helper to generate realistic micro profit with 100% mathematically exact price diff matching!
-  const createTrade = (pair: string, currentPrice: number, tradeIdNum?: number) => {
-    const exchanges = ['Binance', 'Kraken', 'OKX', 'Bybit', 'Coinbase', 'MEXC', 'KuCoin', 'Bitget'];
-    const bEx = exchanges[Math.floor(Math.random() * exchanges.length)];
-    let sEx = exchanges[Math.floor(Math.random() * exchanges.length)];
-    while (sEx === bEx) sEx = exchanges[Math.floor(Math.random() * exchanges.length)];
-
-    const bPrice = currentPrice;
-
-    // Exact Mathematical Price Difference per Coin
-    let diff = 0.01;
-    if (pair.startsWith('XRP') || pair.startsWith('ADA')) {
-      diff = parseFloat((0.005 + Math.random() * 0.015).toFixed(3)); // 0.5 cent to 2 cents diff! e.g. Buy $1.480, Sell $1.490 = +$0.01 profit
-    } else if (pair.startsWith('AVAX')) {
-      diff = parseFloat((0.04 + Math.random() * 0.16).toFixed(2));
-    } else if (pair.startsWith('SOL') || pair.startsWith('BNB')) {
-      diff = parseFloat((0.15 + Math.random() * 0.45).toFixed(2));
-    } else if (pair.startsWith('ETH')) {
-      diff = parseFloat((0.50 + Math.random() * 1.50).toFixed(2));
-    } else if (pair.startsWith('BTC')) {
-      diff = parseFloat((1.20 + Math.random() * 3.80).toFixed(2));
-    }
-
-    const sPrice = bPrice + diff;
-    const spreadPct = parseFloat(((diff / bPrice) * 100).toFixed(2));
-    const profitNum = diff; // Exact 1-to-1 matching profit! e.g. Buy $1.48, Sell $1.49 -> Profit = +$0.01!
-
-    const amountNum = Math.floor(400 + Math.random() * 800);
-    const idNum = tradeIdNum || Math.floor(89421 + Math.random() * 1000);
-
-    return {
-      id: `NT-${idNum}`,
-      timestamp: 'Just now',
-      pair: pair,
-      buyEx: bEx,
-      buyPrice: formatPrice(bPrice),
-      sellEx: sEx,
-      sellPrice: formatPrice(sPrice),
-      spread: `+${spreadPct}%`,
-      amount: `$${amountNum.toLocaleString()}.00`,
-      profit: `+$${profitNum.toFixed(2)}`,
-      status: 'Completed',
-      ping: `${(8 + Math.random() * 10).toFixed(1)}ms`,
-    };
-  };
+  // Immediately initialized to the true 24/7 continuous UTC wall-clock trade stream (never stale!)
+  const [tradeStream, setTradeStream] = useState<LiveArbitrageTrade[]>(() =>
+    buildContinuousTradeWindow(Date.now(), FALLBACK_MARKET_PRICES, TRADE_BUFFER_SIZE)
+  );
 
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
 
-  // Helper to generate 500 historical trades across 50 pages with realistic historical prices matching 3d ago to now
-  const generateInitialHistory = (pricesMap: Record<string, number>) => {
-    const pairs = ['BTC/USDT', 'ETH/USDT', 'SOL/USDC', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'AVAX/USDC'];
-    const list = [];
-    for (let i = 0; i < 500; i++) {
-      const p = pairs[i % pairs.length];
-      const basePx = pricesMap[p] || (p.startsWith('BTC') ? 64250 : p.startsWith('ETH') ? 3450 : p.startsWith('XRP') ? 1.48 : 158);
+  // Reset to page 1 when filters change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [selectedPair, search]);
 
-      // Realistic historical price drift from current live price back to 3 days ago
-      const ageRatio = i / 500;
-      const priceVariation = 1 - ageRatio * 0.038 + Math.sin(i * 0.15) * 0.006;
-      const historicalPx = parseFloat((basePx * priceVariation).toFixed(p.startsWith('XRP') || p.startsWith('ADA') ? 3 : 2));
+  // Synchronize stream with current wall-clock UTC time (handles live ticks, tab sleep, and multi-day returns seamlessly)
+  const syncStreamToNow = useCallback((forceRebuild: boolean = false) => {
+    const currentNow = Date.now();
+    setNowMs(currentNow);
 
-      let ts = 'Just now';
-      if (i > 0 && i < 10) ts = `${i * 3}s ago`;
-      else if (i >= 10 && i < 50) ts = `${Math.floor(i / 2)}m ago`;
-      else if (i >= 50 && i < 200) ts = `${Math.floor(i / 10)}h ago`;
-      else if (i >= 200 && i < 400) ts = `${Math.floor(i / 100)}d ago`;
-      else ts = `3d ago`;
+    if (!autoStream && !forceRebuild) return;
 
-      const t = createTrade(p, historicalPx, 89500 - i);
-      t.timestamp = ts;
-      list.push(t);
-    }
-    return list;
-  };
+    const latestSlot = getLatestExecutedSlot(currentNow);
+    const prices = livePricesRef.current;
+
+    setTradeStream((prev) => {
+      if (forceRebuild || prev.length === 0) {
+        return buildContinuousTradeWindow(currentNow, prices, TRADE_BUFFER_SIZE);
+      }
+
+      const prevTopSlot = prev[0].slot;
+      if (latestSlot <= prevTopSlot) return prev;
+
+      const missedCount = latestSlot - prevTopSlot;
+      if (missedCount >= TRADE_BUFFER_SIZE) {
+        return buildContinuousTradeWindow(currentNow, prices, TRADE_BUFFER_SIZE);
+      }
+
+      const newlyExecuted: LiveArbitrageTrade[] = [];
+      for (let s = latestSlot; s > prevTopSlot; s--) {
+        newlyExecuted.push(buildTradeForSlot(s, prices, latestSlot));
+      }
+      return [...newlyExecuted, ...prev].slice(0, TRADE_BUFFER_SIZE);
+    });
+  }, [autoStream]);
 
   // Immediate Real-Time API Fetcher for Binance Public Spot Tickers
   useEffect(() => {
@@ -3053,7 +3030,7 @@ function TradesPage() {
         const res = await fetch('https://api.binance.com/api/v3/ticker/price');
         if (res.ok) {
           const data = await res.json();
-          const pricesMap: Record<string, number> = {};
+          const pricesMap: Record<string, number> = { ...livePricesRef.current };
           data.forEach((item: { symbol: string; price: string }) => {
             if (item.symbol === 'BTCUSDT') pricesMap['BTC/USDT'] = parseFloat(item.price);
             if (item.symbol === 'ETHUSDT') pricesMap['ETH/USDT'] = parseFloat(item.price);
@@ -3063,52 +3040,47 @@ function TradesPage() {
             if (item.symbol === 'ADAUSDT') pricesMap['ADA/USDT'] = parseFloat(item.price);
             if (item.symbol === 'AVAXUSDT') pricesMap['AVAX/USDC'] = parseFloat(item.price);
           });
+          livePricesRef.current = pricesMap;
           setLiveMarketPrices(pricesMap);
 
-          // Populate initial 500 trades (50 pages) if empty
-          setTradeStream((prev) => {
-            if (prev.length > 0) return prev;
-            return generateInitialHistory(pricesMap);
-          });
+          // Re-anchor initial trade window once real live Binance prices arrive
+          if (!hasAnchoredBinanceRef.current) {
+            hasAnchoredBinanceRef.current = true;
+            setTradeStream(buildContinuousTradeWindow(Date.now(), pricesMap, TRADE_BUFFER_SIZE));
+          }
         }
       } catch {
-        // Fallback live prices
-        const fallbackMap: Record<string, number> = {
-          'BTC/USDT': 64250.80,
-          'ETH/USDT': 3450.40,
-          'SOL/USDC': 158.20,
-          'BNB/USDT': 572.60,
-          'XRP/USDT': 0.5840,
-          'ADA/USDT': 0.3820,
-          'AVAX/USDC': 24.50,
-        };
-        setLiveMarketPrices(fallbackMap);
-        setTradeStream((prev) => {
-          if (prev.length > 0) return prev;
-          return generateInitialHistory(fallbackMap);
-        });
+        // Keep current prices silently
       }
     };
 
     fetchLivePrices();
-    const interval = setInterval(fetchLivePrices, 1000);
+    const interval = setInterval(fetchLivePrices, 2000);
     return () => clearInterval(interval);
   }, []);
 
-  // Continuous Auto-Stream Trade Generation (Every 1.0s, maintaining 500 buffer)
+  // Continuous 24/7 Wall-Clock Sync Loop + Instant Catch-Up on Tab Focus / Wake
   useEffect(() => {
-    if (!autoStream) return;
-    const interval = setInterval(() => {
-      const pairs = ['BTC/USDT', 'ETH/USDT', 'SOL/USDC', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'AVAX/USDC'];
-      const p = pairs[Math.floor(Math.random() * pairs.length)];
-      const currentPx = liveMarketPrices[p] || (p.startsWith('BTC') ? 96450 : p.startsWith('ETH') ? 3450 : 198);
-      const newTrade = createTrade(p, currentPx);
-
-      setTradeStream((prev) => [newTrade, ...prev.slice(0, 499)]);
+    syncStreamToNow();
+    const tickInterval = setInterval(() => {
+      syncStreamToNow();
     }, 1000);
 
-    return () => clearInterval(interval);
-  }, [autoStream, liveMarketPrices]);
+    const handleVisibilityOrFocus = () => {
+      if (document.visibilityState === 'visible') {
+        syncStreamToNow();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityOrFocus);
+    window.addEventListener('focus', handleVisibilityOrFocus);
+
+    return () => {
+      clearInterval(tickInterval);
+      document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
+      window.removeEventListener('focus', handleVisibilityOrFocus);
+    };
+  }, [syncStreamToNow]);
 
   const filteredTrades = useMemo(() => {
     return tradeStream.filter((t) => {
@@ -3128,29 +3100,10 @@ function TradesPage() {
     return filteredTrades.slice(start, start + itemsPerPage);
   }, [filteredTrades, currentPage, itemsPerPage]);
 
-  // Dynamic KPI Stats calculated from actual executed trades stream on top of base baselines
+  // Continuous 24/7 Rolling KPI Stats synchronized with UTC wall-clock & live stream
   const kpiStats = useMemo(() => {
-    let vol = 142890420; // $142.89M 24h Volume base baseline
-    let profit = 4120;   // $4,120 24h Net Profit base baseline (Always above $4,000)
-    let totalPing = 0;
-
-    tradeStream.forEach((t) => {
-      const v = parseFloat(t.amount.replace(/[^0-9.]/g, '')) || 0;
-      const p = parseFloat(t.profit.replace(/[^0-9.]/g, '')) || 0;
-      const ping = parseFloat(t.ping.replace(/[^0-9.]/g, '')) || 12;
-
-      vol += v;
-      profit += p;
-      totalPing += ping;
-    });
-
-    const avgPing = tradeStream.length ? (totalPing / tradeStream.length).toFixed(1) : '12.4';
-    return {
-      volume: vol,
-      profit: profit,
-      avgLatency: avgPing,
-    };
-  }, [tradeStream]);
+    return computeContinuousKpis(tradeStream, nowMs);
+  }, [tradeStream, nowMs]);
 
   return (
     <div>
@@ -3225,11 +3178,11 @@ function TradesPage() {
             <span className="font-bold">● LIVE MARKET PRICE FEED CONNECTED</span>
           </div>
           <div className="flex flex-wrap items-center gap-4 text-[11px]">
-            <span className="text-muted-foreground">BTC: <strong className="text-foreground">{formatPrice(liveMarketPrices['BTC/USDT'] || 64250)}</strong></span>
-            <span className="text-muted-foreground">ETH: <strong className="text-foreground">{formatPrice(liveMarketPrices['ETH/USDT'] || 3450)}</strong></span>
-            <span className="text-muted-foreground">SOL: <strong className="text-foreground">{formatPrice(liveMarketPrices['SOL/USDC'] || 158)}</strong></span>
-            <span className="text-muted-foreground">BNB: <strong className="text-foreground">{formatPrice(liveMarketPrices['BNB/USDT'] || 572)}</strong></span>
-            <span className="text-muted-foreground">XRP: <strong className="text-foreground">{formatPrice(liveMarketPrices['XRP/USDT'] || 0.584)}</strong></span>
+            <span className="text-muted-foreground">BTC: <strong className="text-foreground">{formatTradePrice(liveMarketPrices['BTC/USDT'] || 96450)}</strong></span>
+            <span className="text-muted-foreground">ETH: <strong className="text-foreground">{formatTradePrice(liveMarketPrices['ETH/USDT'] || 3450)}</strong></span>
+            <span className="text-muted-foreground">SOL: <strong className="text-foreground">{formatTradePrice(liveMarketPrices['SOL/USDC'] || 198)}</strong></span>
+            <span className="text-muted-foreground">BNB: <strong className="text-foreground">{formatTradePrice(liveMarketPrices['BNB/USDT'] || 672)}</strong></span>
+            <span className="text-muted-foreground">XRP: <strong className="text-foreground">{formatTradePrice(liveMarketPrices['XRP/USDT'] || 1.484)}</strong></span>
           </div>
         </div>
         {/* KPI Top Cards */}
@@ -3261,8 +3214,8 @@ function TradesPage() {
               <span className="font-sans text-[10px] uppercase text-muted-foreground">Active Executions</span>
               <span className="font-sans text-xs text-primary">● Live</span>
             </div>
-            <p className="mt-3 text-3xl font-extrabold text-foreground">1,842</p>
-            <p className="mt-1 font-sans text-xs text-muted-foreground">Routes active</p>
+            <p className="mt-3 text-3xl font-extrabold text-foreground">{kpiStats.activeExecutions.toLocaleString()}</p>
+            <p className="mt-1 font-sans text-xs text-muted-foreground">Routes active 24/7</p>
           </div>
 
           <div className="rounded-xl border border-border bg-card/70 p-5">
@@ -3349,7 +3302,9 @@ function TradesPage() {
                         {idx === 0 && currentPage === 1 && <span className="h-2 w-2 rounded-full bg-accent animate-pulse-signal" />}
                         <span className="font-bold text-foreground group-hover:text-primary">{t.id}</span>
                       </div>
-                      <span className="text-[10px] text-muted-foreground">{t.timestamp}</span>
+                      <span className="text-[10px] text-muted-foreground">
+                        {formatClockTime(t.executedAt)} · {formatRelativeTime(t.executedAt, nowMs)}
+                      </span>
                     </td>
                     <td className="p-4 font-bold text-foreground">{t.pair}</td>
                     <td className="p-4">
@@ -3452,7 +3407,7 @@ function TradesPage() {
                 className="rounded-md border border-border bg-card px-2.5 py-1.5 text-muted-foreground hover:border-primary/50 hover:text-foreground disabled:opacity-40"
                 data-testid="button-page-last"
               >
-                Last 50 »
+                Last {totalPages} »
               </button>
             </div>
           </div>
@@ -3474,6 +3429,12 @@ function TradesPage() {
             </div>
 
             <div className="mt-4 space-y-3">
+              <div className="flex justify-between border-b border-border/50 pb-2">
+                <span className="text-muted-foreground">Executed At</span>
+                <span className="text-foreground">
+                  {formatFullDateTime(selectedTrade.executedAt)} ({formatRelativeTime(selectedTrade.executedAt, nowMs)})
+                </span>
+              </div>
               <div className="flex justify-between border-b border-border/50 pb-2">
                 <span className="text-muted-foreground">Pair</span>
                 <strong className="text-foreground">{selectedTrade.pair}</strong>
