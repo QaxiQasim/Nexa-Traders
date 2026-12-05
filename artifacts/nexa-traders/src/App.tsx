@@ -74,7 +74,6 @@ import { SeoHead } from '@/components/SeoHead';
 import {
   buildContinuousTradeWindow,
   buildTradeForSlot,
-  computeContinuousKpis,
   FALLBACK_MARKET_PRICES,
   formatClockTime,
   formatFullDateTime,
@@ -3100,11 +3099,6 @@ function TradesPage() {
     return filteredTrades.slice(start, start + itemsPerPage);
   }, [filteredTrades, currentPage, itemsPerPage]);
 
-  // Continuous 24/7 Rolling KPI Stats synchronized with UTC wall-clock & live stream
-  const kpiStats = useMemo(() => {
-    return computeContinuousKpis(tradeStream, nowMs);
-  }, [tradeStream, nowMs]);
-
   return (
     <div>
       {/* Ultra-Premium AI Intelligence Hero Banner */}
@@ -3185,51 +3179,8 @@ function TradesPage() {
             <span className="text-muted-foreground">XRP: <strong className="text-foreground">{formatTradePrice(liveMarketPrices['XRP/USDT'] || 1.484)}</strong></span>
           </div>
         </div>
-        {/* KPI Top Cards */}
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-xl border border-primary/40 bg-card/70 p-5 shadow-[0_0_30px_rgba(232,185,73,0.1)]">
-            <div className="flex items-center justify-between">
-              <span className="font-sans text-[10px] uppercase text-muted-foreground">24h Total Volume</span>
-              <span className="h-2 w-2 rounded-full bg-accent animate-pulse-signal" />
-            </div>
-            <p className="mt-3 text-3xl font-extrabold text-foreground">
-              ${kpiStats.volume.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-            </p>
-            <p className="mt-1 font-sans text-xs text-accent">↑ +18.4% 24h routed</p>
-          </div>
-
-          <div className="rounded-xl border border-accent/40 bg-card/70 p-5">
-            <div className="flex items-center justify-between">
-              <span className="font-sans text-[10px] uppercase text-muted-foreground">24h Net Profit</span>
-              <Sparkles size={16} className="text-accent" />
-            </div>
-            <p className="mt-3 text-3xl font-extrabold text-accent">
-              +${kpiStats.profit.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-            </p>
-            <p className="mt-1 font-sans text-xs text-muted-foreground">99.84% win rate</p>
-          </div>
-
-          <div className="rounded-xl border border-border bg-card/70 p-5">
-            <div className="flex items-center justify-between">
-              <span className="font-sans text-[10px] uppercase text-muted-foreground">Active Executions</span>
-              <span className="font-sans text-xs text-primary">● Live</span>
-            </div>
-            <p className="mt-3 text-3xl font-extrabold text-foreground">{kpiStats.activeExecutions.toLocaleString()}</p>
-            <p className="mt-1 font-sans text-xs text-muted-foreground">Routes active 24/7</p>
-          </div>
-
-          <div className="rounded-xl border border-border bg-card/70 p-5">
-            <div className="flex items-center justify-between">
-              <span className="font-sans text-[10px] uppercase text-muted-foreground">Avg Latency</span>
-              <Zap size={16} className="text-primary" />
-            </div>
-            <p className="mt-3 text-3xl font-extrabold text-primary">{kpiStats.avgLatency} ms</p>
-            <p className="mt-1 font-sans text-xs text-muted-foreground">Sub-14ms HFT speed</p>
-          </div>
-        </div>
-
         {/* Filter & Live Ticker Controls */}
-        <div className="mt-10 flex flex-col gap-4 rounded-2xl border border-border bg-card/60 p-4 lg:flex-row lg:items-center lg:justify-between">
+        <div className="mt-6 flex flex-col gap-4 rounded-2xl border border-border bg-card/60 p-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="inline-flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-secondary/50 border border-white/10 backdrop-blur-md">
             {['All', 'BTC/USDT', 'ETH/USDT', 'SOL/USDC', 'BNB/USDT', 'XRP/USDT'].map((p) => (
               <button
