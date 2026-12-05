@@ -2973,8 +2973,11 @@ function TradesPage() {
   const [selectedTrade, setSelectedTrade] = useState<LiveArbitrageTrade | null>(null);
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
 
-  // Live Market Prices State directly fetched from Binance API
+  // Live Market Prices, 24h Stats & Sparkline History directly fetched from Binance API
   const [liveMarketPrices, setLiveMarketPrices] = useState<Record<string, number>>(FALLBACK_MARKET_PRICES);
+  const [liveMarketMeta, setLiveMarketMeta] = useState<
+    Record<string, { changePct?: number; high?: number; low?: number; dir: 'up' | 'down' | 'flat'; history: number[] }>
+  >({});
   const livePricesRef = useRef<Record<string, number>>(FALLBACK_MARKET_PRICES);
   const hasAnchoredBinanceRef = useRef<boolean>(false);
 
@@ -3022,27 +3025,109 @@ function TradesPage() {
     });
   }, [autoStream]);
 
-  // Immediate Real-Time API Fetcher for Binance Public Spot Tickers
+  // Immediate Real-Time API Fetcher for Binance Public Spot Tickers (Prices + 24h Stats + Rolling Sparkline)
   useEffect(() => {
+    const symbolToPair: Record<string, string> = {
+      BTCUSDT: 'BTC/USDT',
+      ETHUSDT: 'ETH/USDT',
+      SOLUSDT: 'SOL/USDC',
+      BNBUSDT: 'BNB/USDT',
+      XRPUSDT: 'XRP/USDT',
+      ADAUSDT: 'ADA/USDT',
+      AVAXUSDT: 'AVAX/USDC',
+    };
+    const symbolsParam = encodeURIComponent(JSON.stringify(Object.keys(symbolToPair)));
+
+    const buildSeedHistory = (price: number, changePct: number = 0) => {
+      const points: number[] = [];
+      const drift = (changePct / 100) * 0.12;
+      for (let i = 11; i >= 0; i--) {
+        const ratio = i / 11;
+        const wave = Math.sin(i * 1.15 + price) * 0.0014 + Math.cos(i * 0.7) * 0.0008;
+        points.push(price * (1 - drift * ratio + wave * ratio));
+      }
+      points[points.length - 1] = price;
+      return points;
+    };
+
     const fetchLivePrices = async () => {
+      try {
+        const res = await fetch(`https://api.binance.com/api/v3/ticker/24hr?symbols=${symbolsParam}`);
+        if (res.ok) {
+          const data = await res.json();
+          const prevPrices = livePricesRef.current;
+          const pricesMap: Record<string, number> = { ...prevPrices };
+          const incomingMeta: Record<string, { price: number; changePct?: number; high?: number; low?: number; dir: 'up' | 'down' | 'flat' }> = {};
+
+          if (Array.isArray(data)) {
+            data.forEach((item: { symbol: string; lastPrice: string; priceChangePercent: string; highPrice: string; lowPrice: string }) => {
+              const pairKey = symbolToPair[item.symbol];
+              if (pairKey) {
+                const px = parseFloat(item.lastPrice);
+                const chg = parseFloat(item.priceChangePercent);
+                const hi = parseFloat(item.highPrice);
+                const lo = parseFloat(item.lowPrice);
+                if (!Number.isNaN(px) && px > 0) {
+                  const prevPx = prevPrices[pairKey];
+                  const dir: 'up' | 'down' | 'flat' =
+                    prevPx && px > prevPx ? 'up' : prevPx && px < prevPx ? 'down' : 'flat';
+                  pricesMap[pairKey] = px;
+                  incomingMeta[pairKey] = {
+                    price: px,
+                    changePct: Number.isNaN(chg) ? undefined : chg,
+                    high: Number.isNaN(hi) ? undefined : hi,
+                    low: Number.isNaN(lo) ? undefined : lo,
+                    dir,
+                  };
+                }
+              }
+            });
+          }
+
+          livePricesRef.current = pricesMap;
+          setLiveMarketPrices(pricesMap);
+          setLiveMarketMeta((prev) => {
+            const next = { ...prev };
+            for (const [pairKey, info] of Object.entries(incomingMeta)) {
+              const existingHist = prev[pairKey]?.history;
+              const updatedHist =
+                existingHist && existingHist.length > 0
+                  ? [...existingHist.slice(-17), info.price]
+                  : buildSeedHistory(info.price, info.changePct || 0);
+              next[pairKey] = {
+                changePct: info.changePct,
+                high: info.high,
+                low: info.low,
+                dir: info.dir,
+                history: updatedHist,
+              };
+            }
+            return next;
+          });
+
+          if (!hasAnchoredBinanceRef.current) {
+            hasAnchoredBinanceRef.current = true;
+            setTradeStream(buildContinuousTradeWindow(Date.now(), pricesMap, TRADE_BUFFER_SIZE));
+          }
+          return;
+        }
+      } catch {
+        // Fall through to lightweight price endpoint
+      }
+
       try {
         const res = await fetch('https://api.binance.com/api/v3/ticker/price');
         if (res.ok) {
           const data = await res.json();
-          const pricesMap: Record<string, number> = { ...livePricesRef.current };
+          const prevPrices = livePricesRef.current;
+          const pricesMap: Record<string, number> = { ...prevPrices };
           data.forEach((item: { symbol: string; price: string }) => {
-            if (item.symbol === 'BTCUSDT') pricesMap['BTC/USDT'] = parseFloat(item.price);
-            if (item.symbol === 'ETHUSDT') pricesMap['ETH/USDT'] = parseFloat(item.price);
-            if (item.symbol === 'SOLUSDT') pricesMap['SOL/USDC'] = parseFloat(item.price);
-            if (item.symbol === 'BNBUSDT') pricesMap['BNB/USDT'] = parseFloat(item.price);
-            if (item.symbol === 'XRPUSDT') pricesMap['XRP/USDT'] = parseFloat(item.price);
-            if (item.symbol === 'ADAUSDT') pricesMap['ADA/USDT'] = parseFloat(item.price);
-            if (item.symbol === 'AVAXUSDT') pricesMap['AVAX/USDC'] = parseFloat(item.price);
+            const pairKey = symbolToPair[item.symbol];
+            if (pairKey) pricesMap[pairKey] = parseFloat(item.price);
           });
           livePricesRef.current = pricesMap;
           setLiveMarketPrices(pricesMap);
 
-          // Re-anchor initial trade window once real live Binance prices arrive
           if (!hasAnchoredBinanceRef.current) {
             hasAnchoredBinanceRef.current = true;
             setTradeStream(buildContinuousTradeWindow(Date.now(), pricesMap, TRADE_BUFFER_SIZE));
@@ -3054,7 +3139,7 @@ function TradesPage() {
     };
 
     fetchLivePrices();
-    const interval = setInterval(fetchLivePrices, 2000);
+    const interval = setInterval(fetchLivePrices, 2500);
     return () => clearInterval(interval);
   }, []);
 
@@ -3165,18 +3250,174 @@ function TradesPage() {
       </section>
 
       <section className="mx-auto max-w-7xl px-5 py-12 lg:px-8 lg:py-16">
-        {/* Real-time Ticker Feed Banner */}
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent/40 bg-accent/10 px-4 py-3 font-sans text-xs text-accent backdrop-blur-md shadow-[0_0_20px_rgba(16,185,129,0.15)]">
-          <div className="flex items-center gap-2">
-            <span className="h-2.5 w-2.5 rounded-full bg-accent animate-pulse-signal" />
-            <span className="font-bold">● LIVE MARKET PRICE FEED CONNECTED</span>
+        {/* Classic Interactive Spot Market Watch */}
+        <div className="mb-6">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-0.5">
+            <div className="flex items-center gap-2.5">
+              <span className="h-2 w-2 rounded-full bg-emerald-500" />
+              <span className="font-sans text-xs font-semibold uppercase tracking-[0.14em] text-foreground/90">
+                Spot Market Watch
+              </span>
+              <span className="hidden text-[11px] text-muted-foreground sm:inline">
+                · Click any pair to filter live executions
+              </span>
+            </div>
+            <div className="flex items-center gap-3 font-mono text-[11px] text-muted-foreground">
+              {selectedPair !== 'All' && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedPair('All')}
+                  className="rounded border border-primary/40 bg-primary/10 px-2 py-0.5 font-sans text-[10px] font-semibold text-primary transition hover:bg-primary/20"
+                >
+                  Filter: {selectedPair} ×
+                </button>
+              )}
+              <span className="tabular-nums">
+                {new Date(nowMs).toUTCString().slice(17, 25)} UTC
+              </span>
+            </div>
           </div>
-          <div className="flex flex-wrap items-center gap-4 text-[11px]">
-            <span className="text-muted-foreground">BTC: <strong className="text-foreground">{formatTradePrice(liveMarketPrices['BTC/USDT'] || 96450)}</strong></span>
-            <span className="text-muted-foreground">ETH: <strong className="text-foreground">{formatTradePrice(liveMarketPrices['ETH/USDT'] || 3450)}</strong></span>
-            <span className="text-muted-foreground">SOL: <strong className="text-foreground">{formatTradePrice(liveMarketPrices['SOL/USDC'] || 198)}</strong></span>
-            <span className="text-muted-foreground">BNB: <strong className="text-foreground">{formatTradePrice(liveMarketPrices['BNB/USDT'] || 672)}</strong></span>
-            <span className="text-muted-foreground">XRP: <strong className="text-foreground">{formatTradePrice(liveMarketPrices['XRP/USDT'] || 1.484)}</strong></span>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            {[
+              { symbol: 'BTC', name: 'Bitcoin', icon: '₿', accent: 'text-amber-400 bg-amber-500/10 border-amber-500/20', pair: 'BTC/USDT', fallback: 96450 },
+              { symbol: 'ETH', name: 'Ethereum', icon: 'Ξ', accent: 'text-slate-200 bg-slate-400/10 border-slate-400/20', pair: 'ETH/USDT', fallback: 3450 },
+              { symbol: 'SOL', name: 'Solana', icon: '◎', accent: 'text-teal-300 bg-teal-500/10 border-teal-500/20', pair: 'SOL/USDC', fallback: 198 },
+              { symbol: 'BNB', name: 'BNB', icon: '◆', accent: 'text-yellow-400 bg-yellow-500/10 border-yellow-500/20', pair: 'BNB/USDT', fallback: 672 },
+              { symbol: 'XRP', name: 'XRP', icon: '✕', accent: 'text-zinc-200 bg-zinc-400/10 border-zinc-400/20', pair: 'XRP/USDT', fallback: 1.484 },
+            ].map((asset) => {
+              const price = liveMarketPrices[asset.pair] || asset.fallback;
+              const meta = liveMarketMeta[asset.pair];
+              const change = meta?.changePct;
+              const hasChange = typeof change === 'number' && !Number.isNaN(change);
+              const isUp = !hasChange || change >= 0;
+              const isSelected = selectedPair === asset.pair;
+              const pairTradeCount = tradeStream.filter((t) => t.pair === asset.pair).length;
+
+              // Build mini SVG sparkline points
+              const pts = meta?.history && meta.history.length >= 2 ? meta.history : [price * 0.998, price * 0.999, price * 0.9985, price * 1.0005, price];
+              const minP = Math.min(...pts);
+              const maxP = Math.max(...pts);
+              const span = maxP - minP || price * 0.002 || 1;
+              const sparkCoords = pts
+                .map((p, i) => {
+                  const x = (i / (pts.length - 1)) * 68;
+                  const y = 20 - ((p - minP) / span) * 16;
+                  return `${x.toFixed(1)},${y.toFixed(1)}`;
+                })
+                .join(' ');
+
+              // 24h range position (0..100%)
+              const hasRange = typeof meta?.low === 'number' && typeof meta?.high === 'number' && meta.high > meta.low;
+              const rangePct = hasRange
+                ? Math.max(4, Math.min(96, ((price - meta!.low!) / (meta!.high! - meta!.low!)) * 100))
+                : 55;
+
+              const strokeColor = isUp ? '#34d399' : '#fb7185';
+
+              return (
+                <button
+                  key={asset.pair}
+                  type="button"
+                  onClick={() => setSelectedPair(isSelected ? 'All' : asset.pair)}
+                  className={`group relative flex flex-col justify-between rounded-xl border p-3.5 text-left transition-all duration-200 ${
+                    isSelected
+                      ? 'border-primary/70 bg-[#141714] shadow-[0_6px_24px_rgba(232,185,73,0.12)]'
+                      : 'border-white/10 bg-[#0d100f] hover:border-white/25 hover:bg-[#121614]'
+                  }`}
+                >
+                  {/* Top Row: Coin Emblem + Symbol + 24h % */}
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={`flex h-7 w-7 items-center justify-center rounded-lg border font-sans text-xs font-bold ${asset.accent}`}
+                      >
+                        {asset.icon}
+                      </span>
+                      <div>
+                        <div className="font-sans text-xs font-bold leading-none text-foreground">
+                          {asset.symbol}
+                        </div>
+                        <div className="mt-0.5 font-sans text-[10px] text-muted-foreground">
+                          {asset.name}
+                        </div>
+                      </div>
+                    </div>
+
+                    {hasChange ? (
+                      <span
+                        className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums ${
+                          isUp
+                            ? 'bg-emerald-500/10 text-emerald-400'
+                            : 'bg-rose-500/10 text-rose-400'
+                        }`}
+                      >
+                        {isUp ? '+' : ''}
+                        {change.toFixed(2)}%
+                      </span>
+                    ) : (
+                      <span className="font-mono text-[10px] text-muted-foreground">SPOT</span>
+                    )}
+                  </div>
+
+                  {/* Middle Row: Live Price + Interactive Mini Sparkline */}
+                  <div className="mt-3 flex items-end justify-between gap-2">
+                    <div>
+                      <div
+                        className={`font-sans text-base font-bold tracking-tight tabular-nums transition-colors duration-300 ${
+                          meta?.dir === 'up'
+                            ? 'text-emerald-300'
+                            : meta?.dir === 'down'
+                            ? 'text-rose-300'
+                            : 'text-foreground'
+                        }`}
+                      >
+                        {formatTradePrice(price)}
+                      </div>
+                      <div className="mt-0.5 flex items-center gap-1 font-mono text-[10px] text-muted-foreground">
+                        <span>{pairTradeCount} live routes</span>
+                        {isSelected && <span className="text-primary">· Active</span>}
+                      </div>
+                    </div>
+
+                    <svg
+                      viewBox="0 0 68 24"
+                      className="h-6 w-[68px] shrink-0 overflow-visible opacity-85 transition-opacity group-hover:opacity-100"
+                      aria-hidden="true"
+                    >
+                      <polyline
+                        fill="none"
+                        stroke={strokeColor}
+                        strokeWidth="1.6"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        points={sparkCoords}
+                      />
+                    </svg>
+                  </div>
+
+                  {/* Bottom Row: Classic 24h Range Bar */}
+                  <div className="mt-3 border-t border-white/[0.06] pt-2">
+                    <div className="flex items-center justify-between font-mono text-[9px] text-muted-foreground">
+                      <span>24h Range</span>
+                      <span className="tabular-nums">
+                        {hasRange ? `${formatTradePrice(meta!.low!)} – ${formatTradePrice(meta!.high!)}` : 'Live Desk'}
+                      </span>
+                    </div>
+                    <div className="relative mt-1.5 h-1 w-full rounded-full bg-white/[0.08]">
+                      <div
+                        className="h-full rounded-full bg-primary/70 transition-all duration-500"
+                        style={{ width: `${rangePct}%` }}
+                      />
+                      <span
+                        className="absolute top-1/2 h-2 w-2 -translate-y-1/2 rounded-full border border-[#0d100f] bg-primary transition-all duration-500"
+                        style={{ left: `calc(${rangePct}% - 4px)` }}
+                      />
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
           </div>
         </div>
         {/* Filter & Live Ticker Controls */}
