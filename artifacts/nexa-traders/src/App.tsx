@@ -3186,49 +3186,7 @@ function TradesPage() {
 
   return (
     <div>
-      {/* Clean Institutional Live Trades Hero Header */}
-      <section className="relative overflow-hidden border-b border-border/80 bg-gradient-to-b from-[#0b0e0d] via-[#0d1110] to-[#08090a] py-10 lg:py-14">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_70%_50%,rgba(232,185,73,0.12)_0%,rgba(16,185,129,0.04)_50%,transparent_75%)] pointer-events-none" />
-        <div className="absolute inset-0 bg-[linear-gradient(to_right,#e8b94908_1px,transparent_1px),linear-gradient(to_bottom,#e8b94908_1px,transparent_1px)] bg-[size:3rem_3rem] opacity-50 pointer-events-none" />
-
-        <div className="relative mx-auto max-w-7xl px-5 lg:px-8">
-          <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
-            <div className="max-w-2xl">
-              <div className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3.5 py-1 font-sans text-[10px] uppercase tracking-widest text-primary mb-4">
-                <Sparkles size={13} className="text-primary" />
-                NEURAL ARBITRAGE SYSTEM V4 · REAL TIME ENGINE
-              </div>
-              <h1 className="text-3xl font-extrabold tracking-tight text-foreground sm:text-5xl leading-[1.1]">
-                Arbitrage Live Trades
-              </h1>
-              <p className="mt-4 text-sm leading-relaxed text-muted-foreground sm:text-base">
-                Watch sub-14ms cross-exchange arbitrage routes execute in real-time across 18+ connected venues. Powered by autonomous orderbook scanning and tick-by-tick routing.
-              </p>
-            </div>
-
-            {/* Live Bot Execution Highlights */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 font-sans text-xs lg:shrink-0">
-              <div className="rounded-xl border border-primary/30 bg-[#121614]/80 px-4 py-3 backdrop-blur-md">
-                <div className="text-[10px] text-muted-foreground uppercase">Bot Status</div>
-                <div className="mt-1 flex items-center gap-1.5 font-bold text-accent">
-                  <span className="h-2 w-2 rounded-full bg-accent animate-pulse-signal" />
-                  AUTONOMOUS
-                </div>
-              </div>
-              <div className="rounded-xl border border-border/80 bg-card/60 px-4 py-3 backdrop-blur-md">
-                <div className="text-[10px] text-muted-foreground uppercase">Execution Speed</div>
-                <div className="mt-1 font-bold text-primary">Sub-14ms</div>
-              </div>
-              <div className="rounded-xl border border-border/80 bg-card/60 px-4 py-3 backdrop-blur-md col-span-2 sm:col-span-1">
-                <div className="text-[10px] text-muted-foreground uppercase">Scanning Venues</div>
-                <div className="mt-1 font-bold text-foreground">18 Global Exchanges</div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-7xl px-5 py-12 lg:px-8 lg:py-16">
+      <section className="mx-auto max-w-7xl px-5 py-8 lg:px-8 lg:py-10">
         {/* Classic Interactive Spot Market Watch */}
         <div className="mb-6">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-0.5">
