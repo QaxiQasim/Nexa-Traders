@@ -3186,63 +3186,42 @@ function TradesPage() {
 
   return (
     <div>
-      {/* Ultra-Premium AI Intelligence Hero Banner */}
-      <section className="relative overflow-hidden border-b border-border/80 bg-gradient-to-b from-[#0b0e0d] via-[#0d1110] to-[#08090a] py-12 lg:py-16">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_70%_50%,rgba(232,185,73,0.15)_0%,rgba(16,185,129,0.05)_50%,transparent_75%)] pointer-events-none" />
-        <div className="absolute inset-0 bg-[linear-gradient(to_right,#e8b94908_1px,transparent_1px),linear-gradient(to_bottom,#e8b94908_1px,transparent_1px)] bg-[size:3rem_3rem] opacity-60 pointer-events-none" />
-        
+      {/* Clean Institutional Live Trades Hero Header */}
+      <section className="relative overflow-hidden border-b border-border/80 bg-gradient-to-b from-[#0b0e0d] via-[#0d1110] to-[#08090a] py-10 lg:py-14">
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_70%_50%,rgba(232,185,73,0.12)_0%,rgba(16,185,129,0.04)_50%,transparent_75%)] pointer-events-none" />
+        <div className="absolute inset-0 bg-[linear-gradient(to_right,#e8b94908_1px,transparent_1px),linear-gradient(to_bottom,#e8b94908_1px,transparent_1px)] bg-[size:3rem_3rem] opacity-50 pointer-events-none" />
+
         <div className="relative mx-auto max-w-7xl px-5 lg:px-8">
-          <div className="grid gap-8 lg:grid-cols-12 lg:items-center">
-            {/* Left Column: Heading & System Telemetry Status */}
-            <div className="lg:col-span-7">
-              <div className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3.5 py-1 font-sans text-[10px] uppercase tracking-widest text-primary mb-4 shadow-[0_0_20px_rgba(232,185,73,0.2)]">
-                <Sparkles size={13} className="animate-spin-slow text-primary" />
+          <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
+            <div className="max-w-2xl">
+              <div className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3.5 py-1 font-sans text-[10px] uppercase tracking-widest text-primary mb-4">
+                <Sparkles size={13} className="text-primary" />
                 NEURAL ARBITRAGE SYSTEM V4 · REAL TIME ENGINE
               </div>
-              <h1 className="text-3xl font-extrabold tracking-tight text-foreground sm:text-5xl lg:text-6xl leading-[1.1]">
+              <h1 className="text-3xl font-extrabold tracking-tight text-foreground sm:text-5xl leading-[1.1]">
                 Arbitrage Live Trades
               </h1>
-              <p className="mt-4 text-sm leading-relaxed text-muted-foreground sm:text-base max-w-2xl">
-                Watch sub-14ms cross-exchange arbitrage routes execute in real-time across 18+ connected venues. Powered by autonomous AI orderbook scanning and tick-by-tick neural routing.
+              <p className="mt-4 text-sm leading-relaxed text-muted-foreground sm:text-base">
+                Watch sub-14ms cross-exchange arbitrage routes execute in real-time across 18+ connected venues. Powered by autonomous orderbook scanning and tick-by-tick routing.
               </p>
-
-              {/* Live Bot Execution Highlights */}
-              <div className="mt-8 grid grid-cols-2 sm:grid-cols-3 gap-3 font-sans text-xs">
-                <div className="rounded-xl border border-primary/30 bg-[#121614]/80 p-3 backdrop-blur-md">
-                  <div className="text-[10px] text-muted-foreground uppercase">Bot Status</div>
-                  <div className="mt-1 flex items-center gap-1.5 font-bold text-accent">
-                    <span className="h-2 w-2 rounded-full bg-accent animate-pulse-signal" />
-                    AUTONOMOUS
-                  </div>
-                </div>
-                <div className="rounded-xl border border-border/80 bg-card/60 p-3 backdrop-blur-md">
-                  <div className="text-[10px] text-muted-foreground uppercase">Execution Speed</div>
-                  <div className="mt-1 font-bold text-primary">Sub-14ms</div>
-                </div>
-                <div className="rounded-xl border border-border/80 bg-card/60 p-3 backdrop-blur-md col-span-2 sm:col-span-1">
-                  <div className="text-[10px] text-muted-foreground uppercase">Scanning Venues</div>
-                  <div className="mt-1 font-bold text-foreground">18 Global Exchanges</div>
-                </div>
-              </div>
             </div>
 
-            {/* Right Column: High-Tech Cyber Robot Graphic Container */}
-            <div className="lg:col-span-5 flex justify-center lg:justify-end">
-              <div className="relative w-full max-w-md overflow-hidden rounded-3xl border border-primary/40 bg-gradient-to-b from-[#141917] to-[#0c0f0f] p-3 shadow-[0_0_60px_rgba(232,185,73,0.25)] group backdrop-blur-2xl">
-                <div className="absolute inset-0 bg-gradient-to-t from-[#08090a] via-transparent to-transparent z-10 opacity-40 pointer-events-none" />
-                <div className="relative overflow-hidden rounded-2xl border border-border/80 bg-black aspect-square">
-                  <img
-                    src="/ai-bot-hero.jpg"
-                    alt="Autonomous AI Arbitrage Trading Robot"
-                    className="h-full w-full object-cover rounded-2xl transition-transform duration-700 group-hover:scale-105"
-                    data-testid="img-ai-bot-trades"
-                  />
-                  {/* Floating Overlay Badge */}
-                  <div className="absolute top-3 left-3 z-20 inline-flex items-center gap-2 rounded-lg border border-primary/50 bg-[#0d1010]/90 px-3 py-1.5 font-sans text-[10px] text-primary backdrop-blur-md shadow-xl">
-                    <span className="h-2 w-2 rounded-full bg-accent animate-ping" />
-                    AI ENGINE ACTIVE · SCANNING TICK ORDERBOOKS
-                  </div>
+            {/* Live Bot Execution Highlights */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 font-sans text-xs lg:shrink-0">
+              <div className="rounded-xl border border-primary/30 bg-[#121614]/80 px-4 py-3 backdrop-blur-md">
+                <div className="text-[10px] text-muted-foreground uppercase">Bot Status</div>
+                <div className="mt-1 flex items-center gap-1.5 font-bold text-accent">
+                  <span className="h-2 w-2 rounded-full bg-accent animate-pulse-signal" />
+                  AUTONOMOUS
                 </div>
+              </div>
+              <div className="rounded-xl border border-border/80 bg-card/60 px-4 py-3 backdrop-blur-md">
+                <div className="text-[10px] text-muted-foreground uppercase">Execution Speed</div>
+                <div className="mt-1 font-bold text-primary">Sub-14ms</div>
+              </div>
+              <div className="rounded-xl border border-border/80 bg-card/60 px-4 py-3 backdrop-blur-md col-span-2 sm:col-span-1">
+                <div className="text-[10px] text-muted-foreground uppercase">Scanning Venues</div>
+                <div className="mt-1 font-bold text-foreground">18 Global Exchanges</div>
               </div>
             </div>
           </div>
