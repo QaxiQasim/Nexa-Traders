@@ -122,38 +122,38 @@ export function AboutPage() {
     <div className="min-h-screen bg-[#08090a] text-foreground font-sans selection:bg-primary selection:text-primary-foreground">
 
       {/* 🚀 1. HERO SECTION */}
-      <section className="relative overflow-hidden border-b border-white/10 bg-gradient-to-b from-[#0b0e0d] via-[#0d110f] to-[#08090a] pt-24 pb-20 lg:pt-32 lg:pb-28">
+      <section className="relative overflow-hidden border-b border-white/10 bg-gradient-to-b from-[#0b0e0d] via-[#0d110f] to-[#08090a] pt-12 pb-12 sm:pt-24 sm:pb-20 lg:pt-32 lg:pb-28">
         {/* Ambient Radial Spotlight */}
         <div className="absolute top-[-100px] left-1/2 -translate-x-1/2 w-[1000px] h-[600px] bg-[radial-gradient(ellipse_at_center,rgba(232,185,73,0.30)_0%,rgba(16,185,129,0.08)_50%,transparent_80%)] blur-[100px] pointer-events-none rounded-full" />
         <div className="absolute inset-0 bg-[linear-gradient(to_right,#e8b9490a_1px,transparent_1px),linear-gradient(to_bottom,#e8b9490a_1px,transparent_1px)] bg-[size:3rem_3rem] opacity-50 pointer-events-none" />
 
-        <div className="relative z-10 mx-auto max-w-7xl px-5 lg:px-8">
-          <div className="grid gap-12 lg:grid-cols-[1.1fr_1fr] items-center">
+        <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-5 lg:px-8">
+          <div className="grid gap-8 sm:gap-12 lg:grid-cols-[1.1fr_1fr] items-center">
             {/* Left Hero Content */}
             <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
 
 
               {/* Main Heading */}
-              <h1 className="mt-5 text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight text-foreground leading-[1.08]">
+              <h1 className="mt-2 sm:mt-5 text-[1.9rem] sm:text-5xl lg:text-6xl font-black tracking-tight text-foreground leading-[1.1]">
                 Intelligence Built for the Next Era of Crypto Trading.
               </h1>
 
               {/* Supporting Text */}
-              <p className="mt-6 text-sm sm:text-base text-muted-foreground leading-relaxed max-w-xl">
+              <p className="mt-4 sm:mt-6 text-sm sm:text-base text-muted-foreground leading-relaxed max-w-xl">
                 Nexa Traders is an AI-powered crypto arbitrage trading technology platform designed to identify market inefficiencies across multiple cryptocurrency exchanges and intelligently route opportunities in real time.
               </p>
 
               {/* CTAs */}
-              <div className="mt-9 flex flex-wrap items-center gap-4 font-sans">
+              <div className="mt-7 sm:mt-9 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 sm:gap-4 font-sans">
                 <button
                   onClick={() => setLocation('/packages')}
-                  className="rounded-2xl bg-gradient-to-r from-primary via-[#f5c542] to-primary px-8 py-3.5 font-sans text-sm font-bold text-primary-foreground shadow-lg shadow-primary/25 transition-all hover:scale-105 hover:shadow-xl hover:shadow-primary/40 flex items-center gap-2"
+                  className="w-full sm:w-auto justify-center rounded-xl sm:rounded-2xl bg-gradient-to-r from-primary via-[#f5c542] to-primary px-6 sm:px-8 py-3.5 font-sans text-sm font-bold text-primary-foreground shadow-lg shadow-primary/25 transition-all hover:scale-105 hover:shadow-xl hover:shadow-primary/40 flex items-center gap-2"
                 >
                   Explore Nexa <ArrowRight size={15} />
                 </button>
                 <button
                   onClick={scrollToJourney}
-                  className="rounded-2xl border border-white/20 bg-white/[0.05] px-7 py-3.5 font-sans text-sm font-semibold text-foreground hover:bg-white/10 hover:border-primary/50 transition-all flex items-center gap-1.5"
+                  className="w-full sm:w-auto justify-center rounded-xl sm:rounded-2xl border border-white/20 bg-white/[0.05] px-6 sm:px-7 py-3.5 font-sans text-sm font-semibold text-foreground hover:bg-white/10 hover:border-primary/50 transition-all flex items-center gap-1.5"
                 >
                   View Our Journey ↓
                 </button>
@@ -170,18 +170,18 @@ export function AboutPage() {
 
 
       {/* 📜 3. OUR STORY */}
-      <section id="our-story" className="relative overflow-hidden py-20 lg:py-28 font-sans border-b border-white/10">
+      <section id="our-story" className="relative overflow-hidden py-12 sm:py-20 lg:py-28 font-sans border-b border-white/10">
         {/* Background Ambient Spotlights */}
         <div className="absolute top-1/2 left-0 -translate-y-1/2 w-[500px] h-[500px] bg-primary/10 blur-[140px] pointer-events-none rounded-full" />
         <div className="absolute top-1/2 right-0 -translate-y-1/2 w-[500px] h-[500px] bg-primary/5 blur-[140px] pointer-events-none rounded-full" />
 
-        <div className="relative z-10 mx-auto max-w-7xl px-5 lg:px-8">
+        <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-5 lg:px-8">
           {/* Outer Glass Card Frame */}
-          <div className="rounded-3xl border border-white/10 bg-gradient-to-b from-white/[0.04] via-[#0b0e0c]/90 to-[#08090a] p-6 sm:p-10 lg:p-12 backdrop-blur-2xl shadow-[0_0_50px_rgba(0,0,0,0.8)] relative overflow-hidden">
-            <div className="grid gap-10 lg:grid-cols-2 items-center">
+          <div className="rounded-2xl sm:rounded-3xl border border-white/10 bg-gradient-to-b from-white/[0.04] via-[#0b0e0c]/90 to-[#08090a] p-5 sm:p-10 lg:p-12 backdrop-blur-2xl shadow-[0_0_50px_rgba(0,0,0,0.8)] relative overflow-hidden">
+            <div className="grid gap-8 sm:gap-10 lg:grid-cols-2 items-center">
               {/* Left Side */}
               <div>
-                <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight text-foreground leading-[1.15]">
+                <h2 className="text-2xl sm:text-4xl lg:text-5xl font-black tracking-tight text-foreground leading-[1.15]">
                   From an Idea to an Intelligent <span className="text-primary">Trading Infrastructure</span>
                 </h2>
 

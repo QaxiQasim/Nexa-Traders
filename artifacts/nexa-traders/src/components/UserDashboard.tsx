@@ -1432,28 +1432,37 @@ export function UserDashboard() {
       <div className="fixed bottom-0 right-1/4 w-[700px] h-[500px] bg-accent/5 blur-[200px] pointer-events-none rounded-full" />
 
       {/* MOBILE TOP BAR WITH MENU TOGGLE */}
-      <div className="lg:hidden sticky top-0 z-40 border-b border-white/10 bg-[#090d0b]/95 backdrop-blur-xl px-4 py-3 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <div className="grid h-9 w-9 place-items-center rounded-xl bg-primary/20 text-primary border border-primary/40 font-bold">
+      <div className="lg:hidden sticky top-16 z-30 border-b border-white/10 bg-[#090d0b]/95 backdrop-blur-xl px-4 py-2.5 flex items-center justify-between">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-primary/20 text-primary border border-primary/40 font-bold text-sm">
             {(userName || 'User').charAt(0)}
           </div>
-          <div>
-            <h2 className="text-sm font-bold text-foreground">{userName || 'User'}</h2>
-            <span className="text-[10px] text-primary font-sans font-bold">$ {(walletBalance || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })} USDT</span>
+          <div className="min-w-0">
+            <h2 className="text-sm font-bold text-foreground truncate">{userName || 'User'}</h2>
+            <span className="text-[11px] text-primary font-mono font-bold tabular-nums">${(walletBalance || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })} USDT</span>
           </div>
         </div>
 
         <button
           onClick={() => setSidebarOpen(!sidebarOpen)}
-          className="rounded-xl border border-white/10 bg-white/5 p-2 text-muted-foreground hover:text-foreground"
+          aria-label="Toggle dashboard menu"
+          className="rounded-xl border border-white/10 bg-white/5 p-2 text-foreground hover:bg-white/10"
         >
           {sidebarOpen ? <X size={20} /> : <Menu size={20} />}
         </button>
       </div>
 
+      {/* MOBILE SIDEBAR BACKDROP */}
+      {sidebarOpen && (
+        <div
+          onClick={() => setSidebarOpen(false)}
+          className="fixed inset-0 z-40 bg-black/75 backdrop-blur-sm lg:hidden"
+        />
+      )}
+
       {/* LEFT SIDEBAR NAVIGATION */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-72 sm:w-80 bg-[#0a0f0d]/95 backdrop-blur-2xl border-r border-white/10 flex flex-col justify-between p-5 transition-transform duration-300 lg:translate-x-0 lg:static ${
+        className={`fixed inset-y-0 left-0 z-50 w-72 sm:w-80 bg-[#0a0f0d]/95 backdrop-blur-2xl border-r border-white/10 flex flex-col justify-between p-4 sm:p-5 overflow-y-auto transition-transform duration-300 lg:translate-x-0 lg:static ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -1584,18 +1593,19 @@ export function UserDashboard() {
       <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-10 lg:pl-8">
         
         {/* TOP CONTENT HEADER BAR */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-white/10">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 sm:pb-6 border-b border-white/10">
           <div>
-            <div className="flex items-center gap-2 font-sans text-xs text-primary font-bold">
+            <div className="flex items-center gap-2 font-sans text-[11px] sm:text-xs text-primary font-bold">
               <span>NEXATRADES</span>
               <ChevronRight size={12} />
               <span className="capitalize">{activeTab.replace('_', ' ')}</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-foreground mt-1">
+            <h1 className="text-xl sm:text-3xl font-black tracking-tight text-foreground mt-1">
               {activeTab === 'overview' && 'Dashboard Analytics & Overview'}
               {activeTab === 'deposit' && 'Instant BEP20 USDT Deposit Portal'}
               {activeTab === 'packages' && 'My Active Subscription Packages'}
               {activeTab === 'buy' && 'Arbitrage Package Store'}
+              {activeTab === 'team' && 'Referral Network & Team Tree'}
               {activeTab === 'kyc' && 'Identity & KYC Verification'}
               {activeTab === 'withdraw' && 'Instant Withdrawal Portal'}
               {activeTab === 'transactions' && 'Cryptographic Transaction Ledger'}
@@ -1603,22 +1613,22 @@ export function UserDashboard() {
           </div>
 
           {/* Quick Header Actions */}
-          <div className="flex flex-wrap items-center gap-2 sm:gap-3 font-sans">
+          <div className="grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-2 sm:gap-3 font-sans">
             <button
               onClick={() => setActiveTab('deposit')}
-              className="rounded-xl border border-accent/60 bg-accent/15 px-4 py-2.5 text-xs font-bold text-accent hover:bg-accent/25 transition-all flex items-center gap-1.5 shadow-[0_0_15px_rgba(16,185,129,0.15)]"
+              className="rounded-xl border border-accent/60 bg-accent/15 px-3 sm:px-4 py-2.5 text-xs font-bold text-accent hover:bg-accent/25 transition-all flex items-center justify-center gap-1.5 shadow-[0_0_15px_rgba(16,185,129,0.15)]"
             >
               <ArrowDownRight size={15} /> Deposit
             </button>
             <button
               onClick={() => setActiveTab('withdraw')}
-              className="rounded-xl border border-primary/50 bg-primary/10 px-4 py-2.5 text-xs font-bold text-primary hover:bg-primary/20 transition-all flex items-center gap-1.5"
+              className="rounded-xl border border-primary/50 bg-primary/10 px-3 sm:px-4 py-2.5 text-xs font-bold text-primary hover:bg-primary/20 transition-all flex items-center justify-center gap-1.5"
             >
               <ArrowUpRight size={15} /> Withdraw
             </button>
             <button
               onClick={handleLogout}
-              className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-xs font-bold text-rose-400 hover:bg-rose-500/20 transition-all flex items-center gap-1.5 shadow-[0_0_15px_rgba(244,63,94,0.15)]"
+              className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 sm:px-4 py-2.5 text-xs font-bold text-rose-400 hover:bg-rose-500/20 transition-all flex items-center justify-center gap-1.5 shadow-[0_0_15px_rgba(244,63,94,0.15)]"
               title="Log out of account"
             >
               <LogOut size={15} /> Logout

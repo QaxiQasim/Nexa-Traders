@@ -102,9 +102,9 @@ function ButtonLink({ href, children, variant = 'primary', className = '', onCli
 function SectionHeading({ eyebrow, title, copy, align = 'left' }: { eyebrow?: string; title: string; copy?: string; align?: 'left' | 'center' }) {
   return (
     <div className={`max-w-2xl ${align === 'center' ? 'mx-auto text-center' : ''}`}>
-      {eyebrow && <div className={`mb-3.5 flex items-center gap-2.5 font-sans text-xs font-semibold uppercase tracking-[0.15em] text-primary ${align === 'center' ? 'justify-center' : ''}`}><span className="h-px w-6 bg-primary/70" />{eyebrow}</div>}
-      <h2 className="font-display text-balance text-3xl font-bold leading-[1.12] tracking-[-0.04em] text-foreground sm:text-5xl">{title}</h2>
-      {copy && <p className="mt-4 text-base leading-relaxed text-muted-foreground/90 sm:text-lg">{copy}</p>}
+      {eyebrow && <div className={`mb-2.5 sm:mb-3.5 flex items-center gap-2 font-sans text-[11px] sm:text-xs font-semibold uppercase tracking-[0.15em] text-primary ${align === 'center' ? 'justify-center' : ''}`}><span className="h-px w-5 sm:w-6 bg-primary/70" />{eyebrow}</div>}
+      <h2 className="font-display text-balance text-[1.65rem] font-bold leading-[1.15] tracking-[-0.035em] text-foreground sm:text-4xl lg:text-5xl">{title}</h2>
+      {copy && <p className="mt-3 sm:mt-4 text-sm sm:text-base lg:text-lg leading-relaxed text-muted-foreground/90">{copy}</p>}
     </div>
   );
 }
@@ -134,16 +134,17 @@ function Navbar() {
     localStorage.removeItem('nexa_user_name');
     localStorage.removeItem('nexa_user_email');
     setUser(null);
+    setOpen(false);
     window.location.href = '/login';
   };
 
   const nav = [['/trades', 'Arbitrage Live Trades'], ['/packages', 'Packages'], ['/dashboard', 'Dashboard'], ['/about', 'About Us'], ['/contact', 'Contact']];
   return (
-    <header className="sticky top-0 z-50 border-b border-border/70 bg-background/85 backdrop-blur-xl">
-      <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between px-5 lg:px-8">
+    <header className="sticky top-0 z-50 border-b border-border/70 bg-background/90 backdrop-blur-xl">
+      <div className="mx-auto flex h-16 sm:h-[72px] max-w-7xl items-center justify-between px-4 sm:px-5 lg:px-8">
         <Logo />
         <nav className="hidden items-center gap-1 md:flex" aria-label="Primary navigation">
-          {nav.map(([href, label]) => <Link key={href} href={href} className={`rounded-md px-3 py-2 text-sm transition-colors ${location === href || (href === '/blog' && location.startsWith('/blog/')) ? 'text-primary' : 'text-muted-foreground hover:bg-secondary hover:text-foreground'}`} data-testid={`link-nav-${label.toLowerCase().replace(' ', '-')}`}>{label}</Link>)}
+          {nav.map(([href, label]) => <Link key={href} href={href} className={`rounded-md px-3 py-2 text-sm transition-colors ${location === href ? 'text-primary font-medium' : 'text-muted-foreground hover:bg-secondary hover:text-foreground'}`} data-testid={`link-nav-${label.toLowerCase().replace(' ', '-')}`}>{label}</Link>)}
         </nav>
         <div className="hidden items-center gap-3 md:flex font-sans text-xs">
           {user ? (
@@ -166,26 +167,43 @@ function Navbar() {
             </>
           )}
         </div>
-        <button className="rounded-md p-2 text-muted-foreground hover:bg-secondary hover:text-foreground md:hidden" onClick={() => setOpen((v) => !v)} aria-label="Toggle navigation" data-testid="button-toggle-navigation">
-          {open ? <X size={21} /> : <Menu size={21} />}
+        <button className="rounded-lg border border-white/10 bg-secondary/60 p-2 text-foreground hover:bg-secondary md:hidden" onClick={() => setOpen((v) => !v)} aria-label="Toggle navigation" data-testid="button-toggle-navigation">
+          {open ? <X size={20} /> : <Menu size={20} />}
         </button>
       </div>
       <AnimatePresence>
-        {open && <motion.nav initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden border-t border-border/70 bg-background px-5 pb-5 md:hidden">
+        {open && <motion.nav initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden border-t border-border/70 bg-background/95 backdrop-blur-xl px-4 pb-5 md:hidden">
           <div className="flex flex-col gap-1 pt-3">
-            {nav.map(([href, label]) => <Link key={href} href={href} onClick={() => setOpen(false)} className="rounded-lg px-3 py-3 text-sm text-muted-foreground hover:bg-secondary hover:text-foreground" data-testid={`link-mobile-${label.toLowerCase().replace(' ', '-')}`}>{label}</Link>)}
+            {nav.map(([href, label]) => (
+              <Link
+                key={href}
+                href={href}
+                onClick={() => setOpen(false)}
+                className={`rounded-lg px-3.5 py-3 text-sm font-medium transition-colors ${
+                  location === href
+                    ? 'bg-primary/10 text-primary border border-primary/25'
+                    : 'text-muted-foreground hover:bg-secondary hover:text-foreground'
+                }`}
+                data-testid={`link-mobile-${label.toLowerCase().replace(' ', '-')}`}
+              >
+                {label}
+              </Link>
+            ))}
             {user ? (
-              <div className="mt-2 flex gap-2 border-t border-border/60 pt-4 font-sans text-xs">
-                <ButtonLink href="/dashboard" className="flex-1">Dashboard ({user.name.split(' ')[0]})</ButtonLink>
+              <div className="mt-3 flex gap-2 border-t border-border/60 pt-4 font-sans text-xs">
+                <ButtonLink href="/dashboard" onClick={() => setOpen(false)} className="flex-1 py-3">Dashboard ({user.name.split(' ')[0]})</ButtonLink>
                 <button
                   onClick={handleLogout}
-                  className="flex-1 rounded-lg border border-rose-500/40 bg-rose-500/10 py-2.5 text-xs font-bold text-rose-400 hover:bg-rose-500/20"
+                  className="flex-1 rounded-lg border border-rose-500/40 bg-rose-500/10 py-3 text-xs font-bold text-rose-400 hover:bg-rose-500/20"
                 >
                   Logout
                 </button>
               </div>
             ) : (
-              <div className="mt-2 flex gap-2 border-t border-border/60 pt-4"><ButtonLink href="/login" variant="outline" className="flex-1">Sign in</ButtonLink><ButtonLink href="/register" className="flex-1">Get started</ButtonLink></div>
+              <div className="mt-3 flex gap-2 border-t border-border/60 pt-4">
+                <ButtonLink href="/login" variant="outline" onClick={() => setOpen(false)} className="flex-1 py-3">Sign in</ButtonLink>
+                <ButtonLink href="/register" onClick={() => setOpen(false)} className="flex-1 py-3">Get started</ButtonLink>
+              </div>
             )}
           </div>
         </motion.nav>}
@@ -200,13 +218,15 @@ function Footer() {
   const submit = (event: React.FormEvent) => { event.preventDefault(); if (email.trim()) setSubscribed(true); };
   return (
     <footer className="border-t border-border bg-[#0a0b0c]">
-      <div className="mx-auto grid max-w-7xl gap-12 px-5 py-16 lg:grid-cols-[1.2fr_.8fr_.8fr_1.5fr] lg:px-8">
-        <div><Logo /><p className="mt-5 max-w-xs text-sm leading-6 text-muted-foreground">Market intelligence for people who want their capital to think in probabilities.</p><div className="mt-6 flex gap-2"><a href="https://twitter.com" target="_blank" rel="noreferrer" className="rounded-md border border-border p-2 text-muted-foreground hover:border-primary/50 hover:text-primary" data-testid="link-social-twitter"><Twitter size={15} /></a><a href="https://linkedin.com" target="_blank" rel="noreferrer" className="rounded-md border border-border p-2 text-muted-foreground hover:border-primary/50 hover:text-primary" data-testid="link-social-linkedin"><Linkedin size={15} /></a><a href="https://instagram.com" target="_blank" rel="noreferrer" className="rounded-md border border-border p-2 text-muted-foreground hover:border-primary/50 hover:text-primary" data-testid="link-social-instagram"><Instagram size={15} /></a></div></div>
-        <div><p className="font-sans text-[10px] uppercase tracking-[.2em] text-primary">Explore</p><div className="mt-4 flex flex-col gap-3 text-sm text-muted-foreground"><Link href="/about" className="hover:text-foreground" data-testid="link-footer-about">About Us</Link><Link href="/packages" className="hover:text-foreground" data-testid="link-footer-packages">Packages</Link><Link href="/contact" className="hover:text-foreground" data-testid="link-footer-contact">Support</Link></div></div>
-        <div><p className="font-sans text-[10px] uppercase tracking-[.2em] text-primary">Legal</p><div className="mt-4 flex flex-col gap-3 text-sm text-muted-foreground"><Link href="/privacy" className="hover:text-foreground" data-testid="link-footer-privacy">Privacy policy</Link><a href="mailto:legal@nexatraders.com" className="hover:text-foreground" data-testid="link-footer-legal">Legal desk</a><a href="mailto:hello@nexatraders.com" className="hover:text-foreground" data-testid="link-footer-email">hello@nexatraders.com</a></div></div>
-        <div><p className="font-sans text-[10px] uppercase tracking-[.2em] text-primary">Signal letter</p><p className="mt-4 text-sm leading-6 text-muted-foreground">One considered market note each week. No noise, no referral bait.</p>{subscribed ? <div className="mt-5 flex items-center gap-2 rounded-lg border border-accent/30 bg-accent/5 p-3 text-sm text-accent"><Check size={16} />You’re on the list.</div> : <form onSubmit={submit} className="mt-5 flex gap-2"><input value={email} onChange={(e) => setEmail(e.target.value)} type="email" required placeholder="you@domain.com" className="min-w-0 flex-1 rounded-lg border border-border bg-secondary px-3 py-2 text-sm outline-none placeholder:text-muted-foreground/60 focus:border-primary" aria-label="Email address" data-testid="input-footer-email" /><button type="submit" className="rounded-lg bg-primary px-3 text-primary-foreground hover:bg-[#f3cc68]" aria-label="Subscribe" data-testid="button-footer-subscribe"><Send size={16} /></button></form>}</div>
+      <div className="mx-auto grid max-w-7xl gap-8 sm:gap-12 px-4 sm:px-5 py-10 sm:py-16 lg:grid-cols-[1.2fr_.8fr_.8fr_1.5fr] lg:px-8">
+        <div><Logo /><p className="mt-4 sm:mt-5 max-w-xs text-sm leading-6 text-muted-foreground">Market intelligence for people who want their capital to think in probabilities.</p><div className="mt-5 sm:mt-6 flex gap-2"><a href="https://twitter.com" target="_blank" rel="noreferrer" className="rounded-md border border-border p-2.5 sm:p-2 text-muted-foreground hover:border-primary/50 hover:text-primary" data-testid="link-social-twitter"><Twitter size={15} /></a><a href="https://linkedin.com" target="_blank" rel="noreferrer" className="rounded-md border border-border p-2.5 sm:p-2 text-muted-foreground hover:border-primary/50 hover:text-primary" data-testid="link-social-linkedin"><Linkedin size={15} /></a><a href="https://instagram.com" target="_blank" rel="noreferrer" className="rounded-md border border-border p-2.5 sm:p-2 text-muted-foreground hover:border-primary/50 hover:text-primary" data-testid="link-social-instagram"><Instagram size={15} /></a></div></div>
+        <div className="grid grid-cols-2 gap-6 lg:contents">
+          <div><p className="font-sans text-[11px] sm:text-[10px] font-semibold uppercase tracking-[.18em] text-primary">Explore</p><div className="mt-3.5 sm:mt-4 flex flex-col gap-3 text-sm text-muted-foreground"><Link href="/about" className="hover:text-foreground" data-testid="link-footer-about">About Us</Link><Link href="/packages" className="hover:text-foreground" data-testid="link-footer-packages">Packages</Link><Link href="/contact" className="hover:text-foreground" data-testid="link-footer-contact">Support</Link></div></div>
+          <div><p className="font-sans text-[11px] sm:text-[10px] font-semibold uppercase tracking-[.18em] text-primary">Legal</p><div className="mt-3.5 sm:mt-4 flex flex-col gap-3 text-sm text-muted-foreground"><Link href="/privacy" className="hover:text-foreground" data-testid="link-footer-privacy">Privacy policy</Link><a href="mailto:legal@nexatraders.com" className="hover:text-foreground" data-testid="link-footer-legal">Legal desk</a><a href="mailto:hello@nexatraders.com" className="hover:text-foreground break-all" data-testid="link-footer-email">hello@nexatraders.com</a></div></div>
+        </div>
+        <div><p className="font-sans text-[11px] sm:text-[10px] font-semibold uppercase tracking-[.18em] text-primary">Signal letter</p><p className="mt-3 sm:mt-4 text-sm leading-6 text-muted-foreground">One considered market note each week. No noise, no referral bait.</p>{subscribed ? <div className="mt-4 sm:mt-5 flex items-center gap-2 rounded-lg border border-accent/30 bg-accent/5 p-3 text-sm text-accent"><Check size={16} />You’re on the list.</div> : <form onSubmit={submit} className="mt-4 sm:mt-5 flex gap-2"><input value={email} onChange={(e) => setEmail(e.target.value)} type="email" required placeholder="you@domain.com" className="min-w-0 flex-1 rounded-lg border border-border bg-secondary px-3 py-2.5 text-sm outline-none placeholder:text-muted-foreground/60 focus:border-primary" aria-label="Email address" data-testid="input-footer-email" /><button type="submit" className="rounded-lg bg-primary px-3.5 text-primary-foreground hover:bg-[#f3cc68]" aria-label="Subscribe" data-testid="button-footer-subscribe"><Send size={16} /></button></form>}</div>
       </div>
-      <div className="mx-auto flex max-w-7xl flex-col gap-2 border-t border-border/70 px-5 py-5 text-[11px] text-muted-foreground sm:flex-row sm:items-center sm:justify-between lg:px-8"><span>© 2024 NexaTraders. Built for the signal, not the spectacle.</span><span className="font-sans">Not financial advice. Digital assets carry risk.</span></div>
+      <div className="mx-auto flex max-w-7xl flex-col gap-1.5 border-t border-border/70 px-4 sm:px-5 py-4 sm:py-5 text-[11px] text-muted-foreground sm:flex-row sm:items-center sm:justify-between lg:px-8"><span>© 2024 NexaTraders. Built for the signal, not the spectacle.</span><span className="font-sans">Not financial advice. Digital assets carry risk.</span></div>
     </footer>
   );
 }
@@ -450,29 +470,30 @@ function ScanPanel({ activePair, setActivePair }: { activePair: string; setActiv
       <div className="absolute inset-0 grid-fade opacity-60" />
       <div className="relative">
         {/* Pair Selector Tabs */}
-        <div className="mt-4 flex items-center justify-between border-b border-border/60 pb-3">
-          <div className="inline-flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-secondary/50 border border-white/10 backdrop-blur-md">
+        <div className="mt-2 sm:mt-4 flex items-center justify-between border-b border-border/60 pb-3">
+          <div className="grid w-full grid-cols-4 gap-1 p-1 rounded-xl bg-secondary/50 border border-white/10 backdrop-blur-md sm:inline-flex sm:w-auto sm:flex-wrap sm:gap-1.5">
             {Object.keys(pairData).map((pair) => (
               <button
                 key={pair}
                 onClick={() => setActivePair(pair)}
-                className={`rounded-lg px-3 py-1 font-sans text-xs uppercase tracking-wider transition-all duration-200 ${
+                className={`rounded-lg px-1.5 py-1.5 sm:px-3 sm:py-1 font-sans text-[10px] sm:text-xs uppercase tracking-wide transition-all duration-200 truncate ${
                   activePair === pair
                     ? 'bg-primary text-primary-foreground font-semibold shadow-md shadow-primary/20'
                     : 'text-muted-foreground hover:text-foreground hover:bg-white/5'
                 }`}
                 data-testid={`button-pair-${pair.replace('/', '-')}`}
               >
-                {pair}
+                <span className="sm:hidden">{pair.split('/')[0]}</span>
+                <span className="hidden sm:inline">{pair}</span>
               </button>
             ))}
           </div>
         </div>
 
-        <div className="mt-4 grid grid-cols-[1fr_auto] items-end">
+        <div className="mt-4 grid grid-cols-[1fr_auto] items-end gap-2">
           <div>
             <p className="font-sans text-[10px] uppercase tracking-[.15em] text-muted-foreground">Arbitrage Spread Edge</p>
-            <p className="mt-1.5 text-4xl font-extrabold tracking-[-.06em] text-foreground sm:text-5xl">
+            <p className="mt-1.5 text-3xl font-extrabold tracking-[-.04em] tabular-nums text-foreground sm:text-5xl">
               {currentInfo.spread.split('%')[0]}<span className="text-xl text-primary">%</span>
             </p>
             <p className="mt-1 flex items-center gap-1.5 text-xs text-accent">
@@ -827,30 +848,30 @@ function ExchangesIntegratedSection() {
             </div>
 
             {/* Right Side Stat Counters */}
-            <div className="flex shrink-0 items-center justify-between gap-8 border-t border-border/70 pt-6 lg:border-t-0 lg:pt-0">
+            <div className="grid grid-cols-3 gap-2 border-t border-border/70 pt-5 sm:flex sm:shrink-0 sm:items-center sm:justify-between sm:gap-8 sm:pt-6 lg:border-t-0 lg:pt-0">
               <div className="text-center sm:text-left">
-                <p className="text-3xl font-extrabold tracking-[-.06em] text-foreground sm:text-4xl">
+                <p className="text-2xl font-extrabold tracking-[-.04em] text-foreground sm:text-4xl">
                   1,500<span className="text-primary">+</span>
                 </p>
-                <p className="mt-1 font-sans text-[11px] uppercase tracking-wider text-muted-foreground">Market Pairs</p>
+                <p className="mt-1 font-sans text-[10px] sm:text-[11px] uppercase tracking-wider text-muted-foreground">Market Pairs</p>
               </div>
 
-              <div className="h-10 w-px bg-border/80" />
+              <div className="hidden sm:block h-10 w-px bg-border/80" />
 
-              <div className="text-center sm:text-left">
-                <p className="text-3xl font-extrabold tracking-[-.06em] text-foreground sm:text-4xl">
+              <div className="text-center sm:text-left border-x border-border/60 px-2 sm:border-x-0 sm:px-0">
+                <p className="text-2xl font-extrabold tracking-[-.04em] text-foreground sm:text-4xl">
                   1,100<span className="text-accent">+</span>
                 </p>
-                <p className="mt-1 font-sans text-[11px] uppercase tracking-wider text-muted-foreground">Cryptocurrencies</p>
+                <p className="mt-1 font-sans text-[10px] sm:text-[11px] uppercase tracking-wider text-muted-foreground">Coins</p>
               </div>
 
-              <div className="h-10 w-px bg-border/80" />
+              <div className="hidden sm:block h-10 w-px bg-border/80" />
 
               <div className="text-center sm:text-left">
-                <p className="text-3xl font-extrabold tracking-[-.06em] text-foreground sm:text-4xl">
+                <p className="text-2xl font-extrabold tracking-[-.04em] text-foreground sm:text-4xl">
                   18<span className="text-primary">+</span>
                 </p>
-                <p className="mt-1 font-sans text-[11px] uppercase tracking-wider text-muted-foreground">Exchanges</p>
+                <p className="mt-1 font-sans text-[10px] sm:text-[11px] uppercase tracking-wider text-muted-foreground">Exchanges</p>
               </div>
             </div>
           </div>
@@ -953,14 +974,14 @@ function WhatIsCryptoArbitrageSection() {
   }, [selectedPair, activeStep]);
 
   return (
-    <section className="relative overflow-hidden border-t border-border bg-[#08090a] py-20 lg:py-28" data-testid="section-what-is-arbitrage">
+    <section className="relative overflow-hidden border-t border-border bg-[#08090a] py-14 sm:py-20 lg:py-28" data-testid="section-what-is-arbitrage">
       <div className="absolute inset-0 bg-[linear-gradient(to_right,#e8b9490a_1px,transparent_1px),linear-gradient(to_bottom,#e8b9490a_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_80%_70%_at_50%_50%,#000_80%,transparent_100%)] opacity-70" />
       <div className="absolute left-1/2 top-1/2 h-[500px] w-[500px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(232,185,73,0.18)_0%,rgba(16,185,129,0.04)_50%,transparent_75%)] blur-3xl pointer-events-none transition-all duration-700" />
 
-      <div className="relative mx-auto max-w-7xl px-5 lg:px-8">
+      <div className="relative mx-auto max-w-7xl px-4 sm:px-5 lg:px-8">
         <Reveal>
           <div className="text-center max-w-3xl mx-auto">
-            <h2 className="text-3xl font-extrabold tracking-[-0.04em] text-foreground sm:text-5xl">
+            <h2 className="text-[1.7rem] font-extrabold tracking-[-0.035em] text-foreground sm:text-4xl lg:text-5xl leading-[1.14]">
               What Is Crypto Arbitrage?
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-muted-foreground sm:text-base">
@@ -970,22 +991,23 @@ function WhatIsCryptoArbitrageSection() {
         </Reveal>
 
         <Reveal delay={0.08}>
-          <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-b border-border/60 pb-5">
-            <div className="flex items-center gap-3">
-              <span className="font-sans text-xs font-medium text-muted-foreground uppercase tracking-wider">Select Market Pair:</span>
-              <div className="inline-flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-secondary/50 border border-white/10 backdrop-blur-md">
+          <div className="mt-7 sm:mt-10 flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-3 sm:gap-4 border-b border-border/60 pb-4 sm:pb-5">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3 w-full sm:w-auto">
+              <span className="font-sans text-[11px] sm:text-xs font-medium text-muted-foreground uppercase tracking-wider">Select Market Pair:</span>
+              <div className="grid grid-cols-4 sm:inline-flex items-center gap-1 sm:gap-1.5 p-1 rounded-xl bg-secondary/50 border border-white/10 backdrop-blur-md">
                 {['BTC/USDT', 'ETH/USDT', 'SOL/USDT', 'BNB/USDT'].map((pair) => (
                   <button
                     key={pair}
                     onClick={() => setSelectedPair(pair)}
-                    className={`rounded-lg px-3.5 py-1.5 font-sans text-xs font-semibold transition-all duration-200 ${
+                    className={`rounded-lg px-2 py-1.5 sm:px-3.5 font-sans text-[11px] sm:text-xs font-semibold transition-all duration-200 truncate ${
                       selectedPair === pair
                         ? 'bg-primary text-primary-foreground shadow-md shadow-primary/20'
                         : 'text-muted-foreground hover:text-foreground hover:bg-white/5'
                     }`}
                     data-testid={`button-pair-${pair.replace('/', '-')}`}
                   >
-                    {pair}
+                    <span className="sm:hidden">{pair.split('/')[0]}</span>
+                    <span className="hidden sm:inline">{pair}</span>
                   </button>
                 ))}
               </div>
@@ -994,8 +1016,8 @@ function WhatIsCryptoArbitrageSection() {
         </Reveal>
 
         <Reveal delay={0.14}>
-          <div className="mt-10 rounded-2xl border border-border/80 bg-[#0d1011]/90 p-6 sm:p-10 shadow-2xl backdrop-blur-xl relative">
-            <div className="grid gap-8 lg:grid-cols-[1fr_1.1fr_1fr] items-center">
+          <div className="mt-6 sm:mt-10 rounded-2xl border border-border/80 bg-[#0d1011]/90 p-4 sm:p-8 lg:p-10 shadow-2xl backdrop-blur-xl relative">
+            <div className="grid gap-4 sm:gap-8 lg:grid-cols-[1fr_1.1fr_1fr] items-center">
 
               {/* LEFT — EXCHANGE A (BINANCE) */}
               <div
@@ -1166,21 +1188,21 @@ function Home() {
       <section className="relative overflow-hidden border-b border-border/70">
         <AiTradingBotHeroBg activePair={activePair} />
         <div className="absolute inset-0 grid-fade opacity-70" />
-        <div className="relative mx-auto grid max-w-7xl items-center gap-14 px-5 pb-20 pt-16 lg:grid-cols-[1.05fr_.95fr] lg:px-8 lg:pb-28 lg:pt-24">
+        <div className="relative mx-auto grid max-w-7xl items-center gap-8 sm:gap-12 lg:gap-14 px-4 sm:px-5 pb-12 pt-10 sm:pb-20 sm:pt-16 lg:grid-cols-[1.05fr_.95fr] lg:px-8 lg:pb-28 lg:pt-24">
           <motion.div initial="hidden" animate="show" variants={stagger}>
-            <motion.h1 variants={reveal} className="font-display max-w-3xl text-balance text-4xl font-extrabold leading-[1.04] tracking-[-0.045em] text-foreground sm:text-6xl lg:text-[5.5rem]">
+            <motion.h1 variants={reveal} className="font-display max-w-3xl text-balance text-[2.1rem] font-extrabold leading-[1.08] tracking-[-0.035em] text-foreground sm:text-5xl lg:text-[5.5rem] lg:leading-[1.04]">
               Capture Arbitrage Edge<br />
               <span className="text-primary font-bold">across global markets</span><br />
               at machine speed.
             </motion.h1>
-            <motion.p variants={reveal} className="mt-6 max-w-xl text-base leading-relaxed text-muted-foreground/90 sm:text-lg">
+            <motion.p variants={reveal} className="mt-4 sm:mt-6 max-w-xl text-sm sm:text-base lg:text-lg leading-relaxed text-muted-foreground/90">
               NexaTraders continuously scans cross-exchange liquidity, detects micro price gaps between 18+ venues, and routes trades automatically with sub-14ms precision.
             </motion.p>
-            <motion.div variants={reveal} className="mt-8 flex flex-wrap gap-3">
-              <ButtonLink href="/packages">
+            <motion.div variants={reveal} className="mt-6 sm:mt-8 flex flex-col sm:flex-row sm:flex-wrap gap-3">
+              <ButtonLink href="/packages" className="w-full sm:w-auto py-3 sm:py-2.5">
                 Explore packages <ArrowRight size={15} />
               </ButtonLink>
-              <ButtonLink href="/trades" variant="outline">
+              <ButtonLink href="/trades" variant="outline" className="w-full sm:w-auto py-3 sm:py-2.5">
                 <Play size={14} /> See live engine in action
               </ButtonLink>
             </motion.div>
@@ -1193,9 +1215,27 @@ function Home() {
       </section>
 
       <main>
-        <section className="mx-auto max-w-7xl px-5 py-20 lg:px-8 lg:py-28"><div className="grid gap-10 border-b border-border pb-16 sm:grid-cols-3 sm:gap-0 sm:divide-x sm:divide-border"><Reveal className="sm:px-8 sm:first:pl-0"><p className="font-sans text-[10px] uppercase tracking-[.18em] text-muted-foreground">Capital routed</p><p className="mt-3 text-4xl font-semibold tracking-[-.06em]">$1.5M</p><p className="mt-2 text-sm text-accent">↑ 18.6% this quarter</p></Reveal><Reveal className="sm:px-8" delay={.08}><p className="font-sans text-[10px] uppercase tracking-[.18em] text-muted-foreground">Decision latency</p><p className="mt-3 text-4xl font-semibold tracking-[-.06em]">42<span className="text-xl text-primary">ms</span></p><p className="mt-2 text-sm text-muted-foreground">from tick to signal</p></Reveal><Reveal className="sm:px-8 sm:pr-0" delay={.16}><p className="font-sans text-[10px] uppercase tracking-[.18em] text-muted-foreground">Markets mapped</p><p className="mt-3 text-4xl font-semibold tracking-[-.06em]">18</p><p className="mt-2 text-sm text-muted-foreground">venues / 24 hours a day</p></Reveal></div></section>
+        <section className="mx-auto max-w-7xl px-4 sm:px-5 py-10 sm:py-20 lg:px-8 lg:py-28">
+          <div className="grid grid-cols-3 gap-3 border-b border-border pb-10 sm:gap-0 sm:pb-16 sm:divide-x sm:divide-border">
+            <Reveal className="rounded-xl border border-border/70 bg-card/40 p-3 sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0 sm:px-8 sm:first:pl-0">
+              <p className="font-sans text-[9px] sm:text-[10px] uppercase tracking-[.14em] sm:tracking-[.18em] text-muted-foreground">Capital routed</p>
+              <p className="mt-2 sm:mt-3 text-xl sm:text-4xl font-semibold tracking-[-.04em] tabular-nums">$1.5M</p>
+              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-accent">↑ 18.6% QTD</p>
+            </Reveal>
+            <Reveal className="rounded-xl border border-border/70 bg-card/40 p-3 sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0 sm:px-8" delay={.08}>
+              <p className="font-sans text-[9px] sm:text-[10px] uppercase tracking-[.14em] sm:tracking-[.18em] text-muted-foreground">Latency</p>
+              <p className="mt-2 sm:mt-3 text-xl sm:text-4xl font-semibold tracking-[-.04em] tabular-nums">42<span className="text-xs sm:text-xl text-primary">ms</span></p>
+              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground">tick to signal</p>
+            </Reveal>
+            <Reveal className="rounded-xl border border-border/70 bg-card/40 p-3 sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0 sm:px-8 sm:pr-0" delay={.16}>
+              <p className="font-sans text-[9px] sm:text-[10px] uppercase tracking-[.14em] sm:tracking-[.18em] text-muted-foreground">Markets</p>
+              <p className="mt-2 sm:mt-3 text-xl sm:text-4xl font-semibold tracking-[-.04em] tabular-nums">18</p>
+              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground">24/7 venues</p>
+            </Reveal>
+          </div>
+        </section>
 
-        <section className="mx-auto max-w-7xl px-5 pb-24 lg:px-8 lg:pb-32"><div className="grid gap-14 lg:grid-cols-[.8fr_1.2fr]"><Reveal><SectionHeading title="Turn Market Price Differences Into Automated Opportunities." copy="Our automated crypto arbitrage technology continuously monitors market differences across supported exchanges and identifies potential arbitrage opportunities." /><div className="mt-8"><ButtonLink href="/about" variant="outline">Our operating principles <ArrowRight size={15} /></ButtonLink></div></Reveal><motion.div initial="hidden" whileInView="show" viewport={{ once: true, margin: '-60px' }} variants={stagger} className="grid gap-3">{processSteps.map(({ number, title, copy, icon: Icon }) => <motion.div key={number} variants={reveal} className="group flex gap-5 rounded-xl border border-border bg-card/60 p-5 hover-lift"><span className="font-sans text-xs text-primary">{number}</span><span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-secondary text-primary"><Icon size={19} /></span><div><h3 className="text-lg font-semibold tracking-[-.03em]">{title}</h3><p className="mt-1 text-sm leading-6 text-muted-foreground">{copy}</p></div><ArrowUpRight size={15} className="ml-auto shrink-0 text-muted-foreground/40 transition-transform group-hover:-translate-y-1 group-hover:translate-x-1 group-hover:text-primary" /></motion.div>)}</motion.div></div></section>
+        <section className="mx-auto max-w-7xl px-4 sm:px-5 pb-14 sm:pb-24 lg:px-8 lg:pb-32"><div className="grid gap-8 sm:gap-14 lg:grid-cols-[.8fr_1.2fr]"><Reveal><SectionHeading title="Turn Market Price Differences Into Automated Opportunities." copy="Our automated crypto arbitrage technology continuously monitors market differences across supported exchanges and identifies potential arbitrage opportunities." /><div className="mt-6 sm:mt-8"><ButtonLink href="/about" variant="outline" className="w-full sm:w-auto">Our operating principles <ArrowRight size={15} /></ButtonLink></div></Reveal><motion.div initial="hidden" whileInView="show" viewport={{ once: true, margin: '-60px' }} variants={stagger} className="grid gap-3">{processSteps.map(({ number, title, copy, icon: Icon }) => <motion.div key={number} variants={reveal} className="group flex gap-3.5 sm:gap-5 rounded-xl border border-border bg-card/60 p-4 sm:p-5 hover-lift"><span className="font-sans text-xs font-semibold text-primary pt-0.5">{number}</span><span className="grid h-9 w-9 sm:h-10 sm:w-10 shrink-0 place-items-center rounded-lg bg-secondary text-primary"><Icon size={18} /></span><div className="min-w-0 flex-1"><h3 className="text-base sm:text-lg font-semibold tracking-[-.02em]">{title}</h3><p className="mt-1 text-xs sm:text-sm leading-relaxed text-muted-foreground">{copy}</p></div><ArrowUpRight size={15} className="hidden sm:block ml-auto shrink-0 text-muted-foreground/40 transition-transform group-hover:-translate-y-1 group-hover:translate-x-1 group-hover:text-primary" /></motion.div>)}</motion.div></div></section>
 
         {/* New Exchanges Integrated Section (Placed directly below The Loop section) */}
         <ExchangesIntegratedSection />
@@ -1203,13 +1243,13 @@ function Home() {
         {/* Interactive "What Is Crypto Arbitrage?" Section */}
         <WhatIsCryptoArbitrageSection />
 
-        <section className="border-y border-border bg-[#0c0f0f]"><div className="mx-auto grid max-w-7xl gap-12 px-5 py-20 lg:grid-cols-[.9fr_1.1fr] lg:px-8 lg:py-28"><Reveal><SectionHeading title="See the market thinking in real time." copy="The dashboard is designed to answer the useful questions: what moved, what changed, and why did the engine choose this route?" /></Reveal><Reveal delay={.12}><div className="overflow-hidden rounded-2xl border border-primary/30 bg-[#0d1011] p-2 sm:p-3 shadow-[0_0_50px_rgba(232,185,73,0.22)] backdrop-blur-xl"><div className="relative overflow-hidden rounded-xl border border-border/80 bg-black aspect-video"><video src="/trade-recording.mp4" autoPlay loop muted playsInline className="h-full w-full object-cover rounded-xl shadow-2xl pointer-events-none" data-testid="video-trade-recording" /></div></div></Reveal></div></section>
+        <section className="border-y border-border bg-[#0c0f0f]"><div className="mx-auto grid max-w-7xl gap-8 sm:gap-12 px-4 sm:px-5 py-14 sm:py-20 lg:grid-cols-[.9fr_1.1fr] lg:px-8 lg:py-28"><Reveal><SectionHeading title="See the market thinking in real time." copy="The dashboard is designed to answer the useful questions: what moved, what changed, and why did the engine choose this route?" /></Reveal><Reveal delay={.12}><div className="overflow-hidden rounded-2xl border border-primary/30 bg-[#0d1011] p-1.5 sm:p-3 shadow-[0_0_50px_rgba(232,185,73,0.22)] backdrop-blur-xl"><div className="relative overflow-hidden rounded-xl border border-border/80 bg-black aspect-video"><video src="/trade-recording.mp4" autoPlay loop muted playsInline className="h-full w-full object-cover rounded-xl shadow-2xl pointer-events-none" data-testid="video-trade-recording" /></div></div></Reveal></div></section>
 
-        <section className="relative overflow-hidden w-full py-20 lg:py-28" data-testid="section-built-underneath"><AiArbitrageInteractiveFullBg /><div className="relative z-10 mx-auto max-w-7xl px-5 lg:px-8"><Reveal><SectionHeading title="Fast where it matters. Quiet where it should be." copy="The infrastructure is purpose-built for a market that changes between one refresh and the next." /></Reveal><div className="mt-12 grid gap-3 md:grid-cols-2 lg:grid-cols-4"><Reveal delay={.04}><Feature icon={Network} title="18 venues" copy="One connected view across the exchanges that matter." /></Reveal><Reveal delay={.1}><Feature icon={Cpu} title="42ms decisions" copy="Low-latency scoring from raw tick to clear action." /></Reveal><Reveal delay={.16}><Feature icon={LockKeyhole} title="Bounded access" copy="Permissions and limits are part of every strategy." /></Reveal><Reveal delay={.22}><Feature icon={FileCheck2} title="Readable audit" copy="A reason attached to every meaningful decision." /></Reveal></div></div></section>
+        <section className="relative overflow-hidden w-full py-14 sm:py-20 lg:py-28" data-testid="section-built-underneath"><AiArbitrageInteractiveFullBg /><div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-5 lg:px-8"><Reveal><SectionHeading title="Fast where it matters. Quiet where it should be." copy="The infrastructure is purpose-built for a market that changes between one refresh and the next." /></Reveal><div className="mt-8 sm:mt-12 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4"><Reveal delay={.04}><Feature icon={Network} title="18 venues" copy="One connected view across the exchanges that matter." /></Reveal><Reveal delay={.1}><Feature icon={Cpu} title="42ms decisions" copy="Low-latency scoring from raw tick to clear action." /></Reveal><Reveal delay={.16}><Feature icon={LockKeyhole} title="Bounded access" copy="Permissions and limits are part of every strategy." /></Reveal><Reveal delay={.22}><Feature icon={FileCheck2} title="Readable audit" copy="A reason attached to every meaningful decision." /></Reveal></div></div></section>
 
-        <section className="border-y border-border bg-[#0c0f0f]"><div className="mx-auto grid max-w-7xl gap-12 px-5 py-20 lg:grid-cols-[1.1fr_.9fr] lg:items-center lg:px-8 lg:py-28"><Reveal><div className="relative rounded-3xl border border-primary/40 bg-gradient-to-br from-[#131816] via-[#0c0f0f] to-[#121614] p-8 sm:p-10 shadow-[0_0_50px_rgba(232,185,73,0.22)] backdrop-blur-xl overflow-hidden group"><div className="absolute top-0 right-0 w-60 h-60 bg-primary/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 pointer-events-none group-hover:bg-primary/20 transition-all duration-700" /><h3 className="text-2xl font-extrabold tracking-tight text-foreground sm:text-4xl leading-tight">One Asset. Multiple Markets.<br /><span className="text-primary font-black">One Intelligent Engine.</span></h3><p className="mt-4 text-xs leading-relaxed text-muted-foreground sm:text-sm max-w-xl">Crypto markets operate across multiple venues, creating temporary price differences. Arbitrage technology monitors these differences and evaluates whether an opportunity meets defined trading conditions.</p><div className="my-8 h-px bg-gradient-to-r from-primary/40 via-primary/10 to-transparent" /><div className="flex flex-wrap items-center gap-4"><ButtonLink href="/register" variant="outline" className="font-sans text-xs border-primary/40 bg-card/80 backdrop-blur-md hover:border-primary hover:bg-primary/10 hover:text-primary transition-all shadow-lg">Open an Account →</ButtonLink></div></div></Reveal><Reveal delay={.12}><SectionHeading eyebrow="Security, not theatre" title="Your controls are part of the strategy." copy="We believe the most trustworthy automation is legible. Every package is built around clear permissions, visible boundaries, and a human-readable history." /></Reveal></div></section>
+        <section className="border-y border-border bg-[#0c0f0f]"><div className="mx-auto grid max-w-7xl gap-8 sm:gap-12 px-4 sm:px-5 py-14 sm:py-20 lg:grid-cols-[1.1fr_.9fr] lg:items-center lg:px-8 lg:py-28"><Reveal><div className="relative rounded-2xl sm:rounded-3xl border border-primary/40 bg-gradient-to-br from-[#131816] via-[#0c0f0f] to-[#121614] p-5 sm:p-8 lg:p-10 shadow-[0_0_50px_rgba(232,185,73,0.22)] backdrop-blur-xl overflow-hidden group"><div className="absolute top-0 right-0 w-60 h-60 bg-primary/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 pointer-events-none group-hover:bg-primary/20 transition-all duration-700" /><h3 className="text-xl font-extrabold tracking-tight text-foreground sm:text-3xl lg:text-4xl leading-snug sm:leading-tight">One Asset. Multiple Markets.<br /><span className="text-primary font-black">One Intelligent Engine.</span></h3><p className="mt-3 sm:mt-4 text-sm leading-relaxed text-muted-foreground max-w-xl">Crypto markets operate across multiple venues, creating temporary price differences. Arbitrage technology monitors these differences and evaluates whether an opportunity meets defined trading conditions.</p><div className="my-6 sm:my-8 h-px bg-gradient-to-r from-primary/40 via-primary/10 to-transparent" /><div className="flex flex-wrap items-center gap-4"><ButtonLink href="/register" variant="outline" className="w-full sm:w-auto font-sans text-xs border-primary/40 bg-card/80 backdrop-blur-md hover:border-primary hover:bg-primary/10 hover:text-primary transition-all shadow-lg py-3 sm:py-2.5">Open an Account →</ButtonLink></div></div></Reveal><Reveal delay={.12}><SectionHeading eyebrow="Security, not theatre" title="Your controls are part of the strategy." copy="We believe the most trustworthy automation is legible. Every package is built around clear permissions, visible boundaries, and a human-readable history." /></Reveal></div></section>
 
-        <section className="mx-auto max-w-4xl px-5 py-20 lg:py-28"><Reveal><SectionHeading eyebrow="Questions, answered" title="The short version." align="center" /></Reveal><div className="mt-10 divide-y divide-border border-y border-border">{faqs.map(([question, answer], index) => <Reveal key={question} delay={index * .04}><div><button onClick={() => setActiveFaq(activeFaq === index ? -1 : index)} className="flex w-full items-center justify-between gap-6 py-5 text-left" data-testid={`button-faq-${index}`}><span className="text-base font-medium">{question}</span><ChevronDown size={17} className={`shrink-0 text-muted-foreground transition-transform ${activeFaq === index ? 'rotate-180 text-primary' : ''}`} /></button><AnimatePresence initial={false}>{activeFaq === index && <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden"><p className="max-w-2xl pb-5 text-sm leading-6 text-muted-foreground">{answer}</p></motion.div>}</AnimatePresence></div></Reveal>)}</div><div className="mt-8 text-center"><ButtonLink href="/contact" variant="outline">Ask a different question <MessageCircle size={15} /></ButtonLink></div></section>
+        <section className="mx-auto max-w-4xl px-4 sm:px-5 py-14 sm:py-20 lg:py-28"><Reveal><SectionHeading eyebrow="Questions, answered" title="The short version." align="center" /></Reveal><div className="mt-8 sm:mt-10 divide-y divide-border border-y border-border">{faqs.map(([question, answer], index) => <Reveal key={question} delay={index * .04}><div><button onClick={() => setActiveFaq(activeFaq === index ? -1 : index)} className="flex w-full items-center justify-between gap-4 sm:gap-6 py-4 sm:py-5 text-left" data-testid={`button-faq-${index}`}><span className="text-sm sm:text-base font-medium leading-snug">{question}</span><ChevronDown size={17} className={`shrink-0 text-muted-foreground transition-transform ${activeFaq === index ? 'rotate-180 text-primary' : ''}`} /></button><AnimatePresence initial={false}>{activeFaq === index && <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden"><p className="max-w-2xl pb-4 sm:pb-5 text-xs sm:text-sm leading-relaxed text-muted-foreground">{answer}</p></motion.div>}</AnimatePresence></div></Reveal>)}</div><div className="mt-7 sm:mt-8 text-center"><ButtonLink href="/contact" variant="outline" className="w-full sm:w-auto">Ask a different question <MessageCircle size={15} /></ButtonLink></div></section>
 
       </main>
     </div>
@@ -1407,37 +1447,37 @@ function PackagesPage() {
   return (
     <div className="relative overflow-hidden bg-[#08090a] text-foreground font-sans">
       {/* 1. HERO SECTION */}
-      <section className="relative overflow-hidden border-b border-white/10 bg-gradient-to-b from-[#0b0e0d] via-[#0d110f] to-[#08090a] pt-24 pb-20 lg:pt-32 lg:pb-28">
+      <section className="relative overflow-hidden border-b border-white/10 bg-gradient-to-b from-[#0b0e0d] via-[#0d110f] to-[#08090a] pt-14 pb-12 sm:pt-24 sm:pb-20 lg:pt-32 lg:pb-28">
         {/* Glowing Background Light Ring / Vortex */}
         <div className="absolute top-[-120px] left-1/2 -translate-x-1/2 w-[900px] sm:w-[1200px] h-[600px] sm:h-[750px] bg-[radial-gradient(ellipse_at_center,rgba(232,185,73,0.35)_0%,rgba(232,185,73,0.12)_45%,transparent_85%)] blur-[95px] pointer-events-none rounded-full" />
         <div className="absolute inset-0 bg-[linear-gradient(to_right,#e8b9490a_1px,transparent_1px),linear-gradient(to_bottom,#e8b9490a_1px,transparent_1px)] bg-[size:3rem_3rem] opacity-50 pointer-events-none" />
 
-        <div className="relative z-10 mx-auto max-w-[1500px] px-5 lg:px-8 text-center">
+        <div className="relative z-10 mx-auto max-w-[1500px] px-4 sm:px-5 lg:px-8 text-center">
           <Reveal>
             {/* Main Headline */}
-            <h1 className="text-4xl font-extrabold tracking-tight text-foreground sm:text-6xl lg:text-7xl leading-[1.08] max-w-5xl mx-auto">
+            <h1 className="text-[1.95rem] font-extrabold tracking-tight text-foreground sm:text-5xl lg:text-7xl leading-[1.1] max-w-5xl mx-auto">
               Choose Your Arbitrage Trading Plan
             </h1>
             
             {/* Subheadline */}
-            <p className="mx-auto mt-6 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
+            <p className="mx-auto mt-4 sm:mt-6 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
               Flexible subscription plans built for intelligent crypto trading and automated digital asset growth.
             </p>
 
             {/* Hero CTAs */}
-            <div className="mt-9 flex flex-wrap items-center justify-center gap-4 font-sans">
+            <div className="mt-7 sm:mt-9 flex flex-col sm:flex-row sm:flex-wrap items-center justify-center gap-3 sm:gap-4 font-sans">
               <button
                 onClick={() => {
                   document.getElementById('package-cards')?.scrollIntoView({ behavior: 'smooth' });
                 }}
-                className="rounded-2xl bg-gradient-to-r from-primary via-[#f5c542] to-primary px-8 py-4 font-sans text-sm font-bold text-primary-foreground shadow-lg shadow-primary/25 transition-all hover:scale-105 hover:shadow-xl hover:shadow-primary/40 flex items-center gap-2"
+                className="w-full sm:w-auto justify-center rounded-xl sm:rounded-2xl bg-gradient-to-r from-primary via-[#f5c542] to-primary px-6 sm:px-8 py-3.5 sm:py-4 font-sans text-sm font-bold text-primary-foreground shadow-lg shadow-primary/25 transition-all hover:scale-105 hover:shadow-xl hover:shadow-primary/40 flex items-center gap-2"
                 data-testid="button-hero-view-packages"
               >
                 View Packages <ArrowRight size={16} />
               </button>
               <button
                 onClick={() => setLocation('/register')}
-                className="rounded-2xl border border-white/20 bg-white/[0.05] px-8 py-4 font-sans text-sm font-semibold text-foreground backdrop-blur-md transition-all hover:bg-white/10 hover:border-primary/60 flex items-center gap-2"
+                className="w-full sm:w-auto justify-center rounded-xl sm:rounded-2xl border border-white/20 bg-white/[0.05] px-6 sm:px-8 py-3.5 sm:py-4 font-sans text-sm font-semibold text-foreground backdrop-blur-md transition-all hover:bg-white/10 hover:border-primary/60 flex items-center gap-2"
                 data-testid="button-hero-open-account"
               >
                 Open an account <ArrowUpRight size={15} />
@@ -1448,23 +1488,23 @@ function PackagesPage() {
       </section>
 
       {/* 2. PACKAGE OVERVIEW (5 SUBSCRIPTION PLANS CARDS) */}
-      <section id="package-cards" className="relative overflow-hidden w-full py-24 lg:py-32" data-testid="section-packages">
+      <section id="package-cards" className="relative overflow-hidden w-full py-12 sm:py-24 lg:py-32" data-testid="section-packages">
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[950px] h-[550px] bg-primary/10 blur-[160px] pointer-events-none rounded-full" />
 
         <div className="relative z-10 mx-auto max-w-[1600px] px-4 sm:px-6 lg:px-10">
           <Reveal>
-            <div className="text-center max-w-2xl mx-auto mb-16">
-              <h2 className="text-3xl font-extrabold tracking-tight text-foreground sm:text-5xl">
+            <div className="text-center max-w-2xl mx-auto mb-8 sm:mb-16">
+              <h2 className="text-[1.7rem] font-extrabold tracking-tight text-foreground sm:text-4xl lg:text-5xl">
                 Subscription Plans
               </h2>
-              <p className="mt-3 text-sm text-muted-foreground sm:text-base">
+              <p className="mt-2.5 sm:mt-3 text-sm text-muted-foreground sm:text-base">
                 Choose the plan that fits your trading strategy and account level.
               </p>
             </div>
           </Reveal>
 
           {/* 5 PREMIUM CARDS GRID */}
-          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-5 items-stretch">
+          <div className="grid gap-4 sm:gap-6 md:grid-cols-2 lg:grid-cols-5 items-stretch">
             {packages.map((tier) => {
               const isSelected = selectedTier === tier.name;
               const isSupreme = tier.name === 'Supreme';
@@ -1474,9 +1514,9 @@ function PackagesPage() {
                 <Reveal key={tier.name} className="h-full">
                   <div
                     onClick={() => openTerminalModal(tier.name)}
-                    className={`group relative flex h-full cursor-pointer flex-col justify-between overflow-hidden rounded-3xl p-7 transition-all duration-500 backdrop-blur-2xl ${
+                    className={`group relative flex h-full cursor-pointer flex-col justify-between overflow-hidden rounded-2xl sm:rounded-3xl p-5 sm:p-7 transition-all duration-500 backdrop-blur-2xl ${
                       isSupreme
-                        ? 'border-2 border-primary bg-gradient-to-b from-primary/25 via-[#1a231f]/90 to-[#0e1411]/95 shadow-[0_0_60px_rgba(232,185,73,0.4)] scale-105 z-20'
+                        ? 'border-2 border-primary bg-gradient-to-b from-primary/25 via-[#1a231f]/90 to-[#0e1411]/95 shadow-[0_0_60px_rgba(232,185,73,0.4)] lg:scale-105 z-20'
                         : isRise
                         ? 'border-2 border-primary/80 bg-gradient-to-b from-primary/20 via-[#18201c]/85 to-[#0c100e]/95 shadow-[0_0_45px_rgba(232,185,73,0.3)]'
                         : isSelected
@@ -3110,20 +3150,20 @@ function TradesPage() {
 
   return (
     <div>
-      <section className="mx-auto max-w-7xl px-5 py-8 lg:px-8 lg:py-10">
+      <section className="mx-auto max-w-7xl px-4 sm:px-5 py-6 sm:py-8 lg:px-8 lg:py-10">
         {/* Classic Interactive Spot Market Watch */}
-        <div className="mb-6">
+        <div className="mb-5 sm:mb-6">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-0.5">
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2">
               <span className="h-2 w-2 rounded-full bg-emerald-500" />
-              <span className="font-sans text-xs font-semibold uppercase tracking-[0.14em] text-foreground/90">
+              <span className="font-sans text-[11px] sm:text-xs font-semibold uppercase tracking-[0.14em] text-foreground/90">
                 Spot Market Watch
               </span>
               <span className="hidden text-[11px] text-muted-foreground sm:inline">
                 · Click any pair to filter live executions
               </span>
             </div>
-            <div className="flex items-center gap-3 font-mono text-[11px] text-muted-foreground">
+            <div className="flex items-center gap-2.5 font-mono text-[11px] text-muted-foreground">
               {selectedPair !== 'All' && (
                 <button
                   type="button"
@@ -3139,7 +3179,7 @@ function TradesPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-5">
             {[
               { symbol: 'BTC', name: 'Bitcoin', icon: '₿', accent: 'text-amber-400 bg-amber-500/10 border-amber-500/20', pair: 'BTC/USDT', fallback: 96450 },
               { symbol: 'ETH', name: 'Ethereum', icon: 'Ξ', accent: 'text-slate-200 bg-slate-400/10 border-slate-400/20', pair: 'ETH/USDT', fallback: 3450 },
@@ -3181,25 +3221,25 @@ function TradesPage() {
                   key={asset.pair}
                   type="button"
                   onClick={() => setSelectedPair(isSelected ? 'All' : asset.pair)}
-                  className={`group relative flex flex-col justify-between rounded-xl border p-3.5 text-left transition-all duration-200 ${
+                  className={`group relative flex flex-col justify-between rounded-xl border p-3 sm:p-3.5 text-left transition-all duration-200 last:col-span-2 sm:last:col-span-1 ${
                     isSelected
                       ? 'border-primary/70 bg-[#141714] shadow-[0_6px_24px_rgba(232,185,73,0.12)]'
                       : 'border-white/10 bg-[#0d100f] hover:border-white/25 hover:bg-[#121614]'
                   }`}
                 >
                   {/* Top Row: Coin Emblem + Symbol + 24h % */}
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
+                  <div className="flex items-center justify-between gap-1.5">
+                    <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
                       <span
-                        className={`flex h-7 w-7 items-center justify-center rounded-lg border font-sans text-xs font-bold ${asset.accent}`}
+                        className={`flex h-6 w-6 sm:h-7 sm:w-7 shrink-0 items-center justify-center rounded-lg border font-sans text-[11px] sm:text-xs font-bold ${asset.accent}`}
                       >
                         {asset.icon}
                       </span>
-                      <div>
+                      <div className="min-w-0">
                         <div className="font-sans text-xs font-bold leading-none text-foreground">
                           {asset.symbol}
                         </div>
-                        <div className="mt-0.5 font-sans text-[10px] text-muted-foreground">
+                        <div className="mt-0.5 truncate font-sans text-[10px] text-muted-foreground">
                           {asset.name}
                         </div>
                       </div>
@@ -3207,7 +3247,7 @@ function TradesPage() {
 
                     {hasChange ? (
                       <span
-                        className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums ${
+                        className={`shrink-0 rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums ${
                           isUp
                             ? 'bg-emerald-500/10 text-emerald-400'
                             : 'bg-rose-500/10 text-rose-400'
@@ -3222,10 +3262,10 @@ function TradesPage() {
                   </div>
 
                   {/* Middle Row: Live Price + Interactive Mini Sparkline */}
-                  <div className="mt-3 flex items-end justify-between gap-2">
-                    <div>
+                  <div className="mt-2.5 sm:mt-3 flex items-end justify-between gap-1.5">
+                    <div className="min-w-0">
                       <div
-                        className={`font-sans text-base font-bold tracking-tight tabular-nums transition-colors duration-300 ${
+                        className={`font-sans text-sm sm:text-base font-bold tracking-tight tabular-nums transition-colors duration-300 truncate ${
                           meta?.dir === 'up'
                             ? 'text-emerald-300'
                             : meta?.dir === 'down'
@@ -3236,14 +3276,14 @@ function TradesPage() {
                         {formatTradePrice(price)}
                       </div>
                       <div className="mt-0.5 flex items-center gap-1 font-mono text-[10px] text-muted-foreground">
-                        <span>{pairTradeCount} live routes</span>
+                        <span>{pairTradeCount} routes</span>
                         {isSelected && <span className="text-primary">· Active</span>}
                       </div>
                     </div>
 
                     <svg
                       viewBox="0 0 68 24"
-                      className="h-6 w-[68px] shrink-0 overflow-visible opacity-85 transition-opacity group-hover:opacity-100"
+                      className="h-5 w-11 sm:h-6 sm:w-[68px] shrink-0 overflow-visible opacity-85 transition-opacity group-hover:opacity-100"
                       aria-hidden="true"
                     >
                       <polyline
@@ -3282,13 +3322,13 @@ function TradesPage() {
           </div>
         </div>
         {/* Filter & Live Ticker Controls */}
-        <div className="mt-6 flex flex-col gap-4 rounded-2xl border border-border bg-card/60 p-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="inline-flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-secondary/50 border border-white/10 backdrop-blur-md">
+        <div className="mt-5 sm:mt-6 flex flex-col gap-3 sm:gap-4 rounded-2xl border border-border bg-card/60 p-3 sm:p-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex items-center gap-1 overflow-x-auto no-scrollbar p-1 rounded-xl bg-secondary/50 border border-white/10 backdrop-blur-md sm:inline-flex sm:flex-wrap sm:gap-1.5">
             {['All', 'BTC/USDT', 'ETH/USDT', 'SOL/USDC', 'BNB/USDT', 'XRP/USDT'].map((p) => (
               <button
                 key={p}
                 onClick={() => setSelectedPair(p)}
-                className={`rounded-lg px-3.5 py-1.5 font-sans text-xs font-semibold uppercase transition-all duration-200 ${
+                className={`shrink-0 rounded-lg px-3 py-1.5 sm:px-3.5 font-sans text-[11px] sm:text-xs font-semibold uppercase transition-all duration-200 ${
                   selectedPair === p
                     ? 'bg-primary text-primary-foreground shadow-md shadow-primary/20'
                     : 'text-muted-foreground hover:text-foreground hover:bg-white/5'
@@ -3300,21 +3340,21 @@ function TradesPage() {
             ))}
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3">
             <div className="relative flex-1 sm:w-64">
               <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search trade ID or exchange..."
-                className="w-full rounded-xl border border-border bg-secondary py-2 pl-9 pr-3 text-xs outline-none focus:border-primary font-sans"
+                className="w-full rounded-xl border border-border bg-secondary py-2.5 sm:py-2 pl-9 pr-3 text-xs outline-none focus:border-primary font-sans"
                 data-testid="input-search-trades"
               />
             </div>
 
             <button
               onClick={() => setAutoStream((v) => !v)}
-              className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 font-sans text-xs font-semibold transition-all ${
+              className={`inline-flex items-center justify-center gap-2 rounded-xl border px-3.5 py-2.5 sm:py-2 font-sans text-xs font-semibold transition-all ${
                 autoStream ? 'border-accent/40 bg-accent/10 text-accent shadow-sm' : 'border-border bg-secondary/60 text-muted-foreground hover:text-foreground'
               }`}
               data-testid="button-toggle-autostream"
@@ -3325,9 +3365,73 @@ function TradesPage() {
           </div>
         </div>
 
-        {/* Live Trades Table */}
-        <div className="mt-6 overflow-hidden rounded-2xl border border-border bg-card/70 shadow-2xl">
-          <div className="overflow-x-auto">
+        {/* Live Trades Table (Desktop) + Clean Stacked Cards (Mobile) */}
+        <div className="mt-5 sm:mt-6 overflow-hidden rounded-2xl border border-border bg-card/70 shadow-2xl">
+          {/* Mobile Trade Cards View (Zero Horizontal Scroll) */}
+          <div className="divide-y divide-border/60 md:hidden">
+            {paginatedTrades.map((t, idx) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setSelectedTrade(t)}
+                className="w-full p-3.5 text-left transition active:bg-primary/10 hover:bg-primary/5"
+                data-testid={`card-trade-${t.id}`}
+              >
+                {/* Row 1: Trade ID + Pair + Spread + Profit */}
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    {idx === 0 && currentPage === 1 && <span className="h-2 w-2 shrink-0 rounded-full bg-accent animate-pulse-signal" />}
+                    <span className="font-mono text-xs font-bold text-foreground truncate">{t.id}</span>
+                    <span className="rounded bg-white/[0.06] px-1.5 py-0.5 font-sans text-[10px] font-bold text-foreground/90">
+                      {t.pair}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="inline-flex items-center gap-0.5 rounded bg-accent/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-accent">
+                      <ArrowUpRight size={10} /> {t.spread}
+                    </span>
+                    <span className="font-mono text-xs font-bold text-primary tabular-nums">{t.profit}</span>
+                  </div>
+                </div>
+
+                {/* Row 2: Buy Exchange -> Sell Exchange */}
+                <div className="mt-2.5 grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-xl border border-white/[0.06] bg-[#0a0d0c] px-2.5 py-2">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <ExchangeLogoIcon name={t.buyEx} />
+                    <div className="min-w-0">
+                      <span className="block truncate text-[11px] font-bold text-foreground">{t.buyEx}</span>
+                      <span className="block font-mono text-[10px] text-muted-foreground tabular-nums">{t.buyPrice}</span>
+                    </div>
+                  </div>
+                  <ArrowRight size={12} className="text-primary shrink-0" />
+                  <div className="flex items-center justify-end gap-1.5 min-w-0 text-right">
+                    <div className="min-w-0">
+                      <span className="block truncate text-[11px] font-bold text-foreground">{t.sellEx}</span>
+                      <span className="block font-mono text-[10px] text-muted-foreground tabular-nums">{t.sellPrice}</span>
+                    </div>
+                    <ExchangeLogoIcon name={t.sellEx} />
+                  </div>
+                </div>
+
+                {/* Row 3: Time + Capital + Speed + Completed */}
+                <div className="mt-2 flex items-center justify-between gap-2 text-[10px] text-muted-foreground">
+                  <span className="font-mono tabular-nums">
+                    {formatClockTime(t.executedAt)} · {formatRelativeTime(t.executedAt, nowMs)}
+                  </span>
+                  <div className="flex items-center gap-2 font-mono tabular-nums">
+                    <span className="text-foreground/80">{t.amount}</span>
+                    <span>{t.ping}</span>
+                    <span className="inline-flex items-center gap-0.5 text-accent font-sans font-semibold">
+                      <Check size={10} /> Done
+                    </span>
+                  </div>
+                </div>
+              </button>
+            ))}
+          </div>
+
+          {/* Desktop Table View */}
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full text-left font-sans text-xs" data-testid="table-live-trades">
               <thead className="border-b border-border/80 bg-secondary/80 text-[10px] uppercase tracking-wider text-muted-foreground">
                 <tr>
