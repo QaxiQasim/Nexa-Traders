@@ -2968,8 +2968,6 @@ function AuthPage({ mode }: { mode: 'login' | 'register' }) {
 
 function TradesPage() {
   const [selectedPair, setSelectedPair] = useState('All');
-  const [selectedExchange, setSelectedExchange] = useState('All');
-  const [sortBy, setSortBy] = useState<'latest' | 'profit' | 'spread' | 'speed'>('latest');
   const [search, setSearch] = useState('');
   const [autoStream, setAutoStream] = useState(true);
   const [selectedTrade, setSelectedTrade] = useState<LiveArbitrageTrade | null>(null);
@@ -2991,10 +2989,10 @@ function TradesPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
 
-  // Reset to page 1 when filters or sort change
+  // Reset to page 1 when filters change
   useEffect(() => {
     setCurrentPage(1);
-  }, [selectedPair, selectedExchange, sortBy, search]);
+  }, [selectedPair, search]);
 
   // Synchronize stream with current wall-clock UTC time (handles live ticks, tab sleep, and multi-day returns seamlessly)
   const syncStreamToNow = useCallback((forceRebuild: boolean = false) => {
@@ -3168,71 +3166,17 @@ function TradesPage() {
     };
   }, [syncStreamToNow]);
 
-  const pairCounts = useMemo(() => {
-    const counts: Record<string, number> = { All: tradeStream.length };
-    for (const t of tradeStream) {
-      counts[t.pair] = (counts[t.pair] || 0) + 1;
-    }
-    return counts;
-  }, [tradeStream]);
-
   const filteredTrades = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    const list = tradeStream.filter((t) => {
+    return tradeStream.filter((t) => {
       const matchesPair = selectedPair === 'All' || t.pair === selectedPair;
-      const matchesExchange =
-        selectedExchange === 'All' || t.buyEx === selectedExchange || t.sellEx === selectedExchange;
       const matchesSearch =
-        !q ||
-        t.id.toLowerCase().includes(q) ||
-        t.pair.toLowerCase().includes(q) ||
-        t.buyEx.toLowerCase().includes(q) ||
-        t.sellEx.toLowerCase().includes(q);
-      return matchesPair && matchesExchange && matchesSearch;
+        t.id.toLowerCase().includes(search.toLowerCase()) ||
+        t.pair.toLowerCase().includes(search.toLowerCase()) ||
+        t.buyEx.toLowerCase().includes(search.toLowerCase()) ||
+        t.sellEx.toLowerCase().includes(search.toLowerCase());
+      return matchesPair && matchesSearch;
     });
-
-    if (sortBy === 'profit') {
-      return [...list].sort((a, b) => b.profitNum - a.profitNum);
-    }
-    if (sortBy === 'spread') {
-      return [...list].sort(
-        (a, b) => parseFloat(b.spread.replace(/[^0-9.]/g, '')) - parseFloat(a.spread.replace(/[^0-9.]/g, ''))
-      );
-    }
-    if (sortBy === 'speed') {
-      return [...list].sort((a, b) => a.pingNum - b.pingNum);
-    }
-    return list;
-  }, [tradeStream, selectedPair, selectedExchange, search, sortBy]);
-
-  const filteredSummary = useMemo(() => {
-    if (filteredTrades.length === 0) {
-      return { avgSpread: '0.00%', avgSpeed: '0.0ms', bestProfit: '+$0.00' };
-    }
-    let spreadSum = 0;
-    let speedSum = 0;
-    let maxProfit = 0;
-    for (const t of filteredTrades) {
-      spreadSum += parseFloat(t.spread.replace(/[^0-9.]/g, '')) || 0;
-      speedSum += t.pingNum || 0;
-      if (t.profitNum > maxProfit) maxProfit = t.profitNum;
-    }
-    return {
-      avgSpread: `+${(spreadSum / filteredTrades.length).toFixed(2)}%`,
-      avgSpeed: `${(speedSum / filteredTrades.length).toFixed(1)}ms`,
-      bestProfit: `+$${maxProfit.toFixed(2)}`,
-    };
-  }, [filteredTrades]);
-
-  const hasActiveFilters =
-    selectedPair !== 'All' || selectedExchange !== 'All' || sortBy !== 'latest' || search.trim().length > 0;
-
-  const resetAllFilters = () => {
-    setSelectedPair('All');
-    setSelectedExchange('All');
-    setSortBy('latest');
-    setSearch('');
-  };
+  }, [tradeStream, selectedPair, search]);
 
   const totalPages = Math.max(1, Math.ceil(filteredTrades.length / itemsPerPage));
   const paginatedTrades = useMemo(() => {
@@ -3413,203 +3357,47 @@ function TradesPage() {
             })}
           </div>
         </div>
-        {/* Interactive Classic Filter & Live Stream Control Desk */}
-        <div className="mt-6 overflow-hidden rounded-xl border border-white/10 bg-[#0d100f]">
-          {/* Main Controls Row */}
-          <div className="flex flex-col gap-3 p-3.5 xl:flex-row xl:items-center xl:justify-between">
-            {/* Animated Sliding Pair Tabs with Live Counts */}
-            <div className="flex flex-wrap items-center gap-1 rounded-lg border border-white/[0.08] bg-[#080a09] p-1">
-              {[
-                { key: 'All', label: 'All' },
-                { key: 'BTC/USDT', label: 'BTC' },
-                { key: 'ETH/USDT', label: 'ETH' },
-                { key: 'SOL/USDC', label: 'SOL' },
-                { key: 'BNB/USDT', label: 'BNB' },
-                { key: 'XRP/USDT', label: 'XRP' },
-                { key: 'ADA/USDT', label: 'ADA' },
-                { key: 'AVAX/USDC', label: 'AVAX' },
-              ].map((item) => {
-                const isActive = selectedPair === item.key;
-                const count = pairCounts[item.key] || 0;
-                return (
-                  <button
-                    key={item.key}
-                    type="button"
-                    onClick={() => setSelectedPair(item.key)}
-                    className={`relative flex items-center gap-1.5 rounded-md px-3 py-1.5 font-sans text-xs font-semibold transition-colors ${
-                      isActive ? 'text-primary-foreground' : 'text-muted-foreground hover:text-foreground'
-                    }`}
-                    data-testid={`filter-pair-${item.key.toLowerCase().replace('/', '-')}`}
-                  >
-                    {isActive && (
-                      <motion.span
-                        layoutId="activeTradePairPill"
-                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                        className="absolute inset-0 rounded-md bg-primary shadow-[0_2px_12px_rgba(232,185,73,0.28)]"
-                      />
-                    )}
-                    <span className="relative z-10">{item.label}</span>
-                    <span
-                      className={`relative z-10 rounded px-1 py-0.5 font-mono text-[10px] tabular-nums leading-none ${
-                        isActive
-                          ? 'bg-black/20 text-primary-foreground'
-                          : 'bg-white/[0.06] text-muted-foreground'
-                      }`}
-                    >
-                      {count}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Search, Exchange Venue, Sort & Live Toggle Switch */}
-            <div className="flex flex-wrap items-center gap-2">
-              {/* Interactive Search Input with Clear Button */}
-              <div className="relative min-w-[200px] flex-1 sm:w-56 sm:flex-none">
-                <Search size={13} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                <input
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search ID, pair, venue..."
-                  className="w-full rounded-lg border border-white/10 bg-[#080a09] py-2 pl-8 pr-8 font-sans text-xs text-foreground placeholder:text-muted-foreground/70 outline-none transition-colors focus:border-primary/60"
-                  data-testid="input-search-trades"
-                />
-                {search && (
-                  <button
-                    type="button"
-                    onClick={() => setSearch('')}
-                    aria-label="Clear search"
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-muted-foreground transition hover:bg-white/10 hover:text-foreground"
-                  >
-                    <X size={12} />
-                  </button>
-                )}
-              </div>
-
-              {/* Exchange Venue Filter */}
-              <div className="relative">
-                <select
-                  value={selectedExchange}
-                  onChange={(e) => setSelectedExchange(e.target.value)}
-                  aria-label="Filter by exchange venue"
-                  className="h-[34px] cursor-pointer appearance-none rounded-lg border border-white/10 bg-[#080a09] pl-3 pr-7 font-sans text-xs font-medium text-foreground outline-none transition-colors hover:border-white/20 focus:border-primary/60"
-                >
-                  <option value="All">All Venues</option>
-                  {['Binance', 'Bybit', 'OKX', 'Coinbase', 'Kraken', 'KuCoin', 'MEXC', 'Bitget'].map((ex) => (
-                    <option key={ex} value={ex}>
-                      {ex}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown size={13} className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground" />
-              </div>
-
-              {/* Sort Selector */}
-              <div className="relative">
-                <select
-                  value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value as 'latest' | 'profit' | 'spread' | 'speed')}
-                  aria-label="Sort trades"
-                  className="h-[34px] cursor-pointer appearance-none rounded-lg border border-white/10 bg-[#080a09] pl-3 pr-7 font-sans text-xs font-medium text-foreground outline-none transition-colors hover:border-white/20 focus:border-primary/60"
-                >
-                  <option value="latest">Sort: Latest</option>
-                  <option value="profit">Sort: Top Profit</option>
-                  <option value="spread">Sort: Best Spread</option>
-                  <option value="speed">Sort: Fastest</option>
-                </select>
-                <ChevronDown size={13} className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground" />
-              </div>
-
-              {/* Tactile Live Stream Toggle Switch */}
+        {/* Filter & Live Ticker Controls */}
+        <div className="mt-6 flex flex-col gap-4 rounded-2xl border border-border bg-card/60 p-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="inline-flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-secondary/50 border border-white/10 backdrop-blur-md">
+            {['All', 'BTC/USDT', 'ETH/USDT', 'SOL/USDC', 'BNB/USDT', 'XRP/USDT'].map((p) => (
               <button
-                type="button"
-                onClick={() => setAutoStream((v) => !v)}
-                className={`inline-flex h-[34px] items-center gap-2.5 rounded-lg border px-3 font-sans text-xs font-semibold transition-all ${
-                  autoStream
-                    ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/15'
-                    : 'border-white/10 bg-[#080a09] text-muted-foreground hover:border-white/20 hover:text-foreground'
+                key={p}
+                onClick={() => setSelectedPair(p)}
+                className={`rounded-lg px-3.5 py-1.5 font-sans text-xs font-semibold uppercase transition-all duration-200 ${
+                  selectedPair === p
+                    ? 'bg-primary text-primary-foreground shadow-md shadow-primary/20'
+                    : 'text-muted-foreground hover:text-foreground hover:bg-white/5'
                 }`}
-                data-testid="button-toggle-autostream"
+                data-testid={`filter-pair-${p.toLowerCase().replace('/', '-')}`}
               >
-                <span className="flex items-center gap-1.5">
-                  <span
-                    className={`h-1.5 w-1.5 rounded-full ${
-                      autoStream ? 'bg-emerald-400 animate-pulse-signal' : 'bg-muted-foreground/60'
-                    }`}
-                  />
-                  {autoStream ? 'Live' : 'Paused'}
-                </span>
-                <span
-                  className={`relative inline-flex h-4 w-7 items-center rounded-full transition-colors ${
-                    autoStream ? 'bg-emerald-500/40' : 'bg-white/15'
-                  }`}
-                >
-                  <span
-                    className={`inline-block h-3 w-3 rounded-full bg-white shadow transition-transform duration-200 ${
-                      autoStream ? 'translate-x-3.5' : 'translate-x-0.5'
-                    }`}
-                  />
-                </span>
+                {p}
               </button>
-            </div>
+            ))}
           </div>
 
-          {/* Interactive Context & Live Filtered Summary Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] bg-[#090c0b] px-4 py-2 font-sans text-[11px] text-muted-foreground">
-            <div className="flex flex-wrap items-center gap-2">
-              <span>
-                <strong className="font-mono tabular-nums text-foreground">{filteredTrades.length}</strong> matching executions
-              </span>
-              {selectedPair !== 'All' && (
-                <button
-                  type="button"
-                  onClick={() => setSelectedPair('All')}
-                  className="inline-flex items-center gap-1 rounded bg-primary/15 px-1.5 py-0.5 text-[10px] font-semibold text-primary hover:bg-primary/25"
-                >
-                  {selectedPair} <X size={10} />
-                </button>
-              )}
-              {selectedExchange !== 'All' && (
-                <button
-                  type="button"
-                  onClick={() => setSelectedExchange('All')}
-                  className="inline-flex items-center gap-1 rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold text-foreground hover:bg-white/15"
-                >
-                  {selectedExchange} <X size={10} />
-                </button>
-              )}
-              {sortBy !== 'latest' && (
-                <button
-                  type="button"
-                  onClick={() => setSortBy('latest')}
-                  className="inline-flex items-center gap-1 rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold text-foreground hover:bg-white/15"
-                >
-                  Sort: {sortBy} <X size={10} />
-                </button>
-              )}
-              {hasActiveFilters && (
-                <button
-                  type="button"
-                  onClick={resetAllFilters}
-                  className="text-[10px] font-medium text-muted-foreground underline underline-offset-2 transition hover:text-primary"
-                >
-                  Reset all
-                </button>
-              )}
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="relative flex-1 sm:w-64">
+              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search trade ID or exchange..."
+                className="w-full rounded-xl border border-border bg-secondary py-2 pl-9 pr-3 text-xs outline-none focus:border-primary font-sans"
+                data-testid="input-search-trades"
+              />
             </div>
 
-            <div className="flex flex-wrap items-center gap-4 font-mono text-[11px] tabular-nums">
-              <span>
-                Avg Spread: <strong className="text-emerald-400">{filteredSummary.avgSpread}</strong>
-              </span>
-              <span>
-                Best Yield: <strong className="text-primary">{filteredSummary.bestProfit}</strong>
-              </span>
-              <span>
-                Avg Speed: <strong className="text-foreground">{filteredSummary.avgSpeed}</strong>
-              </span>
-            </div>
+            <button
+              onClick={() => setAutoStream((v) => !v)}
+              className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 font-sans text-xs font-semibold transition-all ${
+                autoStream ? 'border-accent/40 bg-accent/10 text-accent shadow-sm' : 'border-border bg-secondary/60 text-muted-foreground hover:text-foreground'
+              }`}
+              data-testid="button-toggle-autostream"
+            >
+              <span className={`h-2 w-2 rounded-full ${autoStream ? 'bg-accent animate-pulse-signal' : 'bg-muted'}`} />
+              Auto-Stream: {autoStream ? 'ON' : 'PAUSED'}
+            </button>
           </div>
         </div>
 
