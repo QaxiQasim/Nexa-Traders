@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useLocation } from 'wouter';
 import {
   Wallet,
@@ -13,8 +13,6 @@ import {
   Plus,
   Copy,
   Check,
-  CreditCard,
-  FileText,
   UploadCloud,
   DollarSign,
   History,
@@ -29,16 +27,11 @@ import {
   LayoutDashboard,
   Menu,
   X,
-  Layers,
-  ChevronDown,
   Camera,
   Users,
   Share2,
-  UserPlus,
-  Network,
   Calendar,
-  Gift,
-  Coins
+  Gift
 } from 'lucide-react';
 import {
   AreaChart,
@@ -273,11 +266,9 @@ export function UserDashboard() {
 
   // 1. Core User Info States
   const [userName, setUserName] = useState<string>(() => localStorage.getItem('nexa_user_name') || '');
-  const [userEmail, setUserEmail] = useState<string>(() => localStorage.getItem('nexa_user_email') || '');
+  const [userEmail] = useState<string>(() => localStorage.getItem('nexa_user_email') || '');
   const isDemo = userEmail.toLowerCase() === 'alex.vance@nexatraders.com';
-  const [storeDepositToken, setStoreDepositToken] = useState<'BEP20' | 'TRC20' | 'ERC20'>('BEP20');
-  const [storeWithdrawNetwork, setStoreWithdrawNetwork] = useState<'BSC' | 'ETH' | 'TRC'>('BSC');
-  const [storeCopiedAddr, setStoreCopiedAddr] = useState<boolean>(false);
+  const hasHydratedFromDbRef = useRef<boolean>(false);
 
   // 2. Financial & Data States
   const [walletBalance, setWalletBalance] = useState<number>(() => {
@@ -361,10 +352,8 @@ export function UserDashboard() {
   });
   const [directTeam, setDirectTeam] = useState<any[]>([]);
   const [teamHierarchy, setTeamHierarchy] = useState<any[]>([]);
-  const [teamLoading, setTeamLoading] = useState<boolean>(false);
   const [copiedLink, setCopiedLink] = useState<boolean>(false);
   const [copiedCode, setCopiedCode] = useState<boolean>(false);
-  const [teamTabFilter, setTeamTabFilter] = useState<'all' | 'direct' | 'network'>('all');
 
   // Member Package Detail Modal State
   const [selectedTeamMemberModal, setSelectedTeamMemberModal] = useState<any | null>(null);
@@ -374,10 +363,12 @@ export function UserDashboard() {
   // 4. Withdrawal Portal State
   const [withdrawAmount, setWithdrawAmount] = useState<string>('15');
   const [withdrawWallet, setWithdrawWallet] = useState<string>('');
-  const [withdrawNetwork, setWithdrawNetwork] = useState<'USDT_BEP20'>('USDT_BEP20');
   const [withdrawMessage, setWithdrawMessage] = useState<string | null>(null);
   const [withdrawError, setWithdrawError] = useState<string | null>(null);
   const [isSubmittingWithdraw, setIsSubmittingWithdraw] = useState<boolean>(false);
+
+  const walletBalanceRef = useRef<number>(walletBalance);
+  walletBalanceRef.current = walletBalance;
 
   const handleOpenMemberPackages = async (memberUser: any) => {
     setSelectedTeamMemberModal(memberUser);
@@ -424,80 +415,42 @@ export function UserDashboard() {
   // 5. Load Referral & Team Database Telemetry
   useEffect(() => {
     if (!userEmail) return;
+    let isCancelled = false;
     const loadReferralTeamData = async () => {
-      setTeamLoading(true);
       try {
         const profile = await fetchUserProfileFromDb(userEmail);
+        if (isCancelled) return;
         let refCode = profile?.referral_code || userRefCode;
         if (!refCode) {
-          const synced = await syncUserProfile(userEmail, userName || userEmail.split('@')[0], walletBalance);
+          const synced = await syncUserProfile(userEmail, userName || userEmail.split('@')[0], walletBalanceRef.current);
           if (synced?.referral_code) refCode = synced.referral_code;
         }
-        if (refCode) {
+        if (refCode && !isCancelled) {
           setUserRefCode(refCode);
           try { localStorage.setItem(`nexa_ref_code_${userEmail}`, refCode); } catch (e) {}
         }
 
-        // Fetch Direct Referrals (Level 1)
-        const directs = await fetchDirectReferralsFromDb(userEmail, refCode);
-        setDirectTeam(directs);
-
-        // Fetch Full Team Hierarchy (Multi-Level Network)
-        const hierarchy = await fetchFullTeamHierarchyFromDb(userEmail, refCode);
-        setTeamHierarchy(hierarchy);
+        // Fetch Direct Referrals (Level 1) & Full Team Hierarchy (Multi-Level Network)
+        const [directs, hierarchy] = await Promise.all([
+          fetchDirectReferralsFromDb(userEmail, refCode),
+          fetchFullTeamHierarchyFromDb(userEmail, refCode)
+        ]);
+        if (!isCancelled) {
+          setDirectTeam(directs);
+          setTeamHierarchy(hierarchy);
+        }
       } catch (err) {
         console.error('Error loading team telemetry:', err);
-      } finally {
-        setTeamLoading(false);
       }
     };
 
     loadReferralTeamData();
-    const teamInterval = setInterval(loadReferralTeamData, 8000);
-    return () => clearInterval(teamInterval);
-  }, [userEmail, userName, walletBalance]);
-
-  // 6. Live User Transactions & Wallet Sync Effect
-  useEffect(() => {
-    if (!userEmail) return;
-    const syncUserTelemetry = async () => {
-      try {
-        const [profile, dbTxs] = await Promise.all([
-          fetchUserProfileFromDb(userEmail),
-          fetchTransactionsFromDb(userEmail)
-        ]);
-
-        if (profile) {
-          const bal = Number(profile.wallet_balance || 0);
-          setWalletBalance(bal);
-          try { localStorage.setItem(`nexa_balance_${userEmail}`, bal.toString()); } catch (e) {}
-        }
-
-        if (dbTxs && dbTxs.length > 0) {
-          const mapped: Transaction[] = dbTxs.map((t: any) => {
-            const extracted = t.txHash || t.tx_hash || (t.description && t.description.match(/0x[a-fA-F0-9]{64}/)?.[0]) || (t.title && t.title.match(/0x[a-fA-F0-9]{64}/)?.[0]) || t.id;
-            return {
-              id: t.id || `TX-${Math.floor(10000 + Math.random() * 90000)}`,
-              date: t.created_at ? new Date(t.created_at).toISOString().replace('T', ' ').substring(0, 16) : 'Recent',
-              type: (t.type || 'DEPOSIT') as any,
-              title: t.description || `${t.type} Transaction`,
-              amount: Number(t.amount || 0),
-              status: (t.status || 'COMPLETED') as any,
-              txHash: extracted
-            };
-          });
-          setTransactions(mapped);
-          try { localStorage.setItem(`nexa_tx_${userEmail}`, JSON.stringify(mapped)); } catch (e) {}
-        }
-      } catch (err) {
-        console.error('Error syncing user transactions:', err);
-      }
+    const teamInterval = setInterval(loadReferralTeamData, 20000);
+    return () => {
+      isCancelled = true;
+      clearInterval(teamInterval);
     };
-
-    syncUserTelemetry();
-    const syncInterval = setInterval(syncUserTelemetry, 8000);
-    return () => clearInterval(syncInterval);
-  }, [userEmail]);
+  }, [userEmail, userName]);
 
   // 7. Withdrawal Submission Handler
   const handleWithdrawalSubmit = async (e: React.FormEvent) => {
@@ -703,46 +656,50 @@ export function UserDashboard() {
             const bal = Number(profile.wallet_balance);
             if (!isNaN(bal)) {
               setWalletBalance(bal);
-              localStorage.setItem(`nexa_balance_${email}`, bal.toString());
+              try { localStorage.setItem(`nexa_balance_${email}`, bal.toString()); } catch (e) {}
             }
           }
           if (profile.avatar_url) {
             setAvatarUrl(profile.avatar_url);
-            localStorage.setItem(`nexa_avatar_${email}`, profile.avatar_url);
+            try { localStorage.setItem(`nexa_avatar_${email}`, profile.avatar_url); } catch (e) {}
           }
         }
-      }).catch(() => {});
+        hasHydratedFromDbRef.current = true;
+      }).catch(() => {
+        hasHydratedFromDbRef.current = true;
+      });
 
       fetchUserPackagesFromDb(email).then(pkgs => {
         if (Array.isArray(pkgs) && pkgs.length > 0) {
           setPurchasedPackages(pkgs as any);
-          localStorage.setItem(`nexa_packages_${email}`, JSON.stringify(pkgs));
+          try { localStorage.setItem(`nexa_packages_${email}`, JSON.stringify(pkgs)); } catch (e) {}
         }
       }).catch(() => {});
 
       fetchTransactionsFromDb(email).then(txs => {
         if (Array.isArray(txs) && txs.length > 0) {
           setTransactions(txs);
-          localStorage.setItem(`nexa_tx_${email}`, JSON.stringify(txs));
+          try { localStorage.setItem(`nexa_tx_${email}`, JSON.stringify(txs)); } catch (e) {}
         }
       }).catch(() => {});
 
       fetchKycFromDb(email).then(kyc => {
         if (kyc && typeof kyc === 'object') {
           setKycData(kyc as any);
-          localStorage.setItem(`nexa_kyc_${email}`, JSON.stringify(kyc));
+          try { localStorage.setItem(`nexa_kyc_${email}`, JSON.stringify(kyc)); } catch (e) {}
         }
       }).catch(() => {});
     };
 
     pollUserData();
-    const userInterval = setInterval(pollUserData, 8000);
+    const userInterval = setInterval(pollUserData, 10000);
     return () => clearInterval(userInterval);
   }, [userEmail]);
 
-  // Save to user-scoped localStorage & sync to Supabase Database
+  // Save to user-scoped localStorage & sync to Supabase Database (only after initial DB hydration to avoid overwriting real balance with 0)
   useEffect(() => {
     if (walletBalance === undefined || walletBalance === null || !userEmail) return;
+    if (!hasHydratedFromDbRef.current) return;
     try {
       localStorage.setItem(`nexa_balance_${userEmail.toLowerCase()}`, walletBalance.toString());
     } catch (e) {}

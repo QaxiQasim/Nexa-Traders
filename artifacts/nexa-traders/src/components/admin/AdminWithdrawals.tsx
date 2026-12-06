@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { 
-  ArrowUpRight, Clock, CheckCircle2, XCircle, AlertTriangle, ShieldCheck, DollarSign, Wallet, RefreshCw 
+  ArrowUpRight, Clock, CheckCircle2, XCircle, AlertTriangle
 } from 'lucide-react';
 import { updateWithdrawalStatusInDb, logAdminAuditAction } from '@/lib/supabase';
 

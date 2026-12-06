@@ -1,5 +1,5 @@
 import React from 'react';
-import { ShieldCheck, Clock, UserCheck, AlertTriangle } from 'lucide-react';
+import { ShieldCheck } from 'lucide-react';
 
 interface AdminAuditLogsProps {
   auditLogs: any[];

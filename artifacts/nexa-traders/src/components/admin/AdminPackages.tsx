@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Package, TrendingUp, DollarSign, Users, Award, ShieldCheck, Coins, CheckCircle2, AlertCircle, X, RefreshCw, Search } from 'lucide-react';
+import { Package, Coins, CheckCircle2, AlertCircle, X, RefreshCw, Search } from 'lucide-react';
 import { manuallyCreditPackageRoiInDb } from '@/lib/supabase';
 
 interface AdminPackagesProps {
@@ -17,8 +17,8 @@ export function AdminPackages({ packages, onRefreshData }: AdminPackagesProps) {
   const totalVolume = packages.reduce((acc, p) => acc + (Number(p.amount) || 0), 0);
   const activeCount = packages.filter(p => p.status === 'ACTIVE' || !p.status).length;
 
-  // Breakdown by plan tier name
-  const tiers = ['Rise', 'Surge', 'Apex', 'Zenith', 'Sovereign'];
+  // Breakdown by actual platform plan tier names
+  const tiers = ['Spark', 'Boost', 'Rise', 'Titan', 'Supreme'];
   const tierStats = tiers.map(tierName => {
     const matching = packages.filter(p => (p.package_name || p.name || '').toLowerCase().includes(tierName.toLowerCase()));
     const count = matching.length;

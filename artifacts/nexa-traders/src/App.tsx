@@ -2,36 +2,23 @@ import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } fro
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AnimatePresence, motion, type Variants } from 'framer-motion';
 import {
-  Activity,
   AlertCircle,
-  ArrowDownRight,
   ArrowRight,
   ArrowUpRight,
-  BarChart3,
-  Bell,
-  BookOpen,
   BrainCircuit,
   Check,
   CheckCircle2,
   ChevronDown,
-  ChevronRight,
-  CircleHelp,
-  Clock,
   Clock3,
-  Code2,
   Coins,
   Copy,
   Cpu,
   Crown,
-  Database,
   DollarSign,
-  ExternalLink,
   Eye,
   EyeOff,
-  Facebook,
   FileCheck2,
   Globe2,
-  Info,
   Instagram,
   Layers,
   Linkedin,
@@ -42,27 +29,22 @@ import {
   MessageCircle,
   Network,
   Play,
-  Radio,
-  RefreshCw,
   Search,
   Send,
   ShieldCheck,
-  Sliders,
   Sparkles,
-  TerminalSquare,
   TrendingUp,
   Twitter,
   Users,
-  WalletCards,
   X,
   Zap,
   type LucideIcon,
 } from 'lucide-react';
-import { Link, Route, Switch, Router as WouterRouter, useLocation, useRoute } from 'wouter';
+import { Link, Route, Switch, Router as WouterRouter, useLocation } from 'wouter';
 import { ErrorBoundary } from '@/components/error-boundary';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import { articles, categories, faqs, packages, type Article, type PackageTier } from '@/data/content';
+import { faqs, packages } from '@/data/content';
 import NotFound from '@/pages/not-found';
 import AboutPage from '@/pages/AboutPage';
 import { UserDashboard } from '@/components/UserDashboard';
@@ -291,11 +273,6 @@ function ExchangeTicker() {
 
   const fetchTickerPrices = useCallback(async () => {
     try {
-      const res = await fetch('https://api.binance.com/api/v3/ticker/price');
-      if (!res.ok) return;
-      const data: { symbol: string; price: string }[] = await res.json();
-      const priceMap: Record<string, number> = {};
-
       const symbolPairs: Record<string, string> = {
         BTCUSDT: 'BTC/USDT',
         ETHUSDT: 'ETH/USDT',
@@ -305,6 +282,11 @@ function ExchangeTicker() {
         ADAUSDT: 'ADA/USDT',
         AVAXUSDT: 'AVAX/USDT',
       };
+      const symbolsParam = encodeURIComponent(JSON.stringify(Object.keys(symbolPairs)));
+      const res = await fetch(`https://api.binance.com/api/v3/ticker/price?symbols=${symbolsParam}`);
+      if (!res.ok) return;
+      const data: { symbol: string; price: string }[] = await res.json();
+      const priceMap: Record<string, number> = {};
 
       data.forEach((item) => {
         if (symbolPairs[item.symbol]) {
@@ -327,7 +309,7 @@ function ExchangeTicker() {
 
   useEffect(() => {
     fetchTickerPrices();
-    const timer = setInterval(fetchTickerPrices, 1000);
+    const timer = setInterval(fetchTickerPrices, 3000);
     return () => clearInterval(timer);
   }, [fetchTickerPrices]);
 
@@ -364,11 +346,9 @@ function ExchangeTicker() {
 
 function ScanPanel({ activePair, setActivePair }: { activePair: string; setActivePair: (p: string) => void }) {
   const [scans, setScans] = useState(1405);
-  const [scanning, setScanning] = useState(false);
   const [executing, setExecuting] = useState(false);
   const [execStep, setExecStep] = useState(0);
-  const [activeTab, setActiveTab] = useState<'chart' | 'orderbook' | 'risk'>('chart');
-  const [lastRoute, setLastRoute] = useState<{ from: string; to: string; profit: string }>({ from: 'Binance', to: 'Kraken', profit: '+$2.40' });
+  const [activeTab] = useState<'chart' | 'orderbook' | 'risk'>('chart');
 
   // Live Market Prices state fetched from Binance API for ScanPanel
   const [livePrices, setLivePrices] = useState<Record<string, number>>({
@@ -380,17 +360,17 @@ function ScanPanel({ activePair, setActivePair }: { activePair: string; setActiv
 
   const fetchScanPrices = useCallback(async () => {
     try {
-      const res = await fetch('https://api.binance.com/api/v3/ticker/price');
-      if (!res.ok) return;
-      const data: { symbol: string; price: string }[] = await res.json();
-      const priceMap: Record<string, number> = {};
-
       const symbolPairs: Record<string, string> = {
         BTCUSDT: 'BTC/USDT',
         ETHUSDT: 'ETH/USDT',
         SOLUSDT: 'SOL/USDC',
         BNBUSDT: 'BNB/USDT',
       };
+      const symbolsParam = encodeURIComponent(JSON.stringify(Object.keys(symbolPairs)));
+      const res = await fetch(`https://api.binance.com/api/v3/ticker/price?symbols=${symbolsParam}`);
+      if (!res.ok) return;
+      const data: { symbol: string; price: string }[] = await res.json();
+      const priceMap: Record<string, number> = {};
 
       data.forEach((item) => {
         if (symbolPairs[item.symbol]) {
@@ -406,16 +386,13 @@ function ScanPanel({ activePair, setActivePair }: { activePair: string; setActiv
 
   useEffect(() => {
     fetchScanPrices();
-    const timer = setInterval(fetchScanPrices, 2500);
+    const timer = setInterval(fetchScanPrices, 3000);
     return () => clearInterval(timer);
   }, [fetchScanPrices]);
 
   useEffect(() => {
     const id = window.setInterval(() => {
       setScans((v) => v + Math.floor(Math.random() * 3 + 1));
-      setScanning(true);
-      const stop = window.setTimeout(() => setScanning(false), 900);
-      return () => window.clearTimeout(stop);
     }, 2400);
     return () => window.clearInterval(id);
   }, []);
@@ -458,7 +435,6 @@ function ScanPanel({ activePair, setActivePair }: { activePair: string; setActiv
       profit: `+$${netProfit}`,
     };
 
-    setLastRoute(routeInfo);
     setLastRouteResult(routeInfo);
 
     window.setTimeout(() => setExecStep(2), 500);
@@ -887,7 +863,7 @@ function ExchangesIntegratedSection() {
 function WhatIsCryptoArbitrageSection() {
   const [selectedPair, setSelectedPair] = useState<string>('BTC/USDT');
   const [status, setStatus] = useState<'scanning' | 'detected'>('scanning');
-  const [activeStep, setActiveStep] = useState<number | null>(null);
+  const [activeStep] = useState<number | null>(null);
   const [hoveredTarget, setHoveredTarget] = useState<string | null>(null);
 
   // Live real-time Binance prices state
@@ -926,7 +902,7 @@ function WhatIsCryptoArbitrageSection() {
     };
 
     fetchLivePrices();
-    const interval = setInterval(fetchLivePrices, 1000);
+    const interval = setInterval(fetchLivePrices, 2500);
     return () => clearInterval(interval);
   }, [selectedPair]);
 
@@ -1177,16 +1153,7 @@ function WhatIsCryptoArbitrageSection() {
 
 function Home() {
   const [activeFaq, setActiveFaq] = useState(0);
-  const [email, setEmail] = useState('');
-  const [joined, setJoined] = useState(false);
-  const [copied, setCopied] = useState(false);
   const [activePair, setActivePair] = useState('BTC/USDT');
-
-  const copyAddress = () => {
-    navigator.clipboard?.writeText('0x7B...94AC');
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 1800);
-  };
 
   const processSteps: { number: string; title: string; copy: string; icon: LucideIcon }[] = [
     { number: '01', title: 'Observe', copy: 'A live market engine monitors spreads, liquidity, fees, and exchange conditions across global markets.', icon: Eye },
@@ -1379,14 +1346,20 @@ function PackagesPage() {
   const [selectedTier, setSelectedTier] = useState<string>('Rise');
   const [modalOpen, setModalOpen] = useState<boolean>(false);
   const [modalTier, setModalTier] = useState<string>('Rise');
-  const [activeTab, setActiveTab] = useState<'OVERVIEW' | 'TARGET ROI' | 'PROJECTED RETURN' | 'DURATION' | 'MAX SLOTS'>('OVERVIEW');
-  const [faqActiveIndex, setFaqActiveIndex] = useState<number>(-1);
   const [withdrawNetwork, setWithdrawNetwork] = useState<'BSC' | 'ETH' | 'TRC'>('BSC');
   const [depositToken, setDepositToken] = useState<'BEP20' | 'TRC20' | 'ERC20'>('BEP20');
   const [copiedAddress, setCopiedAddress] = useState<boolean>(false);
-  const [copiedReferralLink, setCopiedReferralLink] = useState<boolean>(false);
 
   const handleCopyAddress = () => {
+    const addr =
+      depositToken === 'BEP20'
+        ? '0x71C839F4a9...BSC90'
+        : depositToken === 'TRC20'
+        ? 'TX9aK28M4pL...TRC77'
+        : '0x992B14e8c1...ETH01';
+    try {
+      navigator.clipboard?.writeText(addr);
+    } catch {}
     setCopiedAddress(true);
     setTimeout(() => setCopiedAddress(false), 2000);
   };
@@ -1398,29 +1371,6 @@ function PackagesPage() {
     setSelectedTier(tierName);
     setModalOpen(true);
   };
-
-  const packageFaqs = [
-    [
-      'What is the difference between the five subscription plans?',
-      'Each plan has a distinct investment amount, maximum slots per user, target ROI, projected return, duration, and daily ROI payout.',
-    ],
-    [
-      'Which subscription plan is recommended for scaling?',
-      'The RISE ($1,000) plan is marked as Most Selected, offering 95% total ROI ($1,950 return) across 5 active slots.',
-    ],
-    [
-      'Can I hold multiple active subscriptions simultaneously?',
-      'Yes. Users may hold multiple active subscriptions simultaneously up to the maximum slot limit for each tier.',
-    ],
-    [
-      'How are daily returns credited to my wallet?',
-      'Daily ROI is credited automatically to your account wallet on a 24-hour cycle until full payout is completed.',
-    ],
-    [
-      'What are the minimum deposit and withdrawal requirements?',
-      'Deposits are processed via USDT (BEP20 / BSC). The minimum withdrawal limit is $15 with automatic execution within 15 minutes.',
-    ],
-  ];
 
   const flagshipSolutions = [
     {
@@ -1444,14 +1394,6 @@ function PackagesPage() {
       desc2: 'AI-driven probability scoring with confidence indicators before every order.',
       icon: BrainCircuit,
     },
-  ];
-
-  const subscriptionRules = [
-    { num: '01', rule: 'Each subscription is independent and runs from the date of purchase.' },
-    { num: '02', rule: 'ROI is credited to the user\'s wallet on a daily basis.' },
-    { num: '03', rule: 'A subscription is marked \'Burn\' (completed) once the full ROI is paid out.' },
-    { num: '04', rule: 'Users may hold multiple active subscriptions simultaneously (within package limits).' },
-    { num: '05', rule: 'Subscriptions cannot be cancelled once activated.' },
   ];
 
   const transactionFlowSteps = [
@@ -2099,24 +2041,6 @@ function PackagesPage() {
 }
 
 
-
-function BlogCard({ article }: { article: Article }) {
-  return <Link href={`/blog/${article.slug}`} className="group flex h-full flex-col rounded-xl border border-border bg-card/60 p-5 hover-lift" data-testid={`link-article-${article.slug}`}><div className="flex items-center justify-between font-sans text-[10px] uppercase tracking-[.15em]"><span className="text-primary">{article.category}</span><span className="text-muted-foreground">{article.readTime}</span></div><div className="mt-12 flex-1"><h2 className="text-xl font-semibold leading-tight tracking-[-.045em] group-hover:text-primary">{article.title}</h2><p className="mt-3 text-sm leading-6 text-muted-foreground">{article.excerpt}</p></div><div className="mt-8 flex items-center justify-between border-t border-border pt-4 text-xs text-muted-foreground"><span>{article.date}</span><ArrowUpRight size={15} className="text-primary transition-transform group-hover:-translate-y-1 group-hover:translate-x-1" /></div></Link>;
-}
-
-function BlogPage() {
-  const [query, setQuery] = useState('');
-  const [category, setCategory] = useState('All');
-  const filtered = useMemo(() => articles.filter((article) => (category === 'All' || article.category === category) && `${article.title} ${article.excerpt}`.toLowerCase().includes(query.toLowerCase())), [category, query]);
-  return <div><PageIntro eyebrow="Signal / journal" title="Ideas for the space between the ticks." copy="Market structure, risk, and the practical side of automated arbitrage — written for people who like to understand the mechanism." /><section className="mx-auto max-w-7xl px-5 py-14 lg:px-8 lg:py-20"><div className="flex flex-col gap-4 border-b border-border pb-6 lg:flex-row lg:items-center lg:justify-between"><div className="flex flex-wrap gap-2">{categories.map((item) => <button key={item} onClick={() => setCategory(item)} className={`rounded-md px-3 py-2 text-xs transition ${category === item ? 'bg-primary text-primary-foreground' : 'border border-border text-muted-foreground hover:border-primary/40 hover:text-foreground'}`} data-testid={`button-category-${item.toLowerCase().replace(/\W/g, '-')}`}>{item}</button>)}</div><div className="relative w-full lg:w-64"><Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" /><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search the journal" className="w-full rounded-lg border border-border bg-card py-2.5 pl-9 pr-3 text-sm outline-none focus:border-primary" data-testid="input-blog-search" /></div></div>{filtered.length ? <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-3">{filtered.map((article, index) => <Reveal key={article.slug} delay={index * .06}><BlogCard article={article} /></Reveal>)}</div> : <div className="mt-8 rounded-xl border border-dashed border-border bg-card/40 py-20 text-center"><BookOpen className="mx-auto text-muted-foreground" size={25} /><p className="mt-4 font-medium">No notes found</p><p className="mt-1 text-sm text-muted-foreground">Try a different phrase or clear the category.</p><button onClick={() => { setQuery(''); setCategory('All'); }} className="mt-5 text-sm text-primary hover:underline" data-testid="button-clear-blog-filters">Clear filters</button></div>}</section></div>;
-}
-
-function ArticlePage() {
-  const [, params] = useRoute('/blog/:slug');
-  const article = articles.find((item) => item.slug === params?.slug);
-  if (!article) return <NotFound />;
-  return <div><section className="border-b border-border"><div className="mx-auto max-w-3xl px-5 pb-14 pt-14 lg:pb-20 lg:pt-20"><Link href="/blog" className="inline-flex items-center gap-2 font-sans text-[10px] uppercase tracking-[.18em] text-primary hover:underline" data-testid="link-back-blog"><ArrowDownRight size={13} className="rotate-45" />Back to insights</Link><p className="mt-12 font-sans text-[10px] uppercase tracking-[.18em] text-primary">{article.category} / {article.readTime}</p><h1 className="mt-5 text-balance text-4xl font-semibold leading-[1.02] tracking-[-.065em] sm:text-6xl">{article.title}</h1><p className="mt-6 text-lg leading-8 text-muted-foreground">{article.excerpt}</p><div className="mt-8 flex items-center gap-3 text-sm text-muted-foreground"><span className="grid h-8 w-8 place-items-center rounded-full border border-primary/40 bg-primary/10 font-sans text-[10px] text-primary">{article.author.split(' ').map((name) => name[0]).join('')}</span>{article.author}<span className="h-3 w-px bg-border" />{article.date}</div></div></section><article className="mx-auto max-w-3xl px-5 py-14 lg:py-20"><div className="mb-10 h-px gold-rule opacity-50" />{article.body.map((paragraph, index) => <Reveal key={paragraph} delay={index * .06}><p className="mb-7 text-lg leading-9 text-foreground/85">{paragraph}</p></Reveal>)}<div className="mt-14 rounded-xl border border-border bg-card p-6"><p className="font-sans text-[10px] uppercase tracking-[.16em] text-primary">Keep reading</p><p className="mt-2 text-sm text-muted-foreground">New notes on market structure and system design land in the signal letter.</p><ButtonLink href="/#newsletter" variant="outline" className="mt-4">Join the letter <ArrowRight size={14} /></ButtonLink></div></article></div>;
-}
 
 function ContactPage() {
   const [sent, setSent] = useState(false);

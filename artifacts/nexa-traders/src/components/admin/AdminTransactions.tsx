@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { DollarSign, Search, Filter, ArrowDownRight, ArrowUpRight, Package, Clock, ExternalLink } from 'lucide-react';
+import { DollarSign, Search, ExternalLink } from 'lucide-react';
 
 interface AdminTransactionsProps {
   transactions: any[];

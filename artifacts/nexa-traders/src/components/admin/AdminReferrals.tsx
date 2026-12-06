@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
 import { 
-  Users, Search, Network, ArrowUpRight, Copy, Check, ShieldCheck, 
-  ChevronRight, Sparkles, Filter, Database, UserCheck, Layers, GitBranch
+  Users, Search, Network, Copy, Check, 
+  Sparkles, Database, GitBranch
 } from 'lucide-react';
-import { fetchDirectReferralsFromDb, fetchFullTeamHierarchyFromDb } from '@/lib/supabase';
 
 interface AdminReferralsProps {
   users: any[];
@@ -13,7 +12,6 @@ export function AdminReferrals({ users }: AdminReferralsProps) {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedUser, setSelectedUser] = useState<any | null>(null);
   const [userTree, setUserTree] = useState<any[]>([]);
-  const [treeLoading, setTreeLoading] = useState(false);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
 
   // Compute Referral Metrics
@@ -28,25 +26,29 @@ export function AdminReferrals({ users }: AdminReferralsProps) {
   };
 
   const getNetworkTree = (userEmail: string, refCode?: string) => {
-    const direct = users.filter(u => 
-      (u.sponsor_email && u.sponsor_email.toLowerCase() === userEmail.toLowerCase()) ||
-      (refCode && u.sponsor_code && u.sponsor_code.toUpperCase() === refCode.toUpperCase())
-    );
+    const visited = new Set<string>([(userEmail || '').toLowerCase()]);
+    const findChildren = (parentEmail?: string, parentCode?: string) =>
+      users.filter(u => {
+        const uEmail = (u.email || '').toLowerCase();
+        if (!uEmail || visited.has(uEmail)) return false;
+        return (
+          (parentEmail && u.sponsor_email && u.sponsor_email.toLowerCase() === parentEmail.toLowerCase()) ||
+          (parentCode && u.sponsor_code && u.sponsor_code.toUpperCase() === parentCode.toUpperCase())
+        );
+      });
 
     const tree: Array<{ user: any; level: number; sponsorEmail: string }> = [];
+    const direct = findChildren(userEmail, refCode);
     for (const d of direct) {
+      visited.add((d.email || '').toLowerCase());
       tree.push({ user: d, level: 1, sponsorEmail: userEmail });
-      const level2 = users.filter(u => 
-        (u.sponsor_email && u.sponsor_email.toLowerCase() === d.email?.toLowerCase()) ||
-        (d.referral_code && u.sponsor_code && u.sponsor_code.toUpperCase() === d.referral_code.toUpperCase())
-      );
+      const level2 = findChildren(d.email, d.referral_code);
       for (const l2 of level2) {
+        visited.add((l2.email || '').toLowerCase());
         tree.push({ user: l2, level: 2, sponsorEmail: d.email });
-        const level3 = users.filter(u => 
-          (u.sponsor_email && u.sponsor_email.toLowerCase() === l2.email?.toLowerCase()) ||
-          (l2.referral_code && u.sponsor_code && u.sponsor_code.toUpperCase() === l2.referral_code.toUpperCase())
-        );
+        const level3 = findChildren(l2.email, l2.referral_code);
         for (const l3 of level3) {
+          visited.add((l3.email || '').toLowerCase());
           tree.push({ user: l3, level: 3, sponsorEmail: l2.email });
         }
       }
@@ -54,12 +56,9 @@ export function AdminReferrals({ users }: AdminReferralsProps) {
     return tree;
   };
 
-  const handleViewTree = async (user: any) => {
+  const handleViewTree = (user: any) => {
     setSelectedUser(user);
-    setTreeLoading(true);
-    const tree = getNetworkTree(user.email, user.referral_code);
-    setUserTree(tree);
-    setTreeLoading(false);
+    setUserTree(getNetworkTree(user.email, user.referral_code));
   };
 
   const handleCopy = (code: string) => {

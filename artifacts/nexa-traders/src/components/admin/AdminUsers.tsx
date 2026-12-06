@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { 
-  Users, Search, Filter, ShieldCheck, Clock, AlertCircle, X, 
-  ArrowDownRight, ArrowUpRight, Package, DollarSign, ExternalLink, Calendar, CheckCircle2, RefreshCw, Eye, UserCheck, Check, AlertTriangle
+  Users, Search, ShieldCheck, X, 
+  Package, DollarSign, ExternalLink, RefreshCw
 } from 'lucide-react';
-import { fetchUser360ProfileFromDb, updateKycStatusInDb, syncUserProfile } from '@/lib/supabase';
+import { fetchUser360ProfileFromDb } from '@/lib/supabase';
 
 interface AdminUsersProps {
   users: any[];

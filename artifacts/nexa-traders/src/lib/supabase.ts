@@ -399,7 +399,7 @@ export async function fetchUserPackagesFromDb(email: string) {
   try {
     let dbPkgs: any[] = [];
     try {
-      const res = await fetch(`${SUPABASE_URL}/rest/v1/purchased_packages?user_email=eq.${encodeURIComponent(cleanEmail)}&order=purchase_date.desc`, {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/purchased_packages?user_email=ilike.${encodeURIComponent(cleanEmail)}&order=purchase_date.desc`, {
         method: 'GET',
         headers: getHeaders()
       });
@@ -569,10 +569,10 @@ export async function manuallyCreditPackageRoiInDb(pkgId: string, customAmount?:
       console.warn('Package PATCH warning:', e);
     }
 
-    // 3. Update User Wallet Balance in Supabase
+    // 3. Update User Wallet Balance in Supabase (profiles table)
     let updatedWallet = 0;
     try {
-      const userRes = await fetch(`${SUPABASE_URL}/rest/v1/users?email=eq.${encodeURIComponent(userEmail)}`, {
+      const userRes = await fetch(`${SUPABASE_URL}/rest/v1/profiles?email=ilike.${encodeURIComponent(userEmail)}`, {
         headers: getHeaders()
       });
       if (userRes.ok) {
@@ -581,13 +581,18 @@ export async function manuallyCreditPackageRoiInDb(pkgId: string, customAmount?:
           const uObj = uRows[0];
           const oldBalance = Number(uObj.wallet_balance || 0);
           updatedWallet = Number((oldBalance + amountToCredit).toFixed(2));
-          await fetch(`${SUPABASE_URL}/rest/v1/users?email=eq.${encodeURIComponent(userEmail)}`, {
+          await fetch(`${SUPABASE_URL}/rest/v1/profiles?email=ilike.${encodeURIComponent(userEmail)}`, {
             method: 'PATCH',
             headers: getHeaders(),
             body: JSON.stringify({
               wallet_balance: updatedWallet
             })
           });
+          if (typeof window !== 'undefined') {
+            try {
+              localStorage.setItem(`nexa_balance_${userEmail}`, updatedWallet.toString());
+            } catch (e) {}
+          }
         }
       }
     } catch (e) {
@@ -818,8 +823,10 @@ export async function processDirectReferralCommission(purchaserEmail: string, pa
 }
 
 export async function fetchKycFromDb(email: string) {
+  const cleanEmail = (email || '').trim().toLowerCase();
+  if (!cleanEmail) return null;
   try {
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/kyc_verifications?user_email=eq.${encodeURIComponent(email)}`, {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/kyc_verifications?user_email=ilike.${encodeURIComponent(cleanEmail)}`, {
       method: 'GET',
       headers: getHeaders()
     });
@@ -986,8 +993,10 @@ export async function isTxHashAlreadyUsed(txHash: string): Promise<{ used: boole
 }
 
 export async function fetchTransactionsFromDb(email: string) {
+  const cleanEmail = (email || '').trim().toLowerCase();
+  if (!cleanEmail) return null;
   try {
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/transactions?user_email=eq.${encodeURIComponent(email)}&order=created_at.desc`, {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/transactions?user_email=ilike.${encodeURIComponent(cleanEmail)}&order=created_at.desc`, {
       method: 'GET',
       headers: getHeaders()
     });
@@ -1324,7 +1333,6 @@ export async function fetchAllAdminKyc() {
     // 1. ALL_KNOWN_USERS KYC status fallback
     for (const u of ALL_KNOWN_USERS) {
       if (u.email && u.kyc_status && u.kyc_status !== 'UNVERIFIED') {
-        const genUuid = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : '00000000-0000-4000-8000-' + Date.now().toString(16).padStart(12, '0');
         map.set(u.email.toLowerCase(), {
           id: `kyc-${u.id}`,
           user_email: u.email,

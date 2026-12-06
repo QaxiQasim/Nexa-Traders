@@ -1,31 +1,17 @@
-import { useState, useEffect, useMemo, useRef } from 'react';
-import { useLocation, Link } from 'wouter';
+import { useState, useEffect, useRef } from 'react';
+import { useLocation } from 'wouter';
 import { motion, AnimatePresence, useInView } from 'framer-motion';
 import {
   Zap,
   Globe2,
   ShieldCheck,
   ArrowRight,
-  ArrowDown,
   Layers,
-  Cpu,
-  BrainCircuit,
   Network,
   Activity,
-  CheckCircle2,
   Clock,
-  Sparkles,
-  ChevronRight,
-  Smartphone,
   Users,
-  Check,
   TrendingUp,
-  AlertCircle,
-  FileCheck2,
-  LockKeyhole,
-  ExternalLink,
-  Bot,
-  Scale,
   Quote
 } from 'lucide-react';
 

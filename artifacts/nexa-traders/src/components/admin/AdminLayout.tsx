@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { 
   ShieldCheck, LayoutDashboard, Users, Clock, ArrowUpRight, DollarSign, Package, 
-  Search, Bell, LogOut, RefreshCw, X, ChevronRight, CheckCircle2, AlertTriangle 
+  Search, Bell, LogOut, RefreshCw, X, ChevronRight 
 } from 'lucide-react';
 import { 
   fetchAllUsersFromDb, 
@@ -20,7 +20,7 @@ import { AdminAuditLogs } from './AdminAuditLogs';
 import { AdminReferrals } from './AdminReferrals';
 
 export function AdminLayout() {
-  const [adminSession, setAdminSession] = useState<any>(() => {
+  const [adminSession] = useState<any>(() => {
     try {
       const saved = localStorage.getItem('nexa_admin_session');
       if (saved) return JSON.parse(saved);

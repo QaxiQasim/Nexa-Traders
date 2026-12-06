@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { 
-  ShieldCheck, FileText, CheckCircle2, XCircle, Clock, AlertCircle, Eye, X, ZoomIn, Calendar, Globe, User
+  ShieldCheck, FileText, CheckCircle2, XCircle, Clock, Eye, X, ZoomIn, Calendar, Globe, User
 } from 'lucide-react';
 import { updateKycStatusInDb, logAdminAuditAction } from '@/lib/supabase';
 

@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { 
-  Users, Wallet, ArrowDownRight, ArrowUpRight, ShieldCheck, 
-  Package, Clock, CheckCircle2, TrendingUp, AlertTriangle, Activity, DollarSign 
+  Users, ArrowDownRight, ArrowUpRight, ShieldCheck, 
+  Package, Clock, CheckCircle2, Activity, DollarSign 
 } from 'lucide-react';
 
 interface AdminOverviewProps {
@@ -26,9 +26,10 @@ export function AdminOverview({
   // Filter by date if applicable
   const now = new Date();
   const filterDate = (dateStr: string) => {
-    if (!dateStr) return true;
+    if (dateRange === 'ALL') return true;
+    if (!dateStr) return false;
     const d = new Date(dateStr);
-    if (isNaN(d.getTime())) return true;
+    if (isNaN(d.getTime())) return false;
     const diffDays = (now.getTime() - d.getTime()) / (1000 * 3600 * 24);
 
     if (dateRange === 'TODAY') return diffDays <= 1;
@@ -43,53 +44,53 @@ export function AdminOverview({
   const filteredTxs = transactions.filter(t => filterDate(t.created_at));
   const filteredPkgs = packages.filter(p => filterDate(p.created_at || p.purchase_date));
 
-  // Dynamic Calculations from Database
-  const totalUsersCount = users.length;
-  const activeUsersCount = users.filter(u => u.kyc_status !== 'REJECTED').length;
+  // Dynamic Calculations from Database (respecting selected date range)
+  const totalUsersCount = filteredUsers.length;
+  const activeUsersCount = filteredUsers.filter(u => u.kyc_status !== 'REJECTED').length;
   const newUsersTodayCount = users.filter(u => {
     const d = new Date(u.created_at);
     return !isNaN(d.getTime()) && (now.getTime() - d.getTime()) <= 86400000;
   }).length;
 
-  const totalDepositsSum = transactions
+  const totalDepositsSum = filteredTxs
     .filter(t => t.type === 'DEPOSIT' && t.status === 'COMPLETED')
     .reduce((acc, t) => acc + (Number(t.amount) || 0), 0);
 
-  const totalWithdrawalsSum = transactions
+  const totalWithdrawalsSum = filteredTxs
     .filter(t => t.type === 'WITHDRAWAL' && (t.status === 'COMPLETED' || t.status === 'APPROVED'))
     .reduce((acc, t) => acc + Math.abs(Number(t.amount) || 0), 0);
 
   const pendingWithdrawalsCount = transactions
     .filter(t => t.type === 'WITHDRAWAL' && t.status === 'PENDING').length;
 
-  const approvedWithdrawalsCount = transactions
+  const approvedWithdrawalsCount = filteredTxs
     .filter(t => t.type === 'WITHDRAWAL' && (t.status === 'COMPLETED' || t.status === 'APPROVED')).length;
 
   const pendingKycCount = kycRequests.filter(k => k.status === 'PENDING').length;
   const approvedKycCount = kycRequests.filter(k => k.status === 'APPROVED').length;
 
-  const totalPackageSalesCount = packages.length;
-  const totalPackageValueSum = packages.reduce((acc, p) => acc + (Number(p.amount) || 0), 0);
+  const totalPackageSalesCount = filteredPkgs.length;
+  const totalPackageValueSum = filteredPkgs.reduce((acc, p) => acc + (Number(p.amount) || 0), 0);
 
   const totalPlatformBalanceSum = users.reduce((acc, u) => acc + (Number(u.wallet_balance) || 0), 0);
 
-  // Generate Activity Ticker Feed from Txs and Users
+  // Generate Activity Ticker Feed from filtered records
   const activityFeed = [
-    ...users.map(u => ({
+    ...filteredUsers.map(u => ({
       id: `USR-${u.id}`,
       time: u.created_at,
       title: `New user registered: ${u.email}`,
       type: 'USER',
       amount: null
     })),
-    ...transactions.map(t => ({
+    ...filteredTxs.map(t => ({
       id: `TX-${t.id}`,
       time: t.created_at,
       title: `${t.type === 'DEPOSIT' ? 'Deposit completed' : t.type === 'WITHDRAWAL' ? 'Withdrawal request' : 'Transaction'}: ${t.user_email}`,
       type: t.type,
       amount: t.amount
     })),
-    ...packages.map(p => ({
+    ...filteredPkgs.map(p => ({
       id: `PKG-${p.id}`,
       time: p.created_at || p.purchase_date,
       title: `Package purchased (${p.package_name}): ${p.user_email}`,
