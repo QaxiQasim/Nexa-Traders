@@ -886,8 +886,10 @@ function ExchangesIntegratedSection() {
 
 function WhatIsCryptoArbitrageSection() {
   const [selectedPair, setSelectedPair] = useState<string>('BTC/USDT');
-  const [status, setStatus] = useState<'scanning' | 'detected'>('scanning');
+  const [tradeCapital, setTradeCapital] = useState<number>(1000);
+  const [status, setStatus] = useState<'scanning' | 'detected'>('detected');
   const [activeStep, setActiveStep] = useState<number | null>(null);
+  const [simResult, setSimResult] = useState<string | null>(null);
   const [hoveredTarget, setHoveredTarget] = useState<string | null>(null);
 
   // Live real-time Binance prices state
@@ -964,17 +966,33 @@ function WhatIsCryptoArbitrageSection() {
       gross: `${spreadPct.toFixed(2)}%`,
       fee: `${feePct.toFixed(2)}%`,
       net: `${netPct.toFixed(2)}%`,
+      grossUsd: (tradeCapital * spreadPct) / 100,
+      feeUsd: (tradeCapital * Math.abs(feePct)) / 100,
+      netUsd: (tradeCapital * netPct) / 100,
     };
-  }, [selectedPair, livePrices]);
+  }, [selectedPair, livePrices, tradeCapital]);
 
   useEffect(() => {
     setStatus('scanning');
+    setSimResult(null);
     const timer1 = setTimeout(() => {
       setStatus('detected');
-    }, 1200);
+    }, 550);
 
     return () => clearTimeout(timer1);
-  }, [selectedPair, activeStep]);
+  }, [selectedPair]);
+
+  const handleSimulateRoute = () => {
+    if (activeStep !== null) return;
+    setSimResult(null);
+    setActiveStep(0);
+    window.setTimeout(() => setActiveStep(1), 500);
+    window.setTimeout(() => setActiveStep(2), 1050);
+    window.setTimeout(() => {
+      setActiveStep(null);
+      setSimResult(`Settled +$${current.netUsd.toFixed(2)} net on $${tradeCapital.toLocaleString()}`);
+    }, 1650);
+  };
 
   return (
     <section className="relative overflow-hidden border-t border-border bg-[#08090a] py-20 lg:py-28" data-testid="section-what-is-arbitrage">
@@ -1063,65 +1081,144 @@ function WhatIsCryptoArbitrageSection() {
                 )}
               </div>
 
-              {/* CENTER — ARBITRAGE ENGINE & CALCULATION */}
+              {/* CENTER — CLASSIC INTERACTIVE ROUTE & SPREAD CALCULATOR */}
               <div
-                onMouseEnter={() => setHoveredTarget('engine')}
-                onMouseLeave={() => setHoveredTarget(null)}
-                className={`relative flex flex-col items-center justify-center rounded-xl border p-6 text-center transition-all duration-300 ${
-                  activeStep === 1 || hoveredTarget === 'engine'
-                    ? 'border-primary bg-primary/10 shadow-[0_0_35px_rgba(232,185,73,0.35)] ring-1 ring-primary/50'
-                    : 'border-border/80 bg-card/60 hover:border-primary/50'
+                className={`relative flex flex-col justify-between rounded-xl border p-6 transition-all duration-300 ${
+                  activeStep === 1
+                    ? 'border-primary/70 bg-[#121614] shadow-[0_10px_30px_rgba(232,185,73,0.12)]'
+                    : 'border-white/10 bg-[#0d100f] hover:border-white/20'
                 }`}
               >
-                <div className="relative grid h-24 w-24 place-items-center rounded-full border-2 border-primary/60 bg-gradient-to-b from-[#1a201d] to-[#0e1211] shadow-[0_0_30px_rgba(232,185,73,0.25)]">
-                  <div className="absolute inset-0 rounded-full border border-primary/40 animate-spin-slow stroke-dasharray-4" />
-                  <div className="text-center font-sans text-[10px] font-black uppercase tracking-widest text-primary leading-tight">
-                    ARBITRAGE<br /><span className="text-foreground">ENGINE</span>
+                {/* Clean Header: Route & Live Status */}
+                <div className="flex items-center justify-between border-b border-white/[0.08] pb-3.5">
+                  <div className="flex items-center gap-2 font-sans text-xs font-semibold text-foreground">
+                    <span>Binance</span>
+                    <ArrowRight size={13} className="text-primary" />
+                    <span>Bybit</span>
+                  </div>
+                  <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        activeStep !== null
+                          ? 'bg-primary animate-pulse'
+                          : status === 'scanning'
+                          ? 'bg-amber-400'
+                          : 'bg-emerald-500'
+                      }`}
+                    />
+                    <span>
+                      {activeStep === 0
+                        ? 'Buying A'
+                        : activeStep === 1
+                        ? 'Verifying'
+                        : activeStep === 2
+                        ? 'Selling B'
+                        : status === 'scanning'
+                        ? 'Syncing'
+                        : 'Live Spread'}
+                    </span>
                   </div>
                 </div>
 
-                <div className="mt-4 font-sans text-xs font-bold tracking-wider uppercase">
-                  {status === 'scanning' ? (
-                    <span className="inline-flex items-center gap-2 text-muted-foreground animate-pulse">
-                      <span className="h-1.5 w-1.5 rounded-full bg-primary animate-ping" />
-                      SCANNING MARKETS...
+                {/* Interactive Capital Selector */}
+                <div className="mt-4">
+                  <div className="flex items-center justify-between text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+                    <span>Trade Size</span>
+                    <span className="font-mono text-foreground tabular-nums">${tradeCapital.toLocaleString()}</span>
+                  </div>
+                  <div className="mt-2 grid grid-cols-4 gap-1.5 rounded-lg border border-white/[0.08] bg-[#080a09] p-1">
+                    {[
+                      { val: 500, label: '$500' },
+                      { val: 1000, label: '$1K' },
+                      { val: 5000, label: '$5K' },
+                      { val: 10000, label: '$10K' },
+                    ].map((opt) => (
+                      <button
+                        key={opt.val}
+                        type="button"
+                        onClick={() => {
+                          setTradeCapital(opt.val);
+                          setSimResult(null);
+                        }}
+                        className={`rounded-md py-1.5 font-mono text-[11px] font-semibold transition-all ${
+                          tradeCapital === opt.val
+                            ? 'bg-primary text-primary-foreground shadow-sm'
+                            : 'text-muted-foreground hover:bg-white/[0.05] hover:text-foreground'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Classic Spread Breakdown Ledger */}
+                <div className="mt-4 divide-y divide-white/[0.06] font-sans text-xs">
+                  <div className="flex items-center justify-between py-2">
+                    <span className="text-muted-foreground">Price Gap</span>
+                    <span className="font-mono font-semibold tabular-nums text-foreground">
+                      {current.spread}{' '}
+                      <span className="text-[10px] font-normal text-muted-foreground">({current.gross})</span>
                     </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-2 text-primary font-extrabold animate-bounce">
-                      <Zap size={14} className="text-primary fill-primary" />
-                      OPPORTUNITY DETECTED
+                  </div>
+                  <div className="flex items-center justify-between py-2">
+                    <span className="text-muted-foreground">Gross Return</span>
+                    <span className="font-mono font-medium tabular-nums text-emerald-400">
+                      +${current.grossUsd.toFixed(2)}
                     </span>
+                  </div>
+                  <div className="flex items-center justify-between py-2">
+                    <span className="text-muted-foreground">Est. Fees ({current.fee})</span>
+                    <span className="font-mono tabular-nums text-rose-400">
+                      -${current.feeUsd.toFixed(2)}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between pt-3 pb-1">
+                    <span className="font-semibold text-foreground">Net Estimated Edge</span>
+                    <div className="flex items-baseline gap-2">
+                      <span className="font-mono text-base font-bold tabular-nums text-primary">
+                        +${current.netUsd.toFixed(2)}
+                      </span>
+                      <span className="rounded bg-primary/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-primary">
+                        +{current.net}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Simple Interactive Simulation Action */}
+                <div className="mt-4 pt-1">
+                  <button
+                    type="button"
+                    disabled={activeStep !== null}
+                    onClick={handleSimulateRoute}
+                    className="flex w-full items-center justify-center gap-2 rounded-lg border border-white/15 bg-white/[0.04] px-4 py-2.5 font-sans text-xs font-semibold text-foreground transition-colors hover:border-primary/60 hover:bg-primary/10 hover:text-primary disabled:opacity-60"
+                  >
+                    {activeStep !== null ? (
+                      <>
+                        <RefreshCw size={13} className="animate-spin text-primary" />
+                        <span>
+                          {activeStep === 0
+                            ? 'Step 1/3 · Buying on Binance...'
+                            : activeStep === 1
+                            ? 'Step 2/3 · Verifying Net Spread...'
+                            : 'Step 3/3 · Settling on Bybit...'}
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <Play size={12} className="text-primary" />
+                        <span>Simulate Route Execution</span>
+                      </>
+                    )}
+                  </button>
+                  {simResult && activeStep === null && (
+                    <div className="mt-2 flex items-center justify-center gap-1.5 font-mono text-[10px] text-emerald-400">
+                      <CheckCircle2 size={12} />
+                      <span>{simResult}</span>
+                    </div>
                   )}
                 </div>
-
-                <div className="mt-5 w-full rounded-xl border border-primary/30 bg-[#121616]/90 p-4 font-sans text-xs shadow-inner">
-                  <div className="flex justify-between items-center text-muted-foreground text-[10px] uppercase">
-                    <span>PRICE DIFFERENCE</span>
-                    <strong className="text-sm font-bold text-foreground">{status === 'scanning' ? '+$0.00' : current.spread}</strong>
-                  </div>
-                  <div className="mt-1 flex justify-between items-center text-muted-foreground text-[10px] uppercase">
-                    <span>GROSS SPREAD</span>
-                    <strong className="text-xs font-bold text-foreground">{status === 'scanning' ? '0.00%' : current.gross}</strong>
-                  </div>
-                  <div className="mt-2 border-t border-border/60 pt-2 flex justify-between items-center text-[10px] text-muted-foreground">
-                    <span>Estimated Fees</span>
-                    <span className="text-red-400">{current.fee}</span>
-                  </div>
-                  <div className="mt-1.5 flex justify-between items-center text-xs font-bold text-primary border-t border-primary/20 pt-1.5">
-                    <span>Net Potential Edge</span>
-                    <span className="text-sm text-primary font-sans">{status === 'scanning' ? '0.00%' : current.net}</span>
-                  </div>
-                </div>
-
-                {hoveredTarget === 'engine' && (
-                  <div className="absolute -top-20 left-1/2 -translate-x-1/2 w-52 rounded-lg border border-primary bg-[#121616] p-2.5 font-sans text-[9px] text-foreground shadow-2xl z-30 pointer-events-none animate-in fade-in zoom-in-95">
-                    <div className="font-bold text-primary">HFT ENGINE ACTIVE</div>
-                    <div>• Monitoring 30+ exchanges</div>
-                    <div>• Comparing tick orderbooks</div>
-                    <div>• Evaluating net slippage</div>
-                    <div>• Auto Risk Boundary checks</div>
-                  </div>
-                )}
               </div>
 
               {/* RIGHT — EXCHANGE B (BYBIT) */}
