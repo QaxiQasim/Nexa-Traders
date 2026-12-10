@@ -20,7 +20,6 @@ import {
   FileCheck2,
   Globe2,
   Instagram,
-  Layers,
   Linkedin,
   Lock,
   LockKeyhole,
@@ -2105,33 +2104,6 @@ function ContactPage() {
     }, 400);
   };
 
-  const categories = [
-    {
-      id: 'Understanding Arbitrage Packages',
-      title: 'Packages & Yields',
-      desc: 'Plan details, ROI & deposit routes',
-      icon: Layers
-    },
-    {
-      id: 'Account & Security Inquiry',
-      title: 'Account & Security',
-      desc: '2FA setup, password & login help',
-      icon: Lock
-    },
-    {
-      id: 'API & Technical Questions',
-      title: 'AI Trading & Signals',
-      desc: 'Execution speed & live pair data',
-      icon: Zap
-    },
-    {
-      id: 'Security and compliance',
-      title: 'Legal & Compliance',
-      desc: 'Corporate licensing & compliance desk',
-      icon: ShieldCheck
-    }
-  ];
-
   return (
     <div className="min-h-screen bg-[#08090a] text-foreground font-sans selection:bg-primary selection:text-primary-foreground pb-20">
       
@@ -2147,55 +2119,13 @@ function ContactPage() {
             How can our team help you?
           </h1>
           <p className="mt-3 text-sm text-muted-foreground max-w-lg mx-auto leading-relaxed">
-            Select a topic below to jumpstart your request, or send a message directly to our desk.
+            Reach out directly or send a message to our support desk and our team will respond promptly.
           </p>
         </div>
       </section>
 
       {/* 📬 2. MAIN CONTENT CONTAINER */}
       <section className="mx-auto max-w-6xl px-5 py-10 lg:py-16 lg:px-8 space-y-12">
-
-        {/* 4 Clean Topic Cards */}
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {categories.map((cat) => {
-            const IconComp = cat.icon;
-            const isSelected = selectedTopic === cat.id;
-            return (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() => {
-                  setSelectedTopic(cat.id);
-                  document.getElementById('contact-form')?.scrollIntoView({ behavior: 'smooth' });
-                }}
-                className={`group rounded-2xl border p-5 text-left transition-all duration-200 backdrop-blur-xl flex flex-col justify-between ${
-                  isSelected
-                    ? 'border-primary bg-primary/10 shadow-[0_0_20px_rgba(232,185,73,0.15)] ring-1 ring-primary/40'
-                    : 'border-border/70 bg-card/40 hover:border-primary/50 hover:bg-card/80'
-                }`}
-              >
-                <div>
-                  <div className={`w-9 h-9 rounded-xl border flex items-center justify-center mb-3 transition-colors ${
-                    isSelected ? 'border-primary/40 bg-primary/20 text-primary' : 'border-border/60 bg-secondary text-muted-foreground group-hover:text-primary group-hover:border-primary/40'
-                  }`}>
-                    <IconComp size={18} />
-                  </div>
-                  <h3 className="font-semibold text-sm text-foreground group-hover:text-primary transition-colors">
-                    {cat.title}
-                  </h3>
-                  <p className="mt-1 text-xs text-muted-foreground leading-relaxed">
-                    {cat.desc}
-                  </p>
-                </div>
-
-                <div className="mt-4 pt-3 border-t border-border/50 flex items-center justify-between text-xs text-primary font-medium">
-                  <span>{isSelected ? 'Selected' : 'Select topic'}</span>
-                  <ArrowRight size={13} className={`transition-transform ${isSelected ? 'translate-x-0.5' : 'group-hover:translate-x-1'}`} />
-                </div>
-              </button>
-            );
-          })}
-        </div>
 
         {/* Grid Layout: Left Channels + Right Form */}
         <div className="grid gap-10 lg:grid-cols-[1fr_1.4fr] items-start">
