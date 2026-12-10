@@ -2213,11 +2213,6 @@ function ContactPage() {
               </div>
             </div>
 
-            {/* Response Time Badge */}
-            <div className="flex items-center gap-2 text-xs text-muted-foreground font-sans pt-1">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
-              <span>Average response time: <strong className="text-foreground font-semibold">Under 2 hours</strong></span>
-            </div>
           </div>
 
           {/* Right Column: Contact Form */}
