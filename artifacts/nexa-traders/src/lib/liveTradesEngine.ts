@@ -198,22 +198,28 @@ export function formatRelativeTime(executedAt: number, nowMs: number): string {
 }
 
 export function formatClockTime(executedAt: number): string {
-  return new Date(executedAt).toLocaleTimeString([], {
+  const utcTime = new Date(executedAt).toLocaleTimeString('en-GB', {
+    timeZone: 'UTC',
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',
+    hour12: false,
   });
+  return `${utcTime} UTC`;
 }
 
 export function formatFullDateTime(executedAt: number): string {
-  return new Date(executedAt).toLocaleString([], {
+  const utcDateTime = new Date(executedAt).toLocaleString('en-US', {
+    timeZone: 'UTC',
     month: 'short',
     day: '2-digit',
     year: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',
+    hour12: false,
   });
+  return `${utcDateTime} UTC`;
 }
 
 export function computeContinuousKpis(trades: LiveArbitrageTrade[], nowMs: number) {

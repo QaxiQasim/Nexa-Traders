@@ -2944,6 +2944,7 @@ function TradesPage() {
   >({});
   const livePricesRef = useRef<Record<string, number>>(FALLBACK_MARKET_PRICES);
   const hasAnchoredBinanceRef = useRef<boolean>(false);
+  const utcOffsetRef = useRef<number>(0);
 
   // Immediately initialized to the true 24/7 continuous UTC wall-clock trade stream (never stale!)
   const [tradeStream, setTradeStream] = useState<LiveArbitrageTrade[]>(() =>
@@ -2960,7 +2961,7 @@ function TradesPage() {
 
   // Synchronize stream with current wall-clock UTC time (handles live ticks, tab sleep, and multi-day returns seamlessly)
   const syncStreamToNow = useCallback((forceRebuild: boolean = false) => {
-    const currentNow = Date.now();
+    const currentNow = Date.now() + utcOffsetRef.current;
     setNowMs(currentNow);
 
     if (!autoStream && !forceRebuild) return;
@@ -2988,6 +2989,28 @@ function TradesPage() {
       return [...newlyExecuted, ...prev].slice(0, TRADE_BUFFER_SIZE);
     });
   }, [autoStream]);
+
+  // Lock client clock offset to exact global UTC server time via Binance API
+  useEffect(() => {
+    let cancelled = false;
+    fetch('https://api.binance.com/api/v3/time')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!cancelled && data && typeof data.serverTime === 'number') {
+          const offset = data.serverTime - Date.now();
+          utcOffsetRef.current = offset;
+          const syncedNow = Date.now() + offset;
+          setNowMs(syncedNow);
+          setTradeStream(buildContinuousTradeWindow(syncedNow, livePricesRef.current, TRADE_BUFFER_SIZE));
+        }
+      })
+      .catch(() => {
+        // Fallback to local system UTC clock
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Immediate Real-Time API Fetcher for Binance Public Spot Tickers (Prices + 24h Stats + Rolling Sparkline)
   useEffect(() => {
@@ -3071,7 +3094,7 @@ function TradesPage() {
 
           if (!hasAnchoredBinanceRef.current) {
             hasAnchoredBinanceRef.current = true;
-            setTradeStream(buildContinuousTradeWindow(Date.now(), pricesMap, TRADE_BUFFER_SIZE));
+            setTradeStream(buildContinuousTradeWindow(Date.now() + utcOffsetRef.current, pricesMap, TRADE_BUFFER_SIZE));
           }
           return;
         }
@@ -3094,7 +3117,7 @@ function TradesPage() {
 
           if (!hasAnchoredBinanceRef.current) {
             hasAnchoredBinanceRef.current = true;
-            setTradeStream(buildContinuousTradeWindow(Date.now(), pricesMap, TRADE_BUFFER_SIZE));
+            setTradeStream(buildContinuousTradeWindow(Date.now() + utcOffsetRef.current, pricesMap, TRADE_BUFFER_SIZE));
           }
         }
       } catch {
