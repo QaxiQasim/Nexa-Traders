@@ -1412,24 +1412,39 @@ function PackagesPage() {
 
   const flagshipSolutions = [
     {
-      num: '1',
+      num: '01',
+      eyebrow: '01 / SPOT MARKETPLACE',
       title: 'Spot Marketplace',
       desc1: 'Continuously scan 25+ exchanges in real time to find the true best bid and ask.',
       desc2: 'Execute trades at optimal lowest buy and highest sell price across all liquidity sources.',
+      tags: ['25+ Exchanges', 'Best Bid & Ask'],
+      actionLabel: 'Explore live feed',
+      actionTarget: '/trades',
+      visual: 'spot' as const,
       icon: Network,
     },
     {
-      num: '2',
+      num: '02',
+      eyebrow: '02 / ARBITRAGE BOT',
       title: 'Arbitrage BOT',
       desc1: 'Market-neutral spread execution across multiple Crypto Exchanges with institutional-grade risk controls.',
       desc2: 'Ensures balanced exposure and efficient arbitrage across all liquidity sources.',
+      tags: ['Market-Neutral', 'Risk Controls'],
+      actionLabel: 'View live executions',
+      actionTarget: '/trades',
+      visual: 'bot' as const,
       icon: Cpu,
     },
     {
-      num: '3',
+      num: '03',
+      eyebrow: '03 / AI PERPETUAL FUTURES',
       title: 'AI Perpetual Futures',
       desc1: 'One-tap protection (MarginOn) with smart entries and live risk control.',
       desc2: 'AI-driven probability scoring with confidence indicators before every order.',
+      tags: ['MarginOn Protection', 'Probability Scoring', 'Live Risk Control'],
+      actionLabel: 'Choose a plan',
+      actionTarget: '#package-cards',
+      visual: 'futures' as const,
       icon: BrainCircuit,
     },
   ];
@@ -1655,38 +1670,371 @@ function PackagesPage() {
       </section>
 
       {/* 3. FLAGSHIP SOLUTIONS */}
-      <section className="relative overflow-hidden border-t border-white/10 bg-[#0a0d0c] py-24 lg:py-32">
-        <div className="mx-auto max-w-[1500px] px-5 lg:px-8">
-          {/* FLAGSHIP SOLUTIONS SECTION */}
-          <div>
-            <Reveal>
-              <div className="text-center max-w-3xl mx-auto mb-16">
-                <h2 className="text-3xl font-extrabold tracking-tight text-foreground sm:text-5xl">
-                  Flagship Solutions
-                </h2>
-              </div>
-            </Reveal>
+      <section className="relative overflow-hidden border-t border-white/[0.07] bg-[#080a0d] py-16 sm:py-24 lg:py-28 font-sans">
+        <div className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[900px] h-[420px] bg-[#eab839]/[0.045] blur-[160px] rounded-full" />
 
-            <div className="grid gap-6 md:grid-cols-3 items-stretch">
-              {flagshipSolutions.map((sol) => (
-                <Reveal key={sol.num} className="h-full">
-                  <div className="h-full rounded-3xl border border-primary/30 bg-gradient-to-b from-[#131916]/80 to-[#080b0a]/90 p-8 backdrop-blur-2xl flex flex-col justify-between shadow-2xl relative overflow-hidden">
-                    <div className="absolute top-0 right-0 h-32 w-32 bg-primary/10 blur-3xl pointer-events-none" />
+        <div className="relative z-10 mx-auto max-w-[1180px] px-4 sm:px-6 lg:px-8">
+          <Reveal>
+            <div className="text-center max-w-2xl mx-auto mb-10 sm:mb-14">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#eab839]/85">
+                Core Trading Infrastructure
+              </p>
+              <h2 className="mt-2.5 text-[1.75rem] font-extrabold tracking-tight text-foreground sm:text-4xl lg:text-5xl">
+                Flagship Solutions
+              </h2>
+              <p className="mt-3 text-sm text-white/50 sm:text-base">
+                Institutional-grade execution engines engineered for liquidity routing, market-neutral arbitrage, and AI-guided risk control.
+              </p>
+            </div>
+          </Reveal>
 
-                    <div>
-                      {/* Numbered Indicator Badge */}
-                      <div className="inline-grid h-9 w-9 place-items-center rounded-xl border border-primary bg-primary/20 font-sans text-sm font-bold text-primary shadow-[0_0_15px_rgba(232,185,73,0.3)]">
-                        {sol.num}
+          {/* 2-UP + PANORAMIC BENTO GRID */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6 items-stretch">
+            {flagshipSolutions.map((sol) => {
+              const Icon = sol.icon;
+              const isPanoramic = sol.visual === 'futures';
+
+              const handleSolutionAction = () => {
+                if (sol.actionTarget.startsWith('#')) {
+                  document.getElementById(sol.actionTarget.slice(1))?.scrollIntoView({ behavior: 'smooth' });
+                } else {
+                  setLocation(sol.actionTarget);
+                }
+              };
+
+              return (
+                <Reveal key={sol.num} className={`h-full ${isPanoramic ? 'lg:col-span-2' : ''}`}>
+                  <div className="group relative flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-white/[0.08] bg-gradient-to-br from-[#0f141a] via-[#0b0f14] to-[#080b0f] p-6 sm:p-8 transition-all duration-300 hover:border-[#eab839]/45 hover:shadow-[0_24px_60px_-30px_rgba(234,184,57,0.28)]">
+                    {/* Top Specular Hairline */}
+                    <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/[0.14] to-transparent group-hover:via-[#eab839]/45 transition-colors duration-300" />
+                    {/* Subtle Ambient Glow Behind Right Artwork */}
+                    <div className="pointer-events-none absolute -bottom-16 -right-12 h-56 w-56 rounded-full bg-[#eab839]/[0.07] blur-[75px] transition-opacity duration-500 group-hover:opacity-100 opacity-70" />
+
+                    {/* Header Row: Gold Outline Icon + Eyebrow Tag */}
+                    <div className="relative z-10 flex items-center justify-between gap-4">
+                      <div className="text-[#eab839] transition-transform duration-300 group-hover:scale-105">
+                        <Icon size={23} strokeWidth={1.65} />
+                      </div>
+                      <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-white/35">
+                        {sol.eyebrow}
+                      </span>
+                    </div>
+
+                    {/* Main Split Area: Editorial Copy Left + Bespoke 3D Visual Right */}
+                    <div
+                      className={`relative z-10 mt-6 flex flex-col justify-between gap-6 ${
+                        isPanoramic ? 'md:flex-row md:items-center md:gap-10' : 'sm:flex-row sm:items-end'
+                      }`}
+                    >
+                      {/* Copy & Links Column */}
+                      <div className={`flex flex-col justify-between ${isPanoramic ? 'md:max-w-[54%]' : 'sm:max-w-[58%]'}`}>
+                        <div>
+                          <h3 className="text-[21px] sm:text-2xl font-semibold tracking-tight text-white/95 leading-snug">
+                            {sol.title}
+                          </h3>
+                          <p className="mt-3 text-[13px] sm:text-sm leading-relaxed text-white/55">
+                            {sol.desc1}
+                          </p>
+                          <p className="mt-2.5 text-[13px] sm:text-sm leading-relaxed text-white/45">
+                            {sol.desc2}
+                          </p>
+                        </div>
+
+                        {/* Bottom Reference-Style Gold Meta Links & Interactive CTA */}
+                        <div className="mt-7 flex flex-wrap items-center gap-y-2 text-xs font-medium">
+                          {sol.tags.map((tag, tIdx) => (
+                            <span key={tag} className="inline-flex items-center">
+                              <span className="text-[#e8b949]/85">{tag}</span>
+                              {tIdx < sol.tags.length - 1 && (
+                                <span className="mx-3 h-3 w-px bg-white/15" aria-hidden="true" />
+                              )}
+                            </span>
+                          ))}
+                          <span className="mx-3 h-3 w-px bg-white/15" aria-hidden="true" />
+                          <button
+                            type="button"
+                            onClick={handleSolutionAction}
+                            className="inline-flex items-center gap-1 text-[#f2c446] hover:text-[#ffe07d] transition-colors"
+                          >
+                            <span>{sol.actionLabel}</span>
+                            <ArrowUpRight size={13} className="transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                          </button>
+                        </div>
                       </div>
 
-                      <h3 className="mt-6 text-2xl font-extrabold text-foreground tracking-tight">{sol.title}</h3>
-                      <p className="mt-4 text-xs leading-relaxed text-muted-foreground">{sol.desc1}</p>
-                      <p className="mt-3 text-xs leading-relaxed text-muted-foreground">{sol.desc2}</p>
+                      {/* Bespoke 3D / Isometric Visual Element */}
+                      <div
+                        className={`relative flex shrink-0 items-center justify-center transition-transform duration-500 group-hover:-translate-y-1 ${
+                          isPanoramic ? 'w-full md:w-[330px] lg:w-[370px]' : 'w-full sm:w-[195px] md:w-[210px]'
+                        }`}
+                      >
+                        {sol.visual === 'spot' && (
+                          /* 3D Isometric Stacked Gold Liquidity Layers */
+                          <svg
+                            viewBox="0 0 210 185"
+                            className="w-[185px] sm:w-[205px] h-auto drop-shadow-[0_18px_28px_rgba(0,0,0,0.65)]"
+                            fill="none"
+                            aria-hidden="true"
+                          >
+                            <defs>
+                              <linearGradient id="spotGoldTop" x1="40" y1="22" x2="170" y2="96" gradientUnits="userSpaceOnUse">
+                                <stop offset="0%" stopColor="#fde07a" />
+                                <stop offset="50%" stopColor="#ebb838" />
+                                <stop offset="100%" stopColor="#b88415" />
+                              </linearGradient>
+                              <linearGradient id="spotGoldEdge" x1="35" y1="62" x2="175" y2="104" gradientUnits="userSpaceOnUse">
+                                <stop offset="0%" stopColor="#c78f19" />
+                                <stop offset="100%" stopColor="#7a5308" />
+                              </linearGradient>
+                              <linearGradient id="spotDarkPlate" x1="40" y1="80" x2="170" y2="165" gradientUnits="userSpaceOnUse">
+                                <stop offset="0%" stopColor="#202a34" />
+                                <stop offset="100%" stopColor="#0f151b" />
+                              </linearGradient>
+                              <radialGradient id="spotGlow" cx="50%" cy="50%" r="50%">
+                                <stop offset="0%" stopColor="#eab839" stopOpacity="0.32" />
+                                <stop offset="100%" stopColor="#eab839" stopOpacity="0" />
+                              </radialGradient>
+                            </defs>
+
+                            {/* Soft Ambient Gold Halo */}
+                            <ellipse cx="105" cy="96" rx="76" ry="44" fill="url(#spotGlow)" />
+
+                            {/* Bottom Dark Glass Isometric Plate */}
+                            <path
+                              d="M105 95 L171 131 Q175 133.5 171 136 L109 170 Q105 172 101 170 L39 136 Q35 133.5 39 131 L101 97 Q105 95 105 95 Z"
+                              fill="#0b1015"
+                              stroke="#eab839"
+                              strokeOpacity="0.22"
+                              strokeWidth="1"
+                            />
+                            <path
+                              d="M105 89 L171 125 Q175 127.5 171 130 L109 164 Q105 166 101 164 L39 130 Q35 127.5 39 125 L101 91 Q105 89 105 89 Z"
+                              fill="url(#spotDarkPlate)"
+                              stroke="#ffffff"
+                              strokeOpacity="0.12"
+                              strokeWidth="1"
+                            />
+
+                            {/* Middle Dark Glass Isometric Plate */}
+                            <path
+                              d="M105 63 L171 99 Q175 101.5 171 104 L109 138 Q105 140 101 138 L39 104 Q35 101.5 39 99 L101 65 Q105 63 105 63 Z"
+                              fill="#0d1319"
+                              stroke="#eab839"
+                              strokeOpacity="0.3"
+                              strokeWidth="1"
+                            />
+                            <path
+                              d="M105 57 L171 93 Q175 95.5 171 98 L109 132 Q105 134 101 132 L39 98 Q35 95.5 39 93 L101 59 Q105 57 105 57 Z"
+                              fill="url(#spotDarkPlate)"
+                              stroke="#eab839"
+                              strokeOpacity="0.32"
+                              strokeWidth="1"
+                            />
+
+                            {/* Top Luminous Brushed Gold Isometric Plate */}
+                            <path
+                              d="M105 26 L171 62 Q175 64.5 171 67 L109 101 Q105 103 101 101 L39 67 Q35 64.5 39 62 L101 28 Q105 26 105 26 Z"
+                              fill="url(#spotGoldEdge)"
+                            />
+                            <path
+                              d="M105 20 L171 56 Q175 58.5 171 61 L109 95 Q105 97 101 95 L39 61 Q35 58.5 39 56 L101 22 Q105 20 105 20 Z"
+                              fill="url(#spotGoldTop)"
+                              stroke="#fff4c4"
+                              strokeOpacity="0.65"
+                              strokeWidth="1"
+                            />
+                            {/* Specular Gold Inner Frame Detail */}
+                            <path
+                              d="M105 33 L151 58 L105 83 L59 58 Z"
+                              stroke="#0b0f14"
+                              strokeOpacity="0.22"
+                              strokeWidth="1"
+                            />
+                            <circle cx="105" cy="58" r="3.5" fill="#0b0f14" fillOpacity="0.38" />
+                          </svg>
+                        )}
+
+                        {sol.visual === 'bot' && (
+                          /* 3D Tilted Dual-Venue Arbitrage Execution Console */
+                          <svg
+                            viewBox="0 0 225 180"
+                            className="w-[200px] sm:w-[215px] h-auto drop-shadow-[0_18px_28px_rgba(0,0,0,0.65)]"
+                            fill="none"
+                            aria-hidden="true"
+                          >
+                            <defs>
+                              <linearGradient id="botPanelBg" x1="20" y1="20" x2="195" y2="165" gradientUnits="userSpaceOnUse">
+                                <stop offset="0%" stopColor="#1b242d" />
+                                <stop offset="100%" stopColor="#0d1218" />
+                              </linearGradient>
+                              <linearGradient id="botGoldBadge" x1="158" y1="112" x2="202" y2="156" gradientUnits="userSpaceOnUse">
+                                <stop offset="0%" stopColor="#fde07a" />
+                                <stop offset="100%" stopColor="#d99f1c" />
+                              </linearGradient>
+                              <linearGradient id="botBarGold" x1="0%" y1="0%" x2="100%" y2="0%">
+                                <stop offset="0%" stopColor="#eab839" stopOpacity="0.85" />
+                                <stop offset="100%" stopColor="#eab839" stopOpacity="0.15" />
+                              </linearGradient>
+                            </defs>
+
+                            {/* Back Depth Layer */}
+                            <g transform="skewY(-5) translate(16, 18)">
+                              <rect
+                                x="10"
+                                y="10"
+                                width="156"
+                                height="122"
+                                rx="14"
+                                fill="#0c1117"
+                                stroke="#ffffff"
+                                strokeOpacity="0.07"
+                              />
+                            </g>
+
+                            {/* Main Tilted Obsidian Execution Panel */}
+                            <g transform="skewY(-5) translate(8, 28)">
+                              <rect
+                                x="10"
+                                y="8"
+                                width="166"
+                                height="126"
+                                rx="14"
+                                fill="url(#botPanelBg)"
+                                stroke="#ffffff"
+                                strokeOpacity="0.12"
+                                strokeWidth="1"
+                              />
+                              {/* Subtle Top Rim Highlight */}
+                              <line x1="28" y1="8.5" x2="158" y2="8.5" stroke="#eab839" strokeOpacity="0.4" strokeWidth="1" />
+
+                              {/* Row 1: Buy Execution */}
+                              <circle cx="34" cy="37" r="11" fill="#eab839" fillOpacity="0.12" stroke="#eab839" strokeOpacity="0.5" strokeWidth="1" />
+                              <path d="M34 41 V33 M30.5 36.5 L34 33 L37.5 36.5" stroke="#f5cb54" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                              <rect x="54" y="31" width="74" height="5" rx="2.5" fill="url(#botBarGold)" />
+                              <rect x="54" y="40" width="44" height="3.5" rx="1.75" fill="#ffffff" fillOpacity="0.16" />
+
+                              <line x1="24" y1="56" x2="162" y2="56" stroke="#ffffff" strokeOpacity="0.06" />
+
+                              {/* Row 2: Sell Execution */}
+                              <circle cx="34" cy="73" r="11" fill="#10b981" fillOpacity="0.12" stroke="#34d399" strokeOpacity="0.45" strokeWidth="1" />
+                              <path d="M34 69 V77 M30.5 73.5 L34 77 L37.5 73.5" stroke="#34d399" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                              <rect x="54" y="67" width="92" height="5" rx="2.5" fill="#ffffff" fillOpacity="0.22" />
+                              <rect x="54" y="76" width="58" height="3.5" rx="1.75" fill="#34d399" fillOpacity="0.45" />
+
+                              <line x1="24" y1="92" x2="162" y2="92" stroke="#ffffff" strokeOpacity="0.06" />
+
+                              {/* Row 3: Market-Neutral Sync */}
+                              <circle cx="34" cy="110" r="11" fill="#ffffff" fillOpacity="0.05" stroke="#ffffff" strokeOpacity="0.18" strokeWidth="1" />
+                              <path d="M29.5 108 H38.5 M36 105.5 L38.5 108 L36 110.5 M38.5 112 H29.5 M32 109.5 L29.5 112 L32 114.5" stroke="#e8b949" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" />
+                              <rect x="54" y="104" width="66" height="5" rx="2.5" fill="#ffffff" fillOpacity="0.16" />
+                              <rect x="54" y="113" width="38" height="3.5" rx="1.75" fill="#eab839" fillOpacity="0.4" />
+                            </g>
+
+                            {/* Floating Gold Execution Badge */}
+                            <g>
+                              <circle cx="182" cy="134" r="21" fill="url(#botGoldBadge)" />
+                              <circle cx="182" cy="134" r="21" stroke="#fff4c4" strokeOpacity="0.55" strokeWidth="1" />
+                              <path d="M183.5 125 L176 135 H182 L180.5 143 L188 133 H182 Z" fill="#0b0f14" />
+                            </g>
+                          </svg>
+                        )}
+
+                        {sol.visual === 'futures' && (
+                          /* Panoramic 3D Tilted Performance Chart & Confidence Matrix */
+                          <svg
+                            viewBox="0 0 340 195"
+                            className="w-full max-w-[350px] h-auto drop-shadow-[0_22px_34px_rgba(0,0,0,0.7)]"
+                            fill="none"
+                            aria-hidden="true"
+                          >
+                            <defs>
+                              <linearGradient id="futScreenBg" x1="20" y1="15" x2="310" y2="175" gradientUnits="userSpaceOnUse">
+                                <stop offset="0%" stopColor="#18212a" />
+                                <stop offset="100%" stopColor="#0c1117" />
+                              </linearGradient>
+                              <linearGradient id="futBarGrad" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stopColor="#f3c74a" stopOpacity="0.62" />
+                                <stop offset="100%" stopColor="#eab839" stopOpacity="0.06" />
+                              </linearGradient>
+                              <linearGradient id="futLineGrad" x1="42" y1="145" x2="296" y2="42" gradientUnits="userSpaceOnUse">
+                                <stop offset="0%" stopColor="#d99f1c" />
+                                <stop offset="55%" stopColor="#f5cb54" />
+                                <stop offset="100%" stopColor="#fff0a6" />
+                              </linearGradient>
+                              <linearGradient id="futAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stopColor="#f5cb54" stopOpacity="0.18" />
+                                <stop offset="100%" stopColor="#f5cb54" stopOpacity="0" />
+                              </linearGradient>
+                            </defs>
+
+                            {/* Tilted Obsidian Analytics Display */}
+                            <g transform="skewY(-3.2) translate(8, 16)">
+                              <rect
+                                x="10"
+                                y="10"
+                                width="304"
+                                height="154"
+                                rx="16"
+                                fill="url(#futScreenBg)"
+                                stroke="#ffffff"
+                                strokeOpacity="0.12"
+                                strokeWidth="1"
+                              />
+                              {/* Specular Top Edge */}
+                              <line x1="36" y1="10.5" x2="288" y2="10.5" stroke="#eab839" strokeOpacity="0.45" strokeWidth="1" />
+
+                              {/* Subtle Grid Lines */}
+                              <line x1="28" y1="48" x2="296" y2="48" stroke="#ffffff" strokeOpacity="0.045" />
+                              <line x1="28" y1="84" x2="296" y2="84" stroke="#ffffff" strokeOpacity="0.045" />
+                              <line x1="28" y1="120" x2="296" y2="120" stroke="#ffffff" strokeOpacity="0.045" />
+                              <line x1="28" y1="148" x2="296" y2="148" stroke="#ffffff" strokeOpacity="0.08" />
+
+                              {/* Micro MarginOn Indicator Chip */}
+                              <rect x="28" y="22" width="122" height="19" rx="9.5" fill="#eab839" fillOpacity="0.1" stroke="#eab839" strokeOpacity="0.32" strokeWidth="0.8" />
+                              <circle cx="39" cy="31.5" r="2.8" fill="#f5cb54" />
+                              <text x="48" y="34.5" fill="#f2c446" fontSize="8" fontWeight="600" letterSpacing="1.1" fontFamily="ui-sans-serif, system-ui, sans-serif">
+                                MARGINON · ACTIVE
+                              </text>
+
+                              {/* Ascending Translucent Gold Bars */}
+                              <rect x="38" y="122" width="22" height="26" rx="4" fill="url(#futBarGrad)" fillOpacity="0.45" />
+                              <rect x="74" y="109" width="22" height="39" rx="4" fill="url(#futBarGrad)" fillOpacity="0.55" />
+                              <rect x="110" y="116" width="22" height="32" rx="4" fill="url(#futBarGrad)" fillOpacity="0.5" />
+                              <rect x="146" y="92" width="22" height="56" rx="4" fill="url(#futBarGrad)" fillOpacity="0.7" />
+                              <rect x="182" y="99" width="22" height="49" rx="4" fill="url(#futBarGrad)" fillOpacity="0.65" />
+                              <rect x="218" y="74" width="22" height="74" rx="4" fill="url(#futBarGrad)" fillOpacity="0.85" />
+                              <rect x="254" y="58" width="22" height="90" rx="4" fill="url(#futBarGrad)" />
+
+                              {/* Soft Gold Area Fill Under Curve */}
+                              <path
+                                d="M49 114 L85 95 L121 104 L157 77 L193 84 L229 56 L265 40 L286 30 L286 148 L49 148 Z"
+                                fill="url(#futAreaGrad)"
+                              />
+
+                              {/* Sharp Luminous Gold Signal Line */}
+                              <path
+                                d="M49 114 L85 95 L121 104 L157 77 L193 84 L229 56 L265 40 L286 30"
+                                stroke="url(#futLineGrad)"
+                                strokeWidth="2.6"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                              />
+
+                              {/* Crisp Signal Vertices */}
+                              <circle cx="157" cy="77" r="3" fill="#0c1117" stroke="#f5cb54" strokeWidth="1.75" />
+                              <circle cx="229" cy="56" r="3" fill="#0c1117" stroke="#f5cb54" strokeWidth="1.75" />
+                              {/* Live Peak Node */}
+                              <circle cx="286" cy="30" r="8" fill="#f5cb54" fillOpacity="0.22" />
+                              <circle cx="286" cy="30" r="3.6" fill="#fff2b2" />
+                            </g>
+                          </svg>
+                        )}
+                      </div>
                     </div>
                   </div>
                 </Reveal>
-              ))}
-            </div>
+              );
+            })}
           </div>
         </div>
       </section>
