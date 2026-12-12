@@ -17,8 +17,10 @@ import {
   Eye,
   EyeOff,
   FileCheck2,
+  Gem,
   Globe2,
   Instagram,
+  Layers,
   Linkedin,
   LockKeyhole,
   Mail,
@@ -29,7 +31,6 @@ import {
   Search,
   Send,
   ShieldCheck,
-  Sparkles,
   TrendingUp,
   Twitter,
   Users,
@@ -1485,13 +1486,13 @@ function PackagesPage() {
       </section>
 
       {/* 2. PACKAGE OVERVIEW (5 SUBSCRIPTION PLANS CARDS) */}
-      <section id="package-cards" className="relative overflow-hidden w-full py-12 sm:py-24 lg:py-32" data-testid="section-packages">
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[950px] h-[550px] bg-primary/10 blur-[160px] pointer-events-none rounded-full" />
+      <section id="package-cards" className="relative overflow-hidden w-full py-14 sm:py-24 lg:py-28 bg-[#080a0d]" data-testid="section-packages">
+        <div className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-[780px] h-[340px] bg-[#eab839]/[0.05] blur-[150px] rounded-full" />
 
-        <div className="relative z-10 mx-auto max-w-[1600px] px-4 sm:px-6 lg:px-10">
+        <div className="relative z-10 mx-auto max-w-[1180px] px-4 sm:px-6 lg:px-8">
           <Reveal>
-            <div className="text-center max-w-2xl mx-auto mb-8 sm:mb-16">
-              <h2 className="text-[1.7rem] font-extrabold tracking-tight text-foreground sm:text-4xl lg:text-5xl">
+            <div className="text-center max-w-2xl mx-auto mb-10 sm:mb-14">
+              <h2 className="text-[1.75rem] font-extrabold tracking-tight text-foreground sm:text-4xl lg:text-5xl">
                 Subscription Plans
               </h2>
               <p className="mt-2.5 sm:mt-3 text-sm text-muted-foreground sm:text-base">
@@ -1500,116 +1501,149 @@ function PackagesPage() {
             </div>
           </Reveal>
 
-          {/* 5 PREMIUM CARDS GRID */}
-          <div className="grid gap-4 sm:gap-6 md:grid-cols-2 lg:grid-cols-5 items-stretch">
-            {packages.map((tier) => {
+          {/* 5 INSTITUTIONAL DARK-GOLD CARDS (3 TOP + 2 CENTERED BELOW ON DESKTOP) */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-5 sm:gap-6 items-stretch">
+            {packages.map((tier, idx) => {
               const isSelected = selectedTier === tier.name;
-              const isSupreme = tier.name === 'Supreme';
               const isRise = tier.name === 'Rise';
+              const isSupreme = tier.name === 'Supreme';
+              const gridPlacement =
+                idx === 3
+                  ? 'lg:col-span-2 lg:col-start-2'
+                  : idx === 4
+                  ? 'md:col-span-2 md:max-w-[calc(50%-0.75rem)] md:mx-auto md:w-full lg:col-span-2 lg:max-w-none lg:mx-0'
+                  : 'lg:col-span-2';
 
               return (
-                <Reveal key={tier.name} className="h-full">
+                <Reveal key={tier.name} className={`h-full ${gridPlacement}`}>
                   <div
                     onClick={() => openTerminalModal(tier.name)}
-                    className={`group relative flex h-full cursor-pointer flex-col justify-between overflow-hidden rounded-2xl sm:rounded-3xl p-5 sm:p-7 transition-all duration-500 backdrop-blur-2xl ${
-                      isSupreme
-                        ? 'border-2 border-primary bg-gradient-to-b from-primary/25 via-[#1a231f]/90 to-[#0e1411]/95 shadow-[0_0_60px_rgba(232,185,73,0.4)] lg:scale-105 z-20'
-                        : isRise
-                        ? 'border-2 border-primary/80 bg-gradient-to-b from-primary/20 via-[#18201c]/85 to-[#0c100e]/95 shadow-[0_0_45px_rgba(232,185,73,0.3)]'
+                    className={`group relative flex h-full cursor-pointer flex-col justify-between overflow-hidden rounded-2xl p-6 sm:p-7 transition-all duration-300 font-sans ${
+                      isRise
+                        ? 'border border-[#eab839]/80 bg-gradient-to-b from-[#13181e] via-[#0e1217] to-[#0a0d11] shadow-[0_20px_50px_-28px_rgba(234,184,57,0.4)] hover:-translate-y-1 hover:border-[#f5cb54]'
+                        : isSupreme
+                        ? 'border border-[#eab839]/40 bg-gradient-to-b from-[#12161c] via-[#0d1116] to-[#090c10] shadow-[0_18px_44px_-28px_rgba(234,184,57,0.22)] hover:-translate-y-1 hover:border-[#eab839]/75'
                         : isSelected
-                        ? 'border border-primary/70 bg-gradient-to-b from-primary/15 via-[#131916]/80 to-[#0a0e0c]/90 shadow-[0_0_35px_rgba(232,185,73,0.22)]'
-                        : 'border border-white/10 bg-gradient-to-b from-[#141a18]/70 via-[#0e1311]/65 to-[#090b0a]/80 shadow-[0_8px_32px_0_rgba(0,0,0,0.4)] hover:-translate-y-2 hover:border-primary/60 hover:bg-[#151c19]/80 hover:shadow-[0_0_40px_rgba(232,185,73,0.2)]'
+                        ? 'border border-[#eab839]/60 bg-gradient-to-b from-[#12161c] via-[#0d1116] to-[#090c10] hover:-translate-y-1'
+                        : 'border border-white/[0.08] bg-gradient-to-b from-[#101419] via-[#0c1014] to-[#090c0f] hover:-translate-y-1 hover:border-[#eab839]/45 hover:from-[#13181e] hover:via-[#0e1217] hover:to-[#0a0d11]'
                     }`}
                     data-testid={`card-tier-${tier.name.toLowerCase()}`}
                   >
-                    {/* Glass Specular Top Highlight */}
-                    <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/25 to-transparent" />
-                    
-                    {/* Top Badges */}
-                    {isSupreme && (
-                      <div className="absolute right-4 top-4 rounded-full bg-gradient-to-r from-primary via-[#f5c542] to-primary px-3 py-1 font-sans text-[9px] font-black uppercase tracking-wider text-primary-foreground shadow-[0_0_15px_rgba(232,185,73,0.6)] flex items-center gap-1">
-                        <Crown size={11} /> VIP TIER
-                      </div>
-                    )}
-                    {isRise && !isSupreme && (
-                      <div className="absolute right-4 top-4 rounded-full bg-gradient-to-r from-primary via-[#f5c542] to-primary px-3 py-1 font-sans text-[9px] font-black uppercase tracking-wider text-primary-foreground shadow-[0_0_15px_rgba(232,185,73,0.5)]">
-                        MOST SELECTED
-                      </div>
-                    )}
+                    {/* Subtle Top Specular Hairline */}
+                    <div
+                      className={`pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent ${
+                        isRise ? 'via-[#f5cb54]/75' : isSupreme ? 'via-[#eab839]/45' : 'via-white/15'
+                      } to-transparent`}
+                    />
 
                     <div>
-                      {/* Header info */}
-                      <div className="flex items-center justify-between">
-                        <span className="font-sans text-[11px] font-bold uppercase tracking-[0.2em] text-primary">
-                          {tier.name}
-                        </span>
-                        <div className={`grid h-9 w-9 place-items-center rounded-xl border backdrop-blur-md ${
-                          isSupreme || isRise ? 'border-primary/60 bg-primary/20 text-primary shadow-[0_0_15px_rgba(232,185,73,0.3)]' : 'border-white/10 bg-white/[0.05] text-muted-foreground'
-                        }`}>
-                          {tier.name === 'Spark' && <Zap size={16} />}
-                          {tier.name === 'Boost' && <TrendingUp size={16} />}
-                          {tier.name === 'Rise' && <Sparkles size={16} />}
-                          {tier.name === 'Titan' && <ShieldCheck size={16} />}
-                          {tier.name === 'Supreme' && <Crown size={16} />}
+                      {/* Card Header: Square Gold Icon + Title & Subtitle */}
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-center gap-3.5">
+                          <div
+                            className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl border transition-colors duration-300 ${
+                              isRise
+                                ? 'border-[#eab839]/45 bg-[#eab839]/12 text-[#f2c446]'
+                                : isSupreme
+                                ? 'border-[#eab839]/35 bg-[#eab839]/10 text-[#eab839]'
+                                : 'border-white/[0.09] bg-white/[0.03] text-[#e8b949]/90 group-hover:border-[#eab839]/35 group-hover:bg-[#eab839]/10'
+                            }`}
+                          >
+                            {tier.name === 'Spark' && <Zap size={19} strokeWidth={1.75} />}
+                            {tier.name === 'Boost' && <Layers size={19} strokeWidth={1.75} />}
+                            {tier.name === 'Rise' && <TrendingUp size={19} strokeWidth={1.75} />}
+                            {tier.name === 'Titan' && <Gem size={19} strokeWidth={1.75} />}
+                            {tier.name === 'Supreme' && <Crown size={19} strokeWidth={1.75} />}
+                          </div>
+                          <div>
+                            <h3 className="text-[19px] font-semibold tracking-tight text-white/95 leading-snug">
+                              {tier.name}
+                            </h3>
+                            <p className="mt-0.5 text-xs text-white/45 leading-snug">
+                              {tier.tagline}
+                            </p>
+                          </div>
                         </div>
+
+                        {isRise && (
+                          <span className="shrink-0 rounded-full border border-[#eab839]/35 bg-[#eab839]/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#f2c446]">
+                            Popular
+                          </span>
+                        )}
+                        {isSupreme && (
+                          <span className="shrink-0 rounded-full border border-[#eab839]/30 bg-[#eab839]/[0.08] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#e8b949]/90">
+                            VIP
+                          </span>
+                        )}
                       </div>
 
-                      {/* Large White Price */}
-                      <p className="mt-5 text-4xl sm:text-5xl font-black tracking-tight text-foreground">
-                        {tier.amount}
-                      </p>
-
-                      <div className="my-5 h-px bg-gradient-to-r from-primary/50 via-white/10 to-transparent" />
-
-                      {/* Stats Breakdown */}
-                      <div className="space-y-3 font-sans text-xs">
-                        {/* Highlighted ROI in Gold */}
-                        <div className="rounded-2xl border border-primary/40 bg-primary/15 px-4 py-2.5 backdrop-blur-md">
-                          <div className="flex justify-between items-center">
-                            <span className="text-muted-foreground text-[11px] font-semibold">Total ROI</span>
-                            <strong className="text-base font-black text-primary">{tier.roi}</strong>
-                          </div>
+                      {/* Gold Account Amount */}
+                      <div className="mt-7">
+                        <div className="flex items-baseline gap-2">
+                          <span className="text-[2.35rem] sm:text-[2.55rem] font-semibold tracking-tight text-[#f2c446] leading-none tabular-nums">
+                            {tier.amount.replace('$', '')}
+                          </span>
+                          <span className="text-xs font-semibold uppercase tracking-[0.12em] text-[#e8b949]/80">
+                            USDT
+                          </span>
                         </div>
+                        <p className="mt-2.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-white/40">
+                          ACCOUNT AMOUNT
+                        </p>
+                      </div>
 
-                        {/* Total Return Prominent */}
-                        <div className="space-y-2 border-t border-white/10 pt-3 text-[11px]">
-                          <div className="flex justify-between items-center">
-                            <span className="text-muted-foreground">Total Return</span>
-                            <strong className="text-foreground font-extrabold text-sm">{tier.returnAmount}</strong>
-                          </div>
-                          <div className="flex justify-between items-center">
-                            <span className="text-muted-foreground">Duration</span>
-                            <span className="text-foreground font-medium">{tier.duration}</span>
-                          </div>
-                          <div className="flex justify-between items-center">
-                            <span className="text-muted-foreground">Daily ROI</span>
-                            <span className="font-bold text-primary">{tier.daily}</span>
-                          </div>
+                      {/* Hairline Divider */}
+                      <div className="my-6 h-px bg-white/[0.07]" />
+
+                      {/* Clean Institutional Key-Value Specs */}
+                      <div className="space-y-3.5 text-[13px]">
+                        <div className="flex items-center justify-between gap-3">
+                          <span className="text-white/55">Daily ROI</span>
+                          <span className="font-medium text-[#eab839] tabular-nums">{tier.daily}</span>
                         </div>
-
-                        {/* Maximum Slots Badge */}
-                        <div className="mt-3 inline-flex w-full items-center justify-between rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[10px] text-muted-foreground">
-                          <span>Max Slots:</span>
-                          <strong className="text-foreground font-bold">{tier.slots} active</strong>
+                        <div className="flex items-center justify-between gap-3">
+                          <span className="text-white/55">Total ROI</span>
+                          <span className="font-medium text-[#eab839] tabular-nums">{tier.roi}</span>
+                        </div>
+                        <div className="flex items-center justify-between gap-3">
+                          <span className="text-white/55">Total return</span>
+                          <span className="font-medium text-white/90 tabular-nums">{tier.returnAmount}</span>
+                        </div>
+                        <div className="flex items-center justify-between gap-3">
+                          <span className="text-white/55">Duration</span>
+                          <span className="font-medium text-white/80">{tier.duration}</span>
+                        </div>
+                        <div className="flex items-center justify-between gap-3">
+                          <span className="text-white/55">Max active slots</span>
+                          <span className="font-medium text-white/80">{tier.slots} active</span>
+                        </div>
+                        <div className="flex items-center justify-between gap-3">
+                          <span className="text-white/55">Account wallet funding</span>
+                          <Check size={14} className="text-[#eab839]" />
+                        </div>
+                        <div className="flex items-center justify-between gap-3">
+                          <span className="text-white/55">Activity in your dashboard</span>
+                          <Check size={14} className="text-[#eab839]" />
                         </div>
                       </div>
                     </div>
 
-                    {/* CTA Button */}
-                    <div className="mt-7 font-sans">
+                    {/* Full-Width CTA Button */}
+                    <div className="mt-7">
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
                           openTerminalModal(tier.name);
                         }}
-                        className={`w-full rounded-2xl py-3.5 px-4 font-sans text-xs font-bold transition-all duration-300 flex items-center justify-center gap-1.5 ${
-                          isSupreme || isRise
-                            ? 'bg-gradient-to-r from-primary via-[#f5c542] to-primary text-primary-foreground shadow-md shadow-primary/25 hover:brightness-110 hover:shadow-lg'
-                            : 'border border-white/15 bg-white/[0.05] text-foreground hover:border-primary/60 hover:bg-primary/15 hover:text-primary backdrop-blur-md'
+                        className={`w-full rounded-xl py-3 px-4 text-[13px] font-semibold transition-all duration-200 flex items-center justify-center gap-2 ${
+                          isRise
+                            ? 'bg-gradient-to-r from-[#eab839] via-[#f5cb54] to-[#eab839] text-[#090c0f] shadow-[0_8px_24px_-6px_rgba(234,184,57,0.45)] hover:brightness-105'
+                            : 'border border-white/[0.1] bg-white/[0.025] text-[#e8b949] hover:border-[#eab839]/55 hover:bg-[#eab839]/[0.09] hover:text-[#f5cb54]'
                         }`}
                         data-testid={`button-choose-plan-${tier.name.toLowerCase()}`}
                       >
-                        Choose Plan →
+                        <span>Choose {tier.name}</span>
+                        <ArrowRight size={14} className="transition-transform duration-200 group-hover:translate-x-0.5" />
                       </button>
                     </div>
                   </div>

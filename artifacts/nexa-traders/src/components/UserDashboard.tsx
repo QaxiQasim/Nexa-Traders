@@ -5,6 +5,7 @@ import {
   TrendingUp,
   Package,
   ShieldCheck,
+  ArrowRight,
   ArrowUpRight,
   ArrowDownRight,
   Clock,
@@ -13,6 +14,9 @@ import {
   Plus,
   Copy,
   Check,
+  Crown,
+  Gem,
+  Layers,
   UploadCloud,
   DollarSign,
   History,
@@ -125,6 +129,7 @@ const DEFAULT_PACKAGES: PurchasedPackage[] = [
 const AVAILABLE_PLANS = [
   {
     name: 'Spark',
+    tagline: 'Your first step with Nexa Traders.',
     price: '$100',
     min: 100,
     max: 100,
@@ -139,6 +144,7 @@ const AVAILABLE_PLANS = [
   },
   {
     name: 'Boost',
+    tagline: 'Build your arbitrage foundation.',
     price: '$300',
     min: 300,
     max: 300,
@@ -153,6 +159,7 @@ const AVAILABLE_PLANS = [
   },
   {
     name: 'Rise',
+    tagline: 'Bring your growth goals into focus.',
     price: '$1,000',
     min: 1000,
     max: 1000,
@@ -169,6 +176,7 @@ const AVAILABLE_PLANS = [
   },
   {
     name: 'Titan',
+    tagline: 'Scale with a larger trading account.',
     price: '$5,000',
     min: 5000,
     max: 5000,
@@ -183,6 +191,7 @@ const AVAILABLE_PLANS = [
   },
   {
     name: 'Supreme',
+    tagline: 'Explore the highest institutional tier.',
     price: '$10,000',
     min: 10000,
     max: 100000,
@@ -2169,79 +2178,145 @@ export function UserDashboard() {
               </button>
             </div>
 
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-5 items-stretch">
-              {AVAILABLE_PLANS.map(plan => (
-                <div
-                  key={plan.name}
-                  className={`group relative rounded-3xl border p-6 backdrop-blur-2xl flex flex-col justify-between transition-all duration-300 hover:-translate-y-2 ${
-                    plan.supreme
-                      ? 'border-2 border-primary bg-gradient-to-b from-[#1c241f] via-[#121815] to-[#0c100e] shadow-[0_0_40px_rgba(232,185,73,0.3)]'
-                      : plan.popular
-                      ? 'border-2 border-primary/80 bg-gradient-to-b from-[#18201b] via-[#111613] to-[#0a0e0c] shadow-[0_0_30px_rgba(232,185,73,0.2)]'
-                      : 'border-white/12 bg-gradient-to-b from-[#141c18]/90 via-[#0f1412]/85 to-[#090c0b]/95 hover:border-primary/50'
-                  }`}
-                >
-                  <div>
-                    {/* Badge */}
-                    {plan.badgeText && (
-                      <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full border border-primary/60 bg-primary px-3 py-0.5 font-sans text-[9px] font-black uppercase text-primary-foreground shadow-md whitespace-nowrap">
-                        {plan.badgeText}
-                      </span>
-                    )}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-5 sm:gap-6 items-stretch">
+              {AVAILABLE_PLANS.map((plan, idx) => {
+                const isRise = Boolean(plan.popular);
+                const isSupreme = Boolean(plan.supreme);
+                const gridPlacement =
+                  idx === 3
+                    ? 'lg:col-span-2 lg:col-start-2'
+                    : idx === 4
+                    ? 'md:col-span-2 md:max-w-[calc(50%-0.75rem)] md:mx-auto md:w-full lg:col-span-2 lg:max-w-none lg:mx-0'
+                    : 'lg:col-span-2';
 
-                    {/* Plan Header & Big Price */}
-                    <div className="pb-4">
-                      <span className="text-[11px] font-black tracking-widest font-sans uppercase text-muted-foreground block">
-                        {plan.name}
-                      </span>
-                      <div className="mt-2 text-4xl font-black text-foreground font-sans tracking-tight">
-                        {plan.price}
-                      </div>
-                    </div>
-
-                    {/* Gold Total ROI Box */}
-                    <div className="rounded-2xl border border-primary/40 bg-gradient-to-r from-primary/20 via-primary/10 to-primary/20 p-3 text-center my-3">
-                      <span className="text-[10px] uppercase text-muted-foreground font-sans font-bold block">Total ROI</span>
-                      <span className="text-xl font-black text-primary font-sans">{plan.totalRoi}</span>
-                    </div>
-
-                    {/* Plan Metrics List */}
-                    <div className="space-y-2.5 font-sans text-xs my-4">
-                      <div className="flex justify-between border-b border-white/5 pb-1.5">
-                        <span className="text-muted-foreground">Total Return</span>
-                        <strong className="text-foreground">{plan.totalReturn}</strong>
-                      </div>
-                      <div className="flex justify-between border-b border-white/5 pb-1.5">
-                        <span className="text-muted-foreground">Duration</span>
-                        <span className="text-foreground">{plan.duration}</span>
-                      </div>
-                      <div className="flex justify-between border-b border-white/5 pb-1.5">
-                        <span className="text-muted-foreground">Daily ROI</span>
-                        <strong className="text-primary">{plan.dailyRoi}</strong>
-                      </div>
-                      <div className="flex justify-between border-b border-white/5 pb-1.5">
-                        <span className="text-muted-foreground">Max Slots</span>
-                        <span className="text-accent text-[11px]">{plan.slots}</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <button
-                    onClick={() => {
-                      setSelectedPlanForBuy(plan);
-                      setCustomInvestAmount(plan.min);
-                      setPaymentMethod('WALLET');
-                    }}
-                    className={`mt-4 w-full rounded-xl py-3.5 font-sans text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 ${
-                      plan.supreme || plan.popular
-                        ? 'bg-gradient-to-r from-primary via-[#f5c542] to-primary text-primary-foreground shadow-[0_0_25px_rgba(232,185,73,0.4)] hover:scale-[1.02]'
-                        : 'border border-primary/50 bg-primary/10 text-primary hover:bg-primary/20'
+                return (
+                  <div
+                    key={plan.name}
+                    className={`group relative flex flex-col justify-between overflow-hidden rounded-2xl p-6 sm:p-7 transition-all duration-300 font-sans ${gridPlacement} ${
+                      isRise
+                        ? 'border border-[#eab839]/80 bg-gradient-to-b from-[#13181e] via-[#0e1217] to-[#0a0d11] shadow-[0_20px_50px_-28px_rgba(234,184,57,0.4)] hover:-translate-y-1 hover:border-[#f5cb54]'
+                        : isSupreme
+                        ? 'border border-[#eab839]/40 bg-gradient-to-b from-[#12161c] via-[#0d1116] to-[#090c10] shadow-[0_18px_44px_-28px_rgba(234,184,57,0.22)] hover:-translate-y-1 hover:border-[#eab839]/75'
+                        : 'border border-white/[0.08] bg-gradient-to-b from-[#101419] via-[#0c1014] to-[#090c0f] hover:-translate-y-1 hover:border-[#eab839]/45 hover:from-[#13181e] hover:via-[#0e1217] hover:to-[#0a0d11]'
                     }`}
                   >
-                    Choose Plan <ArrowUpRight size={15} />
-                  </button>
-                </div>
-              ))}
+                    {/* Subtle Top Specular Hairline */}
+                    <div
+                      className={`pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent ${
+                        isRise ? 'via-[#f5cb54]/75' : isSupreme ? 'via-[#eab839]/45' : 'via-white/15'
+                      } to-transparent`}
+                    />
+
+                    <div>
+                      {/* Card Header: Square Gold Icon + Name & Subtitle */}
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-center gap-3.5">
+                          <div
+                            className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl border transition-colors duration-300 ${
+                              isRise
+                                ? 'border-[#eab839]/45 bg-[#eab839]/12 text-[#f2c446]'
+                                : isSupreme
+                                ? 'border-[#eab839]/35 bg-[#eab839]/10 text-[#eab839]'
+                                : 'border-white/[0.09] bg-white/[0.03] text-[#e8b949]/90 group-hover:border-[#eab839]/35 group-hover:bg-[#eab839]/10'
+                            }`}
+                          >
+                            {plan.name === 'Spark' && <Zap size={19} strokeWidth={1.75} />}
+                            {plan.name === 'Boost' && <Layers size={19} strokeWidth={1.75} />}
+                            {plan.name === 'Rise' && <TrendingUp size={19} strokeWidth={1.75} />}
+                            {plan.name === 'Titan' && <Gem size={19} strokeWidth={1.75} />}
+                            {plan.name === 'Supreme' && <Crown size={19} strokeWidth={1.75} />}
+                          </div>
+                          <div>
+                            <h3 className="text-[19px] font-semibold tracking-tight text-white/95 leading-snug">
+                              {plan.name}
+                            </h3>
+                            <p className="mt-0.5 text-xs text-white/45 leading-snug">
+                              {plan.tagline}
+                            </p>
+                          </div>
+                        </div>
+
+                        {isRise && (
+                          <span className="shrink-0 rounded-full border border-[#eab839]/35 bg-[#eab839]/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#f2c446]">
+                            Popular
+                          </span>
+                        )}
+                        {isSupreme && (
+                          <span className="shrink-0 rounded-full border border-[#eab839]/30 bg-[#eab839]/[0.08] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#e8b949]/90">
+                            VIP
+                          </span>
+                        )}
+                      </div>
+
+                      {/* Gold Account Amount */}
+                      <div className="mt-7">
+                        <div className="flex items-baseline gap-2">
+                          <span className="text-[2.35rem] sm:text-[2.55rem] font-semibold tracking-tight text-[#f2c446] leading-none tabular-nums">
+                            {plan.price.replace('$', '')}
+                          </span>
+                          <span className="text-xs font-semibold uppercase tracking-[0.12em] text-[#e8b949]/80">
+                            USDT
+                          </span>
+                        </div>
+                        <p className="mt-2.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-white/40">
+                          ACCOUNT AMOUNT
+                        </p>
+                      </div>
+
+                      {/* Hairline Divider */}
+                      <div className="my-6 h-px bg-white/[0.07]" />
+
+                      {/* Clean Institutional Key-Value Specs */}
+                      <div className="space-y-3.5 text-[13px]">
+                        <div className="flex items-center justify-between gap-3">
+                          <span className="text-white/55">Daily ROI</span>
+                          <span className="font-medium text-[#eab839] tabular-nums">{plan.dailyRoi}</span>
+                        </div>
+                        <div className="flex items-center justify-between gap-3">
+                          <span className="text-white/55">Total ROI</span>
+                          <span className="font-medium text-[#eab839] tabular-nums">{plan.totalRoi}</span>
+                        </div>
+                        <div className="flex items-center justify-between gap-3">
+                          <span className="text-white/55">Total return</span>
+                          <span className="font-medium text-white/90 tabular-nums">{plan.totalReturn}</span>
+                        </div>
+                        <div className="flex items-center justify-between gap-3">
+                          <span className="text-white/55">Duration</span>
+                          <span className="font-medium text-white/80">{plan.duration}</span>
+                        </div>
+                        <div className="flex items-center justify-between gap-3">
+                          <span className="text-white/55">Max active slots</span>
+                          <span className="font-medium text-white/80">{plan.slots}</span>
+                        </div>
+                        <div className="flex items-center justify-between gap-3">
+                          <span className="text-white/55">Account wallet funding</span>
+                          <Check size={14} className="text-[#eab839]" />
+                        </div>
+                        <div className="flex items-center justify-between gap-3">
+                          <span className="text-white/55">Activity in your dashboard</span>
+                          <Check size={14} className="text-[#eab839]" />
+                        </div>
+                      </div>
+                    </div>
+
+                    <button
+                      onClick={() => {
+                        setSelectedPlanForBuy(plan);
+                        setCustomInvestAmount(plan.min);
+                        setPaymentMethod('WALLET');
+                      }}
+                      className={`mt-7 w-full rounded-xl py-3 px-4 text-[13px] font-semibold transition-all duration-200 flex items-center justify-center gap-2 ${
+                        isRise
+                          ? 'bg-gradient-to-r from-[#eab839] via-[#f5cb54] to-[#eab839] text-[#090c0f] shadow-[0_8px_24px_-6px_rgba(234,184,57,0.45)] hover:brightness-105'
+                          : 'border border-white/[0.1] bg-white/[0.025] text-[#e8b949] hover:border-[#eab839]/55 hover:bg-[#eab839]/[0.09] hover:text-[#f5cb54]'
+                      }`}
+                    >
+                      <span>Choose {plan.name}</span>
+                      <ArrowRight size={14} className="transition-transform duration-200 group-hover:translate-x-0.5" />
+                    </button>
+                  </div>
+                );
+              })}
             </div>
           </div>
         )}
