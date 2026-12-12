@@ -1421,6 +1421,8 @@ function PackagesPage() {
       actionLabel: 'Explore live feed',
       actionTarget: '/trades',
       visual: 'spot' as const,
+      image: '/solution-spot-marketplace.jpg',
+      imageAlt: '3D Multi-Exchange Spot Order-Book & Liquidity Hub',
       icon: Network,
     },
     {
@@ -1433,6 +1435,8 @@ function PackagesPage() {
       actionLabel: 'View live executions',
       actionTarget: '/trades',
       visual: 'bot' as const,
+      image: '/solution-arbitrage-bot.jpg',
+      imageAlt: '3D Autonomous Arbitrage Bot Spread Execution Core',
       icon: Cpu,
     },
     {
@@ -1445,6 +1449,8 @@ function PackagesPage() {
       actionLabel: 'Choose a plan',
       actionTarget: '#package-cards',
       visual: 'futures' as const,
+      image: '/solution-ai-futures.jpg',
+      imageAlt: '3D AI Perpetual Futures Prediction Chart with MarginOn Shield',
       icon: BrainCircuit,
     },
   ];
@@ -1720,14 +1726,14 @@ function PackagesPage() {
                       </span>
                     </div>
 
-                    {/* Main Split Area: Editorial Copy Left + Bespoke 3D Visual Right */}
+                    {/* Main Split Area: Editorial Copy Left + Studio 3D Visual Right */}
                     <div
                       className={`relative z-10 mt-6 flex flex-col justify-between gap-6 ${
-                        isPanoramic ? 'md:flex-row md:items-center md:gap-10' : 'sm:flex-row sm:items-end'
+                        isPanoramic ? 'md:flex-row md:items-center md:gap-8' : 'sm:flex-row sm:items-center sm:gap-5'
                       }`}
                     >
                       {/* Copy & Links Column */}
-                      <div className={`flex flex-col justify-between ${isPanoramic ? 'md:max-w-[54%]' : 'sm:max-w-[58%]'}`}>
+                      <div className={`flex flex-col justify-between ${isPanoramic ? 'md:max-w-[50%]' : 'sm:max-w-[54%]'}`}>
                         <div>
                           <h3 className="text-[21px] sm:text-2xl font-semibold tracking-tight text-white/95 leading-snug">
                             {sol.title}
@@ -1740,21 +1746,22 @@ function PackagesPage() {
                           </p>
                         </div>
 
-                        {/* Bottom Reference-Style Gold Meta Links & Interactive CTA */}
-                        <div className="mt-7 flex flex-wrap items-center gap-y-2 text-xs font-medium">
-                          {sol.tags.map((tag, tIdx) => (
-                            <span key={tag} className="inline-flex items-center">
-                              <span className="text-[#e8b949]/85">{tag}</span>
-                              {tIdx < sol.tags.length - 1 && (
-                                <span className="mx-3 h-3 w-px bg-white/15" aria-hidden="true" />
-                              )}
-                            </span>
-                          ))}
-                          <span className="mx-3 h-3 w-px bg-white/15" aria-hidden="true" />
+                        {/* Bottom Reference-Style Gold Meta Tags & Interactive CTA */}
+                        <div className="mt-7 flex flex-col items-start gap-2.5 text-xs font-medium">
+                          <div className="flex flex-wrap items-center gap-y-1.5">
+                            {sol.tags.map((tag, tIdx) => (
+                              <span key={tag} className="inline-flex items-center">
+                                <span className="text-[#e8b949]/80">{tag}</span>
+                                {tIdx < sol.tags.length - 1 && (
+                                  <span className="mx-2.5 h-3 w-px bg-white/15" aria-hidden="true" />
+                                )}
+                              </span>
+                            ))}
+                          </div>
                           <button
                             type="button"
                             onClick={handleSolutionAction}
-                            className="inline-flex items-center gap-1 text-[#f2c446] hover:text-[#ffe07d] transition-colors"
+                            className="inline-flex items-center gap-1.5 text-[#f2c446] hover:text-[#ffe07d] transition-colors"
                           >
                             <span>{sol.actionLabel}</span>
                             <ArrowUpRight size={13} className="transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
@@ -1762,273 +1769,21 @@ function PackagesPage() {
                         </div>
                       </div>
 
-                      {/* Bespoke 3D / Isometric Visual Element */}
+                      {/* Bespoke Studio 3D Dark-Gold Visual (Seamlessly Blended) */}
                       <div
-                        className={`relative flex shrink-0 items-center justify-center transition-transform duration-500 group-hover:-translate-y-1 ${
-                          isPanoramic ? 'w-full md:w-[330px] lg:w-[370px]' : 'w-full sm:w-[195px] md:w-[210px]'
+                        className={`relative flex shrink-0 items-center justify-center overflow-hidden ${
+                          isPanoramic
+                            ? 'w-full md:w-[390px] lg:w-[460px] aspect-[16/10]'
+                            : 'w-[215px] sm:w-[220px] md:w-[235px] mx-auto sm:mx-0 aspect-square'
                         }`}
                       >
-                        {sol.visual === 'spot' && (
-                          /* 3D Isometric Stacked Gold Liquidity Layers */
-                          <svg
-                            viewBox="0 0 210 185"
-                            className="w-[185px] sm:w-[205px] h-auto drop-shadow-[0_18px_28px_rgba(0,0,0,0.65)]"
-                            fill="none"
-                            aria-hidden="true"
-                          >
-                            <defs>
-                              <linearGradient id="spotGoldTop" x1="40" y1="22" x2="170" y2="96" gradientUnits="userSpaceOnUse">
-                                <stop offset="0%" stopColor="#fde07a" />
-                                <stop offset="50%" stopColor="#ebb838" />
-                                <stop offset="100%" stopColor="#b88415" />
-                              </linearGradient>
-                              <linearGradient id="spotGoldEdge" x1="35" y1="62" x2="175" y2="104" gradientUnits="userSpaceOnUse">
-                                <stop offset="0%" stopColor="#c78f19" />
-                                <stop offset="100%" stopColor="#7a5308" />
-                              </linearGradient>
-                              <linearGradient id="spotDarkPlate" x1="40" y1="80" x2="170" y2="165" gradientUnits="userSpaceOnUse">
-                                <stop offset="0%" stopColor="#202a34" />
-                                <stop offset="100%" stopColor="#0f151b" />
-                              </linearGradient>
-                              <radialGradient id="spotGlow" cx="50%" cy="50%" r="50%">
-                                <stop offset="0%" stopColor="#eab839" stopOpacity="0.32" />
-                                <stop offset="100%" stopColor="#eab839" stopOpacity="0" />
-                              </radialGradient>
-                            </defs>
-
-                            {/* Soft Ambient Gold Halo */}
-                            <ellipse cx="105" cy="96" rx="76" ry="44" fill="url(#spotGlow)" />
-
-                            {/* Bottom Dark Glass Isometric Plate */}
-                            <path
-                              d="M105 95 L171 131 Q175 133.5 171 136 L109 170 Q105 172 101 170 L39 136 Q35 133.5 39 131 L101 97 Q105 95 105 95 Z"
-                              fill="#0b1015"
-                              stroke="#eab839"
-                              strokeOpacity="0.22"
-                              strokeWidth="1"
-                            />
-                            <path
-                              d="M105 89 L171 125 Q175 127.5 171 130 L109 164 Q105 166 101 164 L39 130 Q35 127.5 39 125 L101 91 Q105 89 105 89 Z"
-                              fill="url(#spotDarkPlate)"
-                              stroke="#ffffff"
-                              strokeOpacity="0.12"
-                              strokeWidth="1"
-                            />
-
-                            {/* Middle Dark Glass Isometric Plate */}
-                            <path
-                              d="M105 63 L171 99 Q175 101.5 171 104 L109 138 Q105 140 101 138 L39 104 Q35 101.5 39 99 L101 65 Q105 63 105 63 Z"
-                              fill="#0d1319"
-                              stroke="#eab839"
-                              strokeOpacity="0.3"
-                              strokeWidth="1"
-                            />
-                            <path
-                              d="M105 57 L171 93 Q175 95.5 171 98 L109 132 Q105 134 101 132 L39 98 Q35 95.5 39 93 L101 59 Q105 57 105 57 Z"
-                              fill="url(#spotDarkPlate)"
-                              stroke="#eab839"
-                              strokeOpacity="0.32"
-                              strokeWidth="1"
-                            />
-
-                            {/* Top Luminous Brushed Gold Isometric Plate */}
-                            <path
-                              d="M105 26 L171 62 Q175 64.5 171 67 L109 101 Q105 103 101 101 L39 67 Q35 64.5 39 62 L101 28 Q105 26 105 26 Z"
-                              fill="url(#spotGoldEdge)"
-                            />
-                            <path
-                              d="M105 20 L171 56 Q175 58.5 171 61 L109 95 Q105 97 101 95 L39 61 Q35 58.5 39 56 L101 22 Q105 20 105 20 Z"
-                              fill="url(#spotGoldTop)"
-                              stroke="#fff4c4"
-                              strokeOpacity="0.65"
-                              strokeWidth="1"
-                            />
-                            {/* Specular Gold Inner Frame Detail */}
-                            <path
-                              d="M105 33 L151 58 L105 83 L59 58 Z"
-                              stroke="#0b0f14"
-                              strokeOpacity="0.22"
-                              strokeWidth="1"
-                            />
-                            <circle cx="105" cy="58" r="3.5" fill="#0b0f14" fillOpacity="0.38" />
-                          </svg>
-                        )}
-
-                        {sol.visual === 'bot' && (
-                          /* 3D Tilted Dual-Venue Arbitrage Execution Console */
-                          <svg
-                            viewBox="0 0 225 180"
-                            className="w-[200px] sm:w-[215px] h-auto drop-shadow-[0_18px_28px_rgba(0,0,0,0.65)]"
-                            fill="none"
-                            aria-hidden="true"
-                          >
-                            <defs>
-                              <linearGradient id="botPanelBg" x1="20" y1="20" x2="195" y2="165" gradientUnits="userSpaceOnUse">
-                                <stop offset="0%" stopColor="#1b242d" />
-                                <stop offset="100%" stopColor="#0d1218" />
-                              </linearGradient>
-                              <linearGradient id="botGoldBadge" x1="158" y1="112" x2="202" y2="156" gradientUnits="userSpaceOnUse">
-                                <stop offset="0%" stopColor="#fde07a" />
-                                <stop offset="100%" stopColor="#d99f1c" />
-                              </linearGradient>
-                              <linearGradient id="botBarGold" x1="0%" y1="0%" x2="100%" y2="0%">
-                                <stop offset="0%" stopColor="#eab839" stopOpacity="0.85" />
-                                <stop offset="100%" stopColor="#eab839" stopOpacity="0.15" />
-                              </linearGradient>
-                            </defs>
-
-                            {/* Back Depth Layer */}
-                            <g transform="skewY(-5) translate(16, 18)">
-                              <rect
-                                x="10"
-                                y="10"
-                                width="156"
-                                height="122"
-                                rx="14"
-                                fill="#0c1117"
-                                stroke="#ffffff"
-                                strokeOpacity="0.07"
-                              />
-                            </g>
-
-                            {/* Main Tilted Obsidian Execution Panel */}
-                            <g transform="skewY(-5) translate(8, 28)">
-                              <rect
-                                x="10"
-                                y="8"
-                                width="166"
-                                height="126"
-                                rx="14"
-                                fill="url(#botPanelBg)"
-                                stroke="#ffffff"
-                                strokeOpacity="0.12"
-                                strokeWidth="1"
-                              />
-                              {/* Subtle Top Rim Highlight */}
-                              <line x1="28" y1="8.5" x2="158" y2="8.5" stroke="#eab839" strokeOpacity="0.4" strokeWidth="1" />
-
-                              {/* Row 1: Buy Execution */}
-                              <circle cx="34" cy="37" r="11" fill="#eab839" fillOpacity="0.12" stroke="#eab839" strokeOpacity="0.5" strokeWidth="1" />
-                              <path d="M34 41 V33 M30.5 36.5 L34 33 L37.5 36.5" stroke="#f5cb54" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                              <rect x="54" y="31" width="74" height="5" rx="2.5" fill="url(#botBarGold)" />
-                              <rect x="54" y="40" width="44" height="3.5" rx="1.75" fill="#ffffff" fillOpacity="0.16" />
-
-                              <line x1="24" y1="56" x2="162" y2="56" stroke="#ffffff" strokeOpacity="0.06" />
-
-                              {/* Row 2: Sell Execution */}
-                              <circle cx="34" cy="73" r="11" fill="#10b981" fillOpacity="0.12" stroke="#34d399" strokeOpacity="0.45" strokeWidth="1" />
-                              <path d="M34 69 V77 M30.5 73.5 L34 77 L37.5 73.5" stroke="#34d399" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                              <rect x="54" y="67" width="92" height="5" rx="2.5" fill="#ffffff" fillOpacity="0.22" />
-                              <rect x="54" y="76" width="58" height="3.5" rx="1.75" fill="#34d399" fillOpacity="0.45" />
-
-                              <line x1="24" y1="92" x2="162" y2="92" stroke="#ffffff" strokeOpacity="0.06" />
-
-                              {/* Row 3: Market-Neutral Sync */}
-                              <circle cx="34" cy="110" r="11" fill="#ffffff" fillOpacity="0.05" stroke="#ffffff" strokeOpacity="0.18" strokeWidth="1" />
-                              <path d="M29.5 108 H38.5 M36 105.5 L38.5 108 L36 110.5 M38.5 112 H29.5 M32 109.5 L29.5 112 L32 114.5" stroke="#e8b949" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" />
-                              <rect x="54" y="104" width="66" height="5" rx="2.5" fill="#ffffff" fillOpacity="0.16" />
-                              <rect x="54" y="113" width="38" height="3.5" rx="1.75" fill="#eab839" fillOpacity="0.4" />
-                            </g>
-
-                            {/* Floating Gold Execution Badge */}
-                            <g>
-                              <circle cx="182" cy="134" r="21" fill="url(#botGoldBadge)" />
-                              <circle cx="182" cy="134" r="21" stroke="#fff4c4" strokeOpacity="0.55" strokeWidth="1" />
-                              <path d="M183.5 125 L176 135 H182 L180.5 143 L188 133 H182 Z" fill="#0b0f14" />
-                            </g>
-                          </svg>
-                        )}
-
-                        {sol.visual === 'futures' && (
-                          /* Panoramic 3D Tilted Performance Chart & Confidence Matrix */
-                          <svg
-                            viewBox="0 0 340 195"
-                            className="w-full max-w-[350px] h-auto drop-shadow-[0_22px_34px_rgba(0,0,0,0.7)]"
-                            fill="none"
-                            aria-hidden="true"
-                          >
-                            <defs>
-                              <linearGradient id="futScreenBg" x1="20" y1="15" x2="310" y2="175" gradientUnits="userSpaceOnUse">
-                                <stop offset="0%" stopColor="#18212a" />
-                                <stop offset="100%" stopColor="#0c1117" />
-                              </linearGradient>
-                              <linearGradient id="futBarGrad" x1="0" y1="0" x2="0" y2="1">
-                                <stop offset="0%" stopColor="#f3c74a" stopOpacity="0.62" />
-                                <stop offset="100%" stopColor="#eab839" stopOpacity="0.06" />
-                              </linearGradient>
-                              <linearGradient id="futLineGrad" x1="42" y1="145" x2="296" y2="42" gradientUnits="userSpaceOnUse">
-                                <stop offset="0%" stopColor="#d99f1c" />
-                                <stop offset="55%" stopColor="#f5cb54" />
-                                <stop offset="100%" stopColor="#fff0a6" />
-                              </linearGradient>
-                              <linearGradient id="futAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                                <stop offset="0%" stopColor="#f5cb54" stopOpacity="0.18" />
-                                <stop offset="100%" stopColor="#f5cb54" stopOpacity="0" />
-                              </linearGradient>
-                            </defs>
-
-                            {/* Tilted Obsidian Analytics Display */}
-                            <g transform="skewY(-3.2) translate(8, 16)">
-                              <rect
-                                x="10"
-                                y="10"
-                                width="304"
-                                height="154"
-                                rx="16"
-                                fill="url(#futScreenBg)"
-                                stroke="#ffffff"
-                                strokeOpacity="0.12"
-                                strokeWidth="1"
-                              />
-                              {/* Specular Top Edge */}
-                              <line x1="36" y1="10.5" x2="288" y2="10.5" stroke="#eab839" strokeOpacity="0.45" strokeWidth="1" />
-
-                              {/* Subtle Grid Lines */}
-                              <line x1="28" y1="48" x2="296" y2="48" stroke="#ffffff" strokeOpacity="0.045" />
-                              <line x1="28" y1="84" x2="296" y2="84" stroke="#ffffff" strokeOpacity="0.045" />
-                              <line x1="28" y1="120" x2="296" y2="120" stroke="#ffffff" strokeOpacity="0.045" />
-                              <line x1="28" y1="148" x2="296" y2="148" stroke="#ffffff" strokeOpacity="0.08" />
-
-                              {/* Micro MarginOn Indicator Chip */}
-                              <rect x="28" y="22" width="122" height="19" rx="9.5" fill="#eab839" fillOpacity="0.1" stroke="#eab839" strokeOpacity="0.32" strokeWidth="0.8" />
-                              <circle cx="39" cy="31.5" r="2.8" fill="#f5cb54" />
-                              <text x="48" y="34.5" fill="#f2c446" fontSize="8" fontWeight="600" letterSpacing="1.1" fontFamily="ui-sans-serif, system-ui, sans-serif">
-                                MARGINON · ACTIVE
-                              </text>
-
-                              {/* Ascending Translucent Gold Bars */}
-                              <rect x="38" y="122" width="22" height="26" rx="4" fill="url(#futBarGrad)" fillOpacity="0.45" />
-                              <rect x="74" y="109" width="22" height="39" rx="4" fill="url(#futBarGrad)" fillOpacity="0.55" />
-                              <rect x="110" y="116" width="22" height="32" rx="4" fill="url(#futBarGrad)" fillOpacity="0.5" />
-                              <rect x="146" y="92" width="22" height="56" rx="4" fill="url(#futBarGrad)" fillOpacity="0.7" />
-                              <rect x="182" y="99" width="22" height="49" rx="4" fill="url(#futBarGrad)" fillOpacity="0.65" />
-                              <rect x="218" y="74" width="22" height="74" rx="4" fill="url(#futBarGrad)" fillOpacity="0.85" />
-                              <rect x="254" y="58" width="22" height="90" rx="4" fill="url(#futBarGrad)" />
-
-                              {/* Soft Gold Area Fill Under Curve */}
-                              <path
-                                d="M49 114 L85 95 L121 104 L157 77 L193 84 L229 56 L265 40 L286 30 L286 148 L49 148 Z"
-                                fill="url(#futAreaGrad)"
-                              />
-
-                              {/* Sharp Luminous Gold Signal Line */}
-                              <path
-                                d="M49 114 L85 95 L121 104 L157 77 L193 84 L229 56 L265 40 L286 30"
-                                stroke="url(#futLineGrad)"
-                                strokeWidth="2.6"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                              />
-
-                              {/* Crisp Signal Vertices */}
-                              <circle cx="157" cy="77" r="3" fill="#0c1117" stroke="#f5cb54" strokeWidth="1.75" />
-                              <circle cx="229" cy="56" r="3" fill="#0c1117" stroke="#f5cb54" strokeWidth="1.75" />
-                              {/* Live Peak Node */}
-                              <circle cx="286" cy="30" r="8" fill="#f5cb54" fillOpacity="0.22" />
-                              <circle cx="286" cy="30" r="3.6" fill="#fff2b2" />
-                            </g>
-                          </svg>
-                        )}
+                        <img
+                          src={sol.image}
+                          alt={sol.imageAlt}
+                          loading="lazy"
+                          decoding="async"
+                          className="h-full w-full object-contain mix-blend-lighten [mask-image:radial-gradient(ellipse_78%_78%_at_center,black_60%,transparent_100%)] [-webkit-mask-image:radial-gradient(ellipse_78%_78%_at_center,black_60%,transparent_100%)] transition-transform duration-500 ease-out group-hover:scale-[1.045] select-none pointer-events-none"
+                        />
                       </div>
                     </div>
                   </div>
