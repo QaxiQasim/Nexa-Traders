@@ -21,7 +21,6 @@ import {
   Zap,
   ChevronRight,
   ExternalLink,
-  Lock,
   UserCheck,
   LogOut,
   LayoutDashboard,
@@ -2243,74 +2242,6 @@ export function UserDashboard() {
                   </button>
                 </div>
               ))}
-            </div>
-
-            {/* 🚀 DIRECT REFERRAL PROGRAM — 10% DIRECT CASH INCOME SECTION */}
-            <div className="mt-12 max-w-5xl mx-auto font-sans">
-              <div className="relative rounded-3xl border border-emerald-500/25 bg-gradient-to-b from-[#0e1713]/95 via-[#0a110e]/95 to-[#070b09]/95 p-6 sm:p-8 backdrop-blur-2xl shadow-[0_0_40px_rgba(16,185,129,0.12)] overflow-hidden">
-                {/* Specular Top Edge */}
-                <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-500/40 to-transparent" />
-
-                {/* Header Row */}
-                <div className="flex items-start sm:items-center gap-3.5 pb-6 border-b border-white/10">
-                  <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl border border-emerald-500/30 bg-emerald-500/15 text-emerald-400 shadow-[0_0_15px_rgba(16,185,129,0.25)]">
-                    <Users size={22} />
-                  </div>
-                  <div>
-                    <h2 className="text-lg sm:text-xl font-extrabold text-foreground tracking-tight font-sans">
-                      Direct Referral Program — <span className="text-emerald-400 font-black">10% Direct Cash Income</span>
-                    </h2>
-                    <p className="mt-1 text-xs text-muted-foreground font-sans leading-relaxed max-w-2xl">
-                      Whenever your direct referral purchases or upgrades any package, 10% of their investment is credited straight to your wallet.
-                    </p>
-                  </div>
-                </div>
-
-                {/* 2-Card Grid */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
-                  {/* Left Card: Instant 10% Direct Cash */}
-                  <div className="group relative rounded-2xl border border-emerald-500/30 bg-[#0d1b15]/90 p-5 sm:p-6 flex flex-col justify-between hover:border-emerald-500/50 transition-all">
-                    <div>
-                      <div className="grid h-10 w-10 place-items-center rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 group-hover:scale-105 transition-transform">
-                        <DollarSign size={20} />
-                      </div>
-
-                      <h3 className="mt-4 text-base sm:text-lg font-bold text-foreground tracking-tight font-sans">
-                        Instant 10% Direct Cash
-                      </h3>
-                      <p className="mt-2 text-xs text-muted-foreground leading-relaxed font-sans">
-                        Whenever your direct referral purchases or upgrades any package, 10% of their investment is credited straight to your wallet.
-                      </p>
-                    </div>
-
-                    <div className="mt-6 flex items-center gap-1.5 text-xs font-sans font-bold text-emerald-400">
-                      <Check size={14} className="text-emerald-400" />
-                      Instant automated Wallet Payout
-                    </div>
-                  </div>
-
-                  {/* Right Card: Active Package & Cap Requirement */}
-                  <div className="group relative rounded-2xl border border-amber-500/30 bg-[#19160d]/90 p-5 sm:p-6 flex flex-col justify-between hover:border-amber-500/50 transition-all">
-                    <div>
-                      <div className="grid h-10 w-10 place-items-center rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400 group-hover:scale-105 transition-transform">
-                        <Lock size={20} />
-                      </div>
-
-                      <h3 className="mt-4 text-base sm:text-lg font-bold text-foreground tracking-tight font-sans">
-                        Active Package & Cap Requirement
-                      </h3>
-                      <p className="mt-2 text-xs text-muted-foreground leading-relaxed font-sans">
-                        To qualify for 10% direct referral income, your account MUST have an active package. Additionally, your account's available Total ROI Cap must equal or exceed the referral bonus amount.
-                      </p>
-                    </div>
-
-                    <div className="mt-6 flex items-center gap-1.5 text-xs font-sans font-bold text-amber-400">
-                      <AlertCircle size={14} className="text-amber-400" />
-                      Active Package & Available Cap Required
-                    </div>
-                  </div>
-                </div>
-              </div>
             </div>
           </div>
         )}
