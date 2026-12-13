@@ -99,33 +99,6 @@ export interface KycData {
   documentImage?: string | null;
 }
 
-const DEFAULT_PACKAGES: PurchasedPackage[] = [
-  {
-    id: 'PKG-8921',
-    name: 'Rise',
-    amount: 1000,
-    dailyRoi: 1.8,
-    totalRoiCap: 1950,
-    earnedRoi: 480.00,
-    remainingRoi: 1470.00,
-    purchaseDate: '2026-08-12',
-    expiryDate: '2026-11-12',
-    status: 'ACTIVE'
-  },
-  {
-    id: 'PKG-9403',
-    name: 'Supreme',
-    amount: 10000,
-    dailyRoi: 3.5,
-    totalRoiCap: 30000,
-    earnedRoi: 4200.00,
-    remainingRoi: 25800.00,
-    purchaseDate: '2026-08-20',
-    expiryDate: '2027-02-20',
-    status: 'ACTIVE'
-  }
-];
-
 const AVAILABLE_PLANS = [
   {
     name: 'Spark',
@@ -208,54 +181,6 @@ const AVAILABLE_PLANS = [
   }
 ];
 
-const INITIAL_TRANSACTIONS: Transaction[] = [
-  {
-    id: 'TX-98421',
-    date: '2026-08-30 14:20',
-    type: 'DAILY_ROI',
-    title: 'Daily ROI Payout (Supreme Plan)',
-    amount: 350.00,
-    status: 'COMPLETED',
-    txHash: '0x8f2...b41e'
-  },
-  {
-    id: 'TX-98418',
-    date: '2026-08-30 14:15',
-    type: 'DAILY_ROI',
-    title: 'Daily ROI Payout (Rise Plan)',
-    amount: 18.00,
-    status: 'COMPLETED',
-    txHash: '0x3a1...c90d'
-  },
-  {
-    id: 'TX-97800',
-    date: '2026-08-20 10:30',
-    type: 'PACKAGE_PURCHASE',
-    title: 'Activated Supreme Package',
-    amount: -10000.00,
-    status: 'COMPLETED',
-    txHash: '0x7e4...f112'
-  },
-  {
-    id: 'TX-97550',
-    date: '2026-08-20 10:15',
-    type: 'DEPOSIT',
-    title: 'USDT BEP20 Deposit',
-    amount: 10000.00,
-    status: 'COMPLETED',
-    txHash: '0x1c9...d88a'
-  },
-  {
-    id: 'TX-96100',
-    date: '2026-08-12 09:00',
-    type: 'PACKAGE_PURCHASE',
-    title: 'Activated Rise Package',
-    amount: -1000.00,
-    status: 'COMPLETED',
-    txHash: '0x4b2...e55c'
-  }
-];
-
 const YIELD_GRAPH_DATA = [
   { day: 'Mon', yield: 120 },
   { day: 'Tue', yield: 240 },
@@ -275,7 +200,6 @@ export function UserDashboard() {
   // 1. Core User Info States
   const [userName, setUserName] = useState<string>(() => localStorage.getItem('nexa_user_name') || '');
   const [userEmail] = useState<string>(() => localStorage.getItem('nexa_user_email') || '');
-  const isDemo = userEmail.toLowerCase() === 'alex.vance@nexatraders.com';
   const hasHydratedFromDbRef = useRef<boolean>(false);
 
   // 2. Financial & Data States
@@ -288,7 +212,7 @@ export function UserDashboard() {
         if (!isNaN(val)) return val;
       }
     } catch (e) {}
-    return isDemo ? 4680.00 : 0.00;
+    return 0.00;
   });
 
   const [avatarUrl, setAvatarUrl] = useState<string | null>(() => {
@@ -308,7 +232,7 @@ export function UserDashboard() {
         if (Array.isArray(parsed)) return parsed;
       }
     } catch (e) {}
-    return isDemo ? DEFAULT_PACKAGES : [];
+    return [];
   });
 
   const [transactions, setTransactions] = useState<Transaction[]>(() => {
@@ -320,7 +244,7 @@ export function UserDashboard() {
         if (Array.isArray(parsed)) return parsed;
       }
     } catch (e) {}
-    return isDemo ? INITIAL_TRANSACTIONS : [];
+    return [];
   });
 
   const [kycData, setKycData] = useState<KycData>(() => {
@@ -332,15 +256,7 @@ export function UserDashboard() {
         if (parsed && typeof parsed === 'object') return parsed;
       }
     } catch (e) {}
-    return isDemo ? {
-      status: 'APPROVED',
-      fullName: 'Alex Vance',
-      dob: '1992-05-14',
-      country: 'United Arab Emirates',
-      idType: 'PASSPORT',
-      idNumber: 'N849102948',
-      submittedAt: '2026-08-10'
-    } : {
+    return {
       status: 'UNVERIFIED',
       fullName: '',
       dob: '',
@@ -601,7 +517,6 @@ export function UserDashboard() {
     if (!userEmail) return;
 
     const email = userEmail.toLowerCase();
-    const isDemoAccount = email === 'alex.vance@nexatraders.com';
 
     // Hydrate avatar
     const cachedAvatar = localStorage.getItem(`nexa_avatar_${email}`);
@@ -613,7 +528,7 @@ export function UserDashboard() {
       const parsed = parseFloat(cachedBal);
       if (!isNaN(parsed)) setWalletBalance(parsed);
     } else {
-      setWalletBalance(isDemoAccount ? 4680.00 : 0.00);
+      setWalletBalance(0.00);
     }
 
     // Hydrate packages
@@ -621,7 +536,7 @@ export function UserDashboard() {
     if (cachedPkgs !== null) {
       try { setPurchasedPackages(JSON.parse(cachedPkgs)); } catch (e) {}
     } else {
-      setPurchasedPackages(isDemoAccount ? DEFAULT_PACKAGES : []);
+      setPurchasedPackages([]);
     }
 
     // Hydrate transactions
@@ -629,7 +544,7 @@ export function UserDashboard() {
     if (cachedTx !== null) {
       try { setTransactions(JSON.parse(cachedTx)); } catch (e) {}
     } else {
-      setTransactions(isDemoAccount ? INITIAL_TRANSACTIONS : []);
+      setTransactions([]);
     }
 
     // Hydrate kyc
@@ -637,15 +552,7 @@ export function UserDashboard() {
     if (cachedKyc !== null) {
       try { setKycData(JSON.parse(cachedKyc)); } catch (e) {}
     } else {
-      setKycData(isDemoAccount ? {
-        status: 'APPROVED',
-        fullName: 'Alex Vance',
-        dob: '1992-05-14',
-        country: 'United Arab Emirates',
-        idType: 'PASSPORT',
-        idNumber: 'N849102948',
-        submittedAt: '2026-08-10'
-      } : {
+      setKycData({
         status: 'UNVERIFIED',
         fullName: '',
         dob: '',
