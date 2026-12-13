@@ -1,8 +1,9 @@
 import React from 'react';
 import { 
   Users, ArrowDownRight, ArrowUpRight, ShieldCheck, 
-  Package, Clock, CheckCircle2, Activity, DollarSign 
+  Package, Clock, CheckCircle2, Activity, DollarSign, Coins, Gift 
 } from 'lucide-react';
+import { isRoiTransaction, isReferralBonusTransaction, formatUtcDateTime } from '@/lib/supabase';
 
 interface AdminOverviewProps {
   users: any[];
@@ -73,6 +74,12 @@ export function AdminOverview({
   const totalPackageValueSum = filteredPkgs.reduce((acc, p) => acc + (Number(p.amount) || 0), 0);
 
   const totalPlatformBalanceSum = users.reduce((acc, u) => acc + (Number(u.wallet_balance) || 0), 0);
+
+  const roiTxs = filteredTxs.filter(isRoiTransaction);
+  const totalRoiDistributedSum = roiTxs.reduce((acc, t) => acc + Math.abs(Number(t.amount) || 0), 0);
+
+  const referralBonusTxs = filteredTxs.filter(isReferralBonusTransaction);
+  const totalReferralBonusesSum = referralBonusTxs.reduce((acc, t) => acc + Math.abs(Number(t.amount) || 0), 0);
 
   // Generate Activity Ticker Feed from filtered records
   const activityFeed = [
@@ -203,8 +210,56 @@ export function AdminOverview({
         </div>
       </div>
 
-      {/* Secondary KPI Grid (Withdrawals & KYC Status) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+      {/* Secondary KPI Grid (ROI, Referrals, Withdrawals & KYC Status) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        {/* Total ROI Distributed */}
+        <div className="rounded-3xl border border-primary/30 bg-primary/5 p-5 backdrop-blur-2xl shadow-lg">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] uppercase font-bold text-primary">Total ROI Distributed</span>
+            <div className="p-2 rounded-xl bg-primary/20 text-primary">
+              <Coins size={16} />
+            </div>
+          </div>
+          <div className="mt-3 text-2xl font-black text-primary font-sans">
+            ${totalRoiDistributedSum.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+          </div>
+          <div className="mt-1 text-[10px] text-muted-foreground">
+            {roiTxs.length} automated & manual daily ROI credits (06:00 UTC)
+          </div>
+        </div>
+
+        {/* Total Direct Referral Bonuses Distributed */}
+        <div className="rounded-3xl border border-emerald-500/30 bg-emerald-500/5 p-5 backdrop-blur-2xl shadow-lg">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] uppercase font-bold text-emerald-400">Direct Referral Bonuses</span>
+            <div className="p-2 rounded-xl bg-emerald-500/20 text-emerald-400">
+              <Gift size={16} />
+            </div>
+          </div>
+          <div className="mt-3 text-2xl font-black text-emerald-400 font-sans">
+            ${totalReferralBonusesSum.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+          </div>
+          <div className="mt-1 text-[10px] text-muted-foreground">
+            {referralBonusTxs.length} instant direct sponsor bonus payouts
+          </div>
+        </div>
+
+        {/* Total Withdrawals Processed */}
+        <div className="rounded-3xl border border-white/10 bg-[#0c100e] p-5 backdrop-blur-2xl shadow-lg">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] uppercase font-bold text-muted-foreground">Total Withdrawals Processed</span>
+            <div className="p-2 rounded-xl bg-orange-500/15 text-orange-400">
+              <ArrowUpRight size={16} />
+            </div>
+          </div>
+          <div className="mt-3 text-2xl font-black text-foreground font-sans">
+            ${totalWithdrawalsSum.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+          </div>
+          <div className="mt-1 text-[10px] text-muted-foreground">
+            {approvedWithdrawalsCount} paid out • {pendingWithdrawalsCount} pending requests
+          </div>
+        </div>
+
         {/* Pending Withdrawals */}
         <div className="rounded-3xl border border-rose-500/30 bg-rose-500/5 p-5 backdrop-blur-2xl shadow-lg relative">
           <div className="flex items-center justify-between">
@@ -218,22 +273,6 @@ export function AdminOverview({
           </div>
           <div className="mt-1 text-[10px] text-muted-foreground">
             {approvedWithdrawalsCount} approved & completed
-          </div>
-        </div>
-
-        {/* Total Withdrawals */}
-        <div className="rounded-3xl border border-white/10 bg-[#0c100e] p-5 backdrop-blur-2xl shadow-lg">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] uppercase font-bold text-muted-foreground">Total Withdrawn</span>
-            <div className="p-2 rounded-xl bg-orange-500/15 text-orange-400">
-              <ArrowUpRight size={16} />
-            </div>
-          </div>
-          <div className="mt-3 text-2xl font-black text-foreground font-sans">
-            ${totalWithdrawalsSum.toLocaleString(undefined, { minimumFractionDigits: 2 })}
-          </div>
-          <div className="mt-1 text-[10px] text-muted-foreground">
-            Successfully paid out to users
           </div>
         </div>
 
@@ -313,7 +352,7 @@ export function AdminOverview({
                     <div>
                       <strong className="block text-foreground text-xs">{item.title}</strong>
                       <span className="text-[10px] text-muted-foreground">
-                        {item.time ? new Date(item.time).toLocaleString() : 'Just now'}
+                        {item.time ? formatUtcDateTime(item.time) : 'Just now'}
                       </span>
                     </div>
                   </div>

@@ -1,14 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import { 
   ShieldCheck, LayoutDashboard, Users, Clock, ArrowUpRight, DollarSign, Package, 
-  Search, Bell, LogOut, RefreshCw, X, ChevronRight 
+  Search, Bell, LogOut, RefreshCw, X, ChevronRight, Coins 
 } from 'lucide-react';
 import { 
   fetchAllUsersFromDb, 
   fetchAllAdminTransactions, 
   fetchAllAdminPackages, 
   fetchAllAdminKyc, 
-  fetchAdminAuditLogs 
+  fetchAdminAuditLogs,
+  matchesUserSearch,
+  isRoiTransaction,
+  getRoiTransactionDateTag,
+  getRoiTransactionPkgId
 } from '@/lib/supabase';
 import { AdminOverview } from './AdminOverview';
 import { AdminUsers } from './AdminUsers';
@@ -18,6 +22,7 @@ import { AdminTransactions } from './AdminTransactions';
 import { AdminPackages } from './AdminPackages';
 import { AdminAuditLogs } from './AdminAuditLogs';
 import { AdminReferrals } from './AdminReferrals';
+import { AdminRoiMonitor } from './AdminRoiMonitor';
 
 export function AdminLayout() {
   const [adminSession] = useState<any>(() => {
@@ -92,18 +97,34 @@ export function AdminLayout() {
   // Notification items count
   const pendingWithdrawalsCount = transactions.filter(t => t.type === 'WITHDRAWAL' && t.status === 'PENDING').length;
   const pendingKycCount = kycRequests.filter(k => k.status === 'PENDING').length;
-  const totalNotifications = pendingWithdrawalsCount + pendingKycCount;
 
-  // Handle Global Search Submission
+  // Missed Daily ROI count for today (after 06:00 AM UTC)
+  const todayUtc = new Date().toISOString().substring(0, 10);
+  const cutoffTodayMs = Date.parse(`${todayUtc}T06:00:00.000Z`);
+  const missedTodayRoiCount = Date.now() >= cutoffTodayMs
+    ? packages.filter(pkg => {
+        const rem = Number(pkg.remaining_roi ?? (Number(pkg.total_roi_cap || 0) - Number(pkg.earned_roi || 0)));
+        if ((pkg.status || 'ACTIVE') !== 'ACTIVE' || rem <= 0) return false;
+        const createdMs = pkg.created_at ? Date.parse(pkg.created_at) : 0;
+        if (createdMs > cutoffTodayMs) return false;
+        const emailLower = (pkg.user_email || '').toLowerCase().trim();
+        return !transactions.some(tx => {
+          if (!isRoiTransaction(tx)) return false;
+          if (getRoiTransactionDateTag(tx) !== todayUtc) return false;
+          const txPkg = getRoiTransactionPkgId(tx);
+          if (txPkg && txPkg.toLowerCase() === String(pkg.id).toLowerCase()) return true;
+          return (tx.user_email || '').toLowerCase().trim() === emailLower && (tx.description || '').toLowerCase().includes(String(pkg.id).toLowerCase());
+        });
+      }).length
+    : 0;
+
+  const totalNotifications = pendingWithdrawalsCount + pendingKycCount + missedTodayRoiCount;
+
+  // Handle Global Search Submission (Supports Unique User ID NT-XXXXXX, UUID, Email, Name, Ref Code)
   const handleGlobalSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!globalSearch.trim()) return;
-    const term = globalSearch.trim().toLowerCase();
-    const match = users.find(u => 
-      (u.email || '').toLowerCase().includes(term) ||
-      (u.full_name || '').toLowerCase().includes(term) ||
-      (u.id || '').toLowerCase().includes(term)
-    );
+    const match = users.find(u => matchesUserSearch(u, globalSearch));
 
     if (match) {
       setSelectedUserEmail(match.email);
@@ -150,6 +171,7 @@ export function AdminLayout() {
             {[
               { id: 'overview', label: 'Dashboard Overview', icon: LayoutDashboard, badge: null },
               { id: 'users', label: 'User Directory', icon: Users, badge: users.length },
+              { id: 'roi', label: 'Daily ROI Monitor', icon: Coins, badge: missedTodayRoiCount || null, highlight: missedTodayRoiCount > 0 },
               { id: 'referrals', label: 'Referral & Team Hub', icon: Users, badge: users.length },
               { id: 'withdrawals', label: 'Withdrawal Requests', icon: ArrowUpRight, badge: pendingWithdrawalsCount || null, highlight: pendingWithdrawalsCount > 0 },
               { id: 'kyc', label: 'KYC Verifications', icon: ShieldCheck, badge: pendingKycCount || null, highlight: pendingKycCount > 0 },
@@ -257,7 +279,7 @@ export function AdminLayout() {
               type="text"
               value={globalSearch}
               onChange={e => setGlobalSearch(e.target.value)}
-              placeholder="Global Search User (Email, ID, Name)..."
+              placeholder="Search User ID (NT-...), Email, Name..."
               className="w-full rounded-xl border border-white/15 bg-white/[0.03] pl-10 pr-4 py-2 text-xs text-foreground outline-none focus:border-primary transition-all"
             />
           </form>
@@ -329,6 +351,22 @@ export function AdminLayout() {
                       </div>
                     )}
 
+                    {missedTodayRoiCount > 0 && (
+                      <div 
+                        onClick={() => {
+                          setActiveTab('roi');
+                          setShowNotifications(false);
+                        }}
+                        className="p-3 rounded-2xl border border-primary/30 bg-primary/10 cursor-pointer hover:bg-primary/20 transition-all flex items-center justify-between"
+                      >
+                        <div>
+                          <strong className="block text-primary text-xs">Missed Daily ROI Alert</strong>
+                          <span className="text-[10px] text-muted-foreground">{missedTodayRoiCount} active package(s) missed 06:00 UTC credit</span>
+                        </div>
+                        <ChevronRight size={14} className="text-primary" />
+                      </div>
+                    )}
+
                     {totalNotifications === 0 && (
                       <div className="py-6 text-center text-muted-foreground">
                         No pending administrative alerts.
@@ -372,8 +410,29 @@ export function AdminLayout() {
             />
           )}
 
+          {activeTab === 'roi' && (
+            <AdminRoiMonitor
+              users={users}
+              packages={packages}
+              transactions={transactions}
+              onSelectUser={email => {
+                setSelectedUserEmail(email);
+                setActiveTab('users');
+              }}
+              onRefreshData={loadDatabaseData}
+            />
+          )}
+
           {activeTab === 'referrals' && (
-            <AdminReferrals users={users} />
+            <AdminReferrals
+              users={users}
+              transactions={transactions}
+              packages={packages}
+              onSelectUser={email => {
+                setSelectedUserEmail(email);
+                setActiveTab('users');
+              }}
+            />
           )}
 
           {activeTab === 'withdrawals' && (
@@ -395,7 +454,7 @@ export function AdminLayout() {
           )}
 
           {activeTab === 'transactions' && (
-            <AdminTransactions transactions={transactions} />
+            <AdminTransactions transactions={transactions} users={users} />
           )}
 
           {activeTab === 'packages' && (

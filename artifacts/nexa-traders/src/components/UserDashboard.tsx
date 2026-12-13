@@ -58,7 +58,10 @@ import {
   fetchFullTeamHierarchyFromDb,
   processDirectReferralCommission,
   isTxHashAlreadyUsed,
-  markTxHashAsClaimed
+  markTxHashAsClaimed,
+  formatUserId,
+  isRoiTransaction,
+  isReferralBonusTransaction
 } from '@/lib/supabase';
 import { verifyBep20Transaction, DEFAULT_DEPOSIT_WALLET } from '@/lib/bep20';
 
@@ -200,6 +203,9 @@ export function UserDashboard() {
   // 1. Core User Info States
   const [userName, setUserName] = useState<string>(() => localStorage.getItem('nexa_user_name') || '');
   const [userEmail] = useState<string>(() => localStorage.getItem('nexa_user_email') || '');
+  const [userProfileId, setUserProfileId] = useState<string>('');
+  const [copiedUserId, setCopiedUserId] = useState<boolean>(false);
+  const [txCategoryFilter, setTxCategoryFilter] = useState<'ALL' | 'DEPOSIT' | 'WITHDRAWAL' | 'PACKAGE_PURCHASE' | 'DAILY_ROI' | 'REFERRAL_BONUS'>('ALL');
   const hasHydratedFromDbRef = useRef<boolean>(false);
 
   // 2. Financial & Data States
@@ -566,6 +572,7 @@ export function UserDashboard() {
     const pollUserData = () => {
       fetchUserProfileFromDb(email).then(profile => {
         if (profile) {
+          if (profile.id) setUserProfileId(profile.id);
           if (profile.full_name) setUserName(profile.full_name);
           if (profile.wallet_balance !== undefined) {
             const bal = Number(profile.wallet_balance);
@@ -697,166 +704,11 @@ export function UserDashboard() {
   const activePackagesCount = pkgsList.filter(p => p && p.status === 'ACTIVE' && Number(p.earnedRoi || 0) < Number(p.totalRoiCap || 1)).length;
 
   // ----------------------------------------------------
-  // AUTOMATIC 24-HOUR DAILY ROI ACCRUAL ENGINE
+  // AUTOMATED DAILY ROI DISTRIBUTION (06:00 AM UTC SERVER CRON)
+  // Server endpoint `/api/distribute-daily-roi` credits active packages daily at 06:00 AM UTC.
+  // Live 10s DB polling syncs wallet balance, package ROI progress & ledger automatically.
   // ----------------------------------------------------
-  const [roiAccrualToast, setRoiAccrualToast] = useState<string>('');
-
-  const triggerDailyRoiPayoutForPackages = (forceManual: boolean = false, targetPkgId?: string) => {
-    if (!userEmail) return;
-
-    setPurchasedPackages(prevPackages => {
-      const currentList = Array.isArray(prevPackages) ? prevPackages : [];
-      if (currentList.length === 0) return currentList;
-
-      let balanceAdder = 0;
-      let isUpdated = false;
-      const createdTxs: Transaction[] = [];
-
-      const nextPackages = currentList.map(pkg => {
-        if (!pkg || pkg.status !== 'ACTIVE') return pkg;
-        if (targetPkgId && pkg.id !== targetPkgId) return pkg;
-
-        const dailyAmt = getDailyRoiAmountForPackage(pkg);
-        if (dailyAmt <= 0) return pkg;
-
-        const totalCap = Number(pkg.totalRoiCap) || (Number(pkg.amount) * 1.85) || 1;
-        const currentEarnedInPkg = Number(pkg.earnedRoi) || 0;
-        
-        // If package earned ROI cap reached, mark completed and stop
-        if (currentEarnedInPkg >= totalCap || Number(pkg.remainingRoi) <= 0) {
-          return { ...pkg, remainingRoi: 0, status: 'COMPLETED' as const };
-        }
-
-        const now = Date.now();
-        const userCleanEmail = userEmail.toLowerCase().trim();
-        const localKey = `nexa_last_payout_${userCleanEmail}_${pkg.id}`;
-        
-        let storedLastPayoutStr = '';
-        try {
-          storedLastPayoutStr = localStorage.getItem(localKey) || '';
-        } catch (e) {}
-
-        let purchaseMs = now;
-        if (pkg.purchaseDate) {
-          const parsedP = new Date(pkg.purchaseDate).getTime();
-          if (!isNaN(parsedP) && parsedP > 0) purchaseMs = parsedP;
-        }
-
-        // Deducing minimum cycles already paid based on earned ROI
-        const cyclesAlreadyPaidFromEarned = dailyAmt > 0 ? Math.floor(currentEarnedInPkg / dailyAmt) : 0;
-        const baselineDerivedLastPayoutMs = purchaseMs + (cyclesAlreadyPaidFromEarned * 24 * 60 * 60 * 1000);
-
-        let storedLastPayoutMs = 0;
-        if (storedLastPayoutStr) {
-          const parsedS = new Date(storedLastPayoutStr).getTime();
-          if (!isNaN(parsedS) && parsedS > 0) storedLastPayoutMs = parsedS;
-        } else if (pkg.lastRoiPayout) {
-          const parsedL = new Date(pkg.lastRoiPayout).getTime();
-          if (!isNaN(parsedL) && parsedL > 0) storedLastPayoutMs = parsedL;
-        }
-
-        // Effective last payout timestamp cannot be earlier than baseline derived from earned ROI or purchase date
-        let effectiveLastPayoutMs = Math.max(purchaseMs, baselineDerivedLastPayoutMs, storedLastPayoutMs);
-        if (effectiveLastPayoutMs > now) effectiveLastPayoutMs = now;
-
-        const elapsedMs = Math.max(0, now - effectiveLastPayoutMs);
-        const elapsed24hCycles = Math.floor(elapsedMs / (24 * 60 * 60 * 1000));
-        const cyclesToProcess = forceManual ? Math.max(1, elapsed24hCycles) : elapsed24hCycles;
-
-        let remCap = Math.max(0, Number((totalCap - currentEarnedInPkg).toFixed(2)));
-        if (cyclesToProcess > 0 && remCap > 0) {
-          let runningEarned = currentEarnedInPkg;
-          let runningRemaining = remCap;
-          let runningLastPayoutMs = effectiveLastPayoutMs;
-
-          for (let cycle = 1; cycle <= cyclesToProcess; cycle++) {
-            if (runningRemaining <= 0) break;
-
-            const singleCyclePayout = Math.min(dailyAmt, runningRemaining);
-            if (singleCyclePayout <= 0) break;
-
-            runningLastPayoutMs += (24 * 60 * 60 * 1000);
-            if (runningLastPayoutMs > now) runningLastPayoutMs = now;
-
-            runningEarned = parseFloat((runningEarned + singleCyclePayout).toFixed(2));
-            runningRemaining = parseFloat(Math.max(0, runningRemaining - singleCyclePayout).toFixed(2));
-            balanceAdder += singleCyclePayout;
-            isUpdated = true;
-
-            const cycleDateObj = new Date(runningLastPayoutMs);
-            const dateFormattedStr = cycleDateObj.toISOString().replace('T', ' ').substring(0, 16);
-
-            const roiTx: Transaction = {
-              id: `TX-ROI-${Math.floor(100000 + Math.random() * 900000)}`,
-              date: dateFormattedStr,
-              type: 'DAILY_ROI',
-              title: `Daily ROI Credit (${pkg.name} Plan)`,
-              description: `Daily yield payout for ${dateFormattedStr.substring(0, 10)}`,
-              amount: singleCyclePayout,
-              status: 'COMPLETED',
-              txHash: `0x${Math.random().toString(16).substring(2, 10)}...${Math.random().toString(16).substring(2, 6)}`
-            };
-
-            createdTxs.push(roiTx);
-          }
-
-          if (isUpdated) {
-            const finalLastPayoutISO = new Date(runningLastPayoutMs).toISOString();
-            try {
-              localStorage.setItem(localKey, finalLastPayoutISO);
-            } catch (e) {}
-
-            const finalStatus: 'ACTIVE' | 'COMPLETED' = runningRemaining <= 0 || runningEarned >= totalCap ? 'COMPLETED' : 'ACTIVE';
-
-            return {
-              ...pkg,
-              dailyRoi: dailyAmt,
-              earnedRoi: runningEarned,
-              remainingRoi: runningRemaining,
-              status: finalStatus,
-              lastRoiPayout: finalLastPayoutISO
-            };
-          }
-        }
-        return pkg;
-      });
-
-      if (isUpdated && balanceAdder > 0) {
-        setWalletBalance(currentBal => {
-          const finalBal = currentBal + balanceAdder;
-          syncUserProfile(userEmail, userName, finalBal);
-          try { localStorage.setItem(`nexa_balance_${userEmail.toLowerCase()}`, finalBal.toString()); } catch (e) {}
-          return finalBal;
-        });
-
-        setTransactions(prevTxs => {
-          const updatedTxsList = [...createdTxs, ...prevTxs];
-          try { localStorage.setItem(`nexa_tx_${userEmail.toLowerCase()}`, JSON.stringify(updatedTxsList)); } catch (e) {}
-          return updatedTxsList;
-        });
-
-        nextPackages.forEach(p => insertPackageToDb(userEmail, p));
-        createdTxs.forEach(t => insertTransactionToDb(userEmail, t));
-
-        setRoiAccrualToast(`⚡ Success! Credited +$${balanceAdder.toFixed(2)} USDT Daily ROI to wallet & ledger.`);
-        setTimeout(() => setRoiAccrualToast(''), 4500);
-      }
-
-      return nextPackages;
-    });
-  };
-
-  // Run Auto Daily ROI check on mount & every 60s
-  useEffect(() => {
-    if (!userEmail) return;
-    triggerDailyRoiPayoutForPackages(false);
-
-    const interval = setInterval(() => {
-      triggerDailyRoiPayoutForPackages(false);
-    }, 60000);
-
-    return () => clearInterval(interval);
-  }, [userEmail]);
+  const [roiAccrualToast] = useState<string>('');
 
   // Package Store & Modal State
   const [selectedPlanForBuy, setSelectedPlanForBuy] = useState<any | null>(null);
@@ -1416,6 +1268,22 @@ export function UserDashboard() {
                   <span className="h-2 w-2 rounded-full bg-accent animate-pulse" />
                 </div>
                 <p className="text-[11px] text-muted-foreground font-sans truncate">{userEmail || ''}</p>
+                {userEmail && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const uid = formatUserId({ id: userProfileId, email: userEmail, referral_code: userRefCode });
+                      try { navigator.clipboard.writeText(uid); } catch {}
+                      setCopiedUserId(true);
+                      setTimeout(() => setCopiedUserId(false), 1800);
+                    }}
+                    className="mt-1 inline-flex items-center gap-1 rounded-md border border-primary/30 bg-primary/10 px-1.5 py-0.5 text-[10px] font-bold text-primary hover:bg-primary/20 transition-all"
+                    title="Copy your Unique User ID"
+                  >
+                    <span>ID: {formatUserId({ id: userProfileId, email: userEmail, referral_code: userRefCode })}</span>
+                    {copiedUserId ? <Check size={10} className="text-accent" /> : <Copy size={10} />}
+                  </button>
+                )}
               </div>
             </div>
 
@@ -2549,6 +2417,51 @@ export function UserDashboard() {
               </div>
             )}
 
+            {/* DIRECT REFERRAL BONUS HISTORY */}
+            {(() => {
+              const refBonusHistory = transactions.filter(isReferralBonusTransaction);
+              const totalRefBonusEarned = refBonusHistory.reduce((s, t) => s + Math.abs(Number(t.amount || 0)), 0);
+              return (
+                <div className="rounded-3xl border border-emerald-500/25 bg-[#0c120f] p-6 space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/10 pb-3">
+                    <div>
+                      <h3 className="text-base font-bold text-foreground flex items-center gap-2">
+                        <Gift size={18} className="text-emerald-400" /> Direct Referral Bonus History
+                      </h3>
+                      <p className="text-[11px] text-muted-foreground mt-0.5">
+                        Instant direct referral commissions credited to your wallet whenever referred members activate packages.
+                      </p>
+                    </div>
+                    <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2 text-right">
+                      <span className="text-[10px] uppercase font-bold text-emerald-400 block">Total Bonuses Received</span>
+                      <strong className="text-sm font-black text-emerald-400">${totalRefBonusEarned.toFixed(2)} USDT</strong>
+                    </div>
+                  </div>
+
+                  {refBonusHistory.length === 0 ? (
+                    <div className="py-6 text-center text-xs text-muted-foreground">
+                      No direct referral bonus payouts received yet. Share your referral link to start earning instant 10% bonuses.
+                    </div>
+                  ) : (
+                    <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
+                      {refBonusHistory.map((tx) => (
+                        <div key={tx.id} className="flex items-center justify-between rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-3.5 text-xs">
+                          <div>
+                            <strong className="text-foreground block">{tx.title}</strong>
+                            <span className="text-[10px] text-muted-foreground">{tx.date}</span>
+                          </div>
+                          <div className="text-right">
+                            <strong className="text-emerald-400 block">+${Math.abs(Number(tx.amount || 0)).toFixed(2)} USDT</strong>
+                            <span className="text-[10px] text-accent font-bold uppercase">{tx.status}</span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
+
             {/* REFERRED MEMBER PACKAGES BREAKDOWN MODAL */}
             {selectedTeamMemberModal && (
               <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md animate-fadeIn">
@@ -3049,61 +2962,143 @@ export function UserDashboard() {
         )}
 
         {/* TAB 6: TRANSACTIONS LEDGER */}
-        {activeTab === 'transactions' && (
-          <div className="mt-8 space-y-6 font-sans text-xs">
-            <div>
-              <h2 className="text-2xl font-black text-foreground tracking-tight font-sans">
-                Complete Transaction Ledger
-              </h2>
-              <p className="text-xs text-muted-foreground mt-1">
-                Real-time cryptographic execution logs for deposits, package purchases, daily ROI payouts, and withdrawals.
-              </p>
-            </div>
+        {activeTab === 'transactions' && (() => {
+          const totalDep = transactions
+            .filter(t => {
+              const st = String(t.status || '').toUpperCase();
+              return (t.type || '').toUpperCase().includes('DEPOSIT') && (!st || st === 'COMPLETED' || st === 'APPROVED');
+            })
+            .reduce((s, t) => s + Math.abs(Number(t.amount || 0)), 0);
+          const totalWd = transactions
+            .filter(t => {
+              const st = String(t.status || '').toUpperCase();
+              return (t.type || '').toUpperCase().includes('WITHDRAW') && (st === 'COMPLETED' || st === 'APPROVED');
+            })
+            .reduce((s, t) => s + Math.abs(Number(t.amount || 0)), 0);
+          const totalRoi = transactions
+            .filter(isRoiTransaction)
+            .reduce((s, t) => s + Math.abs(Number(t.amount || 0)), 0);
+          const totalRefBonus = transactions
+            .filter(isReferralBonusTransaction)
+            .reduce((s, t) => s + Math.abs(Number(t.amount || 0)), 0);
 
-            <div className="rounded-3xl border border-white/10 bg-[#0f1412] p-6 backdrop-blur-2xl shadow-xl overflow-x-auto">
-              <table className="w-full text-left">
-                <thead>
-                  <tr className="border-b border-white/10 text-muted-foreground text-[11px] uppercase">
-                    <th className="pb-3 px-4">Tx ID</th>
-                    <th className="pb-3 px-4">Date & Time</th>
-                    <th className="pb-3 px-4">Type</th>
-                    <th className="pb-3 px-4">Description</th>
-                    <th className="pb-3 px-4">Amount</th>
-                    <th className="pb-3 px-4">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-white/5">
-                  {transactions.map(tx => (
-                    <tr key={tx.id} className="hover:bg-white/[0.02]">
-                      <td className="py-4 px-4 font-bold text-primary">{tx.id}</td>
-                      <td className="py-4 px-4 text-muted-foreground">{tx.date}</td>
-                      <td className="py-4 px-4">
-                        <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold uppercase ${
-                          tx.type === 'DAILY_ROI' ? 'bg-accent/15 text-accent border border-accent/30' :
-                          tx.type === 'REFERRAL_BONUS' ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40' :
-                          tx.type === 'DEPOSIT' ? 'bg-primary/15 text-primary border border-primary/30' :
-                          tx.type === 'PACKAGE_PURCHASE' ? 'bg-blue-500/15 text-blue-400 border border-blue-500/30' :
-                          'bg-orange-500/15 text-orange-400 border border-orange-500/30'
-                        }`}>
-                          {tx.type === 'REFERRAL_BONUS' ? 'REFERRAL BONUS' : tx.type}
-                        </span>
-                      </td>
-                      <td className="py-4 px-4 text-foreground font-bold">{tx.title}</td>
-                      <td className={`py-4 px-4 font-bold text-sm ${tx.amount > 0 ? 'text-accent' : 'text-foreground'}`}>
-                        {tx.amount > 0 ? `+$${tx.amount.toFixed(2)}` : `-$${Math.abs(tx.amount).toFixed(2)}`}
-                      </td>
-                      <td className="py-4 px-4">
-                        <span className="inline-flex items-center gap-1 text-accent font-bold">
-                          ✓ {tx.status}
-                        </span>
-                      </td>
+          const visibleTxs = transactions.filter(tx => {
+            if (txCategoryFilter === 'ALL') return true;
+            if (txCategoryFilter === 'DAILY_ROI') return isRoiTransaction(tx);
+            if (txCategoryFilter === 'REFERRAL_BONUS') return isReferralBonusTransaction(tx);
+            return (tx.type || '').toUpperCase() === txCategoryFilter;
+          });
+
+          return (
+            <div className="mt-8 space-y-6 font-sans text-xs">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-2xl font-black text-foreground tracking-tight font-sans">
+                    Wallet &amp; Transaction History
+                  </h2>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Complete audit records for deposits, withdrawals, package purchases, automated 06:00 AM UTC daily ROI, and instant direct referral bonuses.
+                  </p>
+                </div>
+              </div>
+
+              {/* Financial Summary Totals */}
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+                <div className="rounded-2xl border border-primary/30 bg-primary/5 p-4">
+                  <span className="text-[10px] uppercase font-bold text-muted-foreground block">Total Deposited</span>
+                  <strong className="mt-1 block text-lg font-black text-primary">${totalDep.toFixed(2)} USDT</strong>
+                </div>
+                <div className="rounded-2xl border border-orange-500/30 bg-orange-500/5 p-4">
+                  <span className="text-[10px] uppercase font-bold text-muted-foreground block">Total Withdrawn</span>
+                  <strong className="mt-1 block text-lg font-black text-orange-400">${totalWd.toFixed(2)} USDT</strong>
+                </div>
+                <div className="rounded-2xl border border-accent/30 bg-accent/5 p-4">
+                  <span className="text-[10px] uppercase font-bold text-muted-foreground block">Daily ROI Received</span>
+                  <strong className="mt-1 block text-lg font-black text-accent">${totalRoi.toFixed(2)} USDT</strong>
+                </div>
+                <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-4">
+                  <span className="text-[10px] uppercase font-bold text-muted-foreground block">Direct Referral Bonuses</span>
+                  <strong className="mt-1 block text-lg font-black text-emerald-400">${totalRefBonus.toFixed(2)} USDT</strong>
+                </div>
+              </div>
+
+              {/* Filter Category Pills */}
+              <div className="flex flex-wrap items-center gap-2">
+                {[
+                  { id: 'ALL', label: `All (${transactions.length})` },
+                  { id: 'DEPOSIT', label: 'Deposits' },
+                  { id: 'WITHDRAWAL', label: 'Withdrawals' },
+                  { id: 'PACKAGE_PURCHASE', label: 'Packages' },
+                  { id: 'DAILY_ROI', label: 'Daily ROI' },
+                  { id: 'REFERRAL_BONUS', label: 'Referral Bonuses' },
+                ].map(pill => (
+                  <button
+                    key={pill.id}
+                    onClick={() => setTxCategoryFilter(pill.id as any)}
+                    className={`rounded-xl px-3.5 py-2 text-[11px] font-bold transition-all border ${
+                      txCategoryFilter === pill.id
+                        ? 'border-primary bg-primary text-primary-foreground'
+                        : 'border-white/10 bg-white/[0.03] text-muted-foreground hover:text-foreground hover:border-white/25'
+                    }`}
+                  >
+                    {pill.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="rounded-3xl border border-white/10 bg-[#0f1412] p-6 backdrop-blur-2xl shadow-xl overflow-x-auto">
+                <table className="w-full text-left">
+                  <thead>
+                    <tr className="border-b border-white/10 text-muted-foreground text-[11px] uppercase">
+                      <th className="pb-3 px-4">Tx ID</th>
+                      <th className="pb-3 px-4">Date &amp; Time (UTC)</th>
+                      <th className="pb-3 px-4">Type</th>
+                      <th className="pb-3 px-4">Description</th>
+                      <th className="pb-3 px-4">Amount</th>
+                      <th className="pb-3 px-4">Status</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-white/5">
+                    {visibleTxs.length === 0 ? (
+                      <tr>
+                        <td colSpan={6} className="py-10 text-center text-muted-foreground">
+                          No transactions recorded in this category yet.
+                        </td>
+                      </tr>
+                    ) : (
+                      visibleTxs.map(tx => (
+                        <tr key={tx.id} className="hover:bg-white/[0.02]">
+                          <td className="py-4 px-4 font-bold text-primary">{String(tx.id).substring(0, 12)}</td>
+                          <td className="py-4 px-4 text-muted-foreground whitespace-nowrap">{tx.date}</td>
+                          <td className="py-4 px-4">
+                            <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold uppercase ${
+                              isRoiTransaction(tx) ? 'bg-accent/15 text-accent border border-accent/30' :
+                              isReferralBonusTransaction(tx) ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40' :
+                              tx.type === 'DEPOSIT' ? 'bg-primary/15 text-primary border border-primary/30' :
+                              tx.type === 'PACKAGE_PURCHASE' ? 'bg-blue-500/15 text-blue-400 border border-blue-500/30' :
+                              'bg-orange-500/15 text-orange-400 border border-orange-500/30'
+                            }`}>
+                              {isReferralBonusTransaction(tx) ? 'REFERRAL BONUS' : isRoiTransaction(tx) ? 'DAILY ROI' : tx.type}
+                            </span>
+                          </td>
+                          <td className="py-4 px-4 text-foreground font-bold">{tx.title}</td>
+                          <td className={`py-4 px-4 font-bold text-sm ${tx.amount > 0 ? 'text-accent' : 'text-foreground'}`}>
+                            {tx.amount > 0 ? `+$${tx.amount.toFixed(2)}` : `-$${Math.abs(tx.amount).toFixed(2)}`}
+                          </td>
+                          <td className="py-4 px-4">
+                            <span className="inline-flex items-center gap-1 text-accent font-bold">
+                              ✓ {tx.status}
+                            </span>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
             </div>
-          </div>
-        )}
+          );
+        })()}
 
       </main>
 

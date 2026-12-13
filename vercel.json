@@ -15,6 +15,12 @@
       ]
     }
   ],
+  "crons": [
+    {
+      "path": "/api/distribute-daily-roi",
+      "schedule": "0 6 * * *"
+    }
+  ],
   "rewrites": [
     {
       "source": "/api/(.*)",

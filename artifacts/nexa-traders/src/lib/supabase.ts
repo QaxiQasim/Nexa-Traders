@@ -17,6 +17,111 @@ export const ALL_KNOWN_USERS: any[] = [];
 
 export const ALL_KNOWN_PACKAGES: any[] = [];
 
+// ----------------------------------------------------
+// SHARED USER ID, UTC TIME & TRANSACTION HELPERS
+// ----------------------------------------------------
+
+export function formatUserId(user: { id?: string; email?: string; referral_code?: string } | null | undefined): string {
+  if (!user) return 'NT-000000';
+  if (user.id) {
+    const cleanHex = String(user.id).replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
+    if (cleanHex.length >= 6) return `NT-${cleanHex.slice(0, 6)}`;
+  }
+  if (user.referral_code) {
+    return `NT-${String(user.referral_code).replace(/^NEXA/i, '').toUpperCase().padEnd(6, '0').slice(0, 6)}`;
+  }
+  const email = (user.email || '').toLowerCase();
+  let hash = 0;
+  for (let i = 0; i < email.length; i++) {
+    hash = ((hash << 5) - hash + email.charCodeAt(i)) | 0;
+  }
+  return `NT-${Math.abs(hash).toString(16).toUpperCase().padStart(6, '0').slice(0, 6)}`;
+}
+
+export function matchesUserSearch(user: any, query: string): boolean {
+  const term = (query || '').toLowerCase().trim();
+  if (!term) return true;
+  const formattedId = formatUserId(user).toLowerCase();
+  return (
+    formattedId.includes(term) ||
+    (user?.id || '').toLowerCase().includes(term) ||
+    (user?.email || '').toLowerCase().includes(term) ||
+    (user?.full_name || '').toLowerCase().includes(term) ||
+    (user?.referral_code || '').toLowerCase().includes(term) ||
+    (user?.sponsor_email || '').toLowerCase().includes(term) ||
+    (user?.sponsor_code || '').toLowerCase().includes(term)
+  );
+}
+
+export function formatUtcDate(dateStr?: string | null): string {
+  if (!dateStr) return '—';
+  const d = new Date(dateStr);
+  if (isNaN(d.getTime())) return String(dateStr).substring(0, 10);
+  return d.toISOString().substring(0, 10);
+}
+
+export function formatUtcTime(dateStr?: string | null): string {
+  if (!dateStr) return '—';
+  const d = new Date(dateStr);
+  if (isNaN(d.getTime())) return '—';
+  return `${d.toISOString().substring(11, 19)} UTC`;
+}
+
+export function formatUtcDateTime(dateStr?: string | null): string {
+  if (!dateStr) return '—';
+  const d = new Date(dateStr);
+  if (isNaN(d.getTime())) return String(dateStr);
+  return `${d.toISOString().substring(0, 10)} · ${d.toISOString().substring(11, 19)} UTC`;
+}
+
+export function isRoiTransaction(tx: any): boolean {
+  const t = (tx?.type || '').toUpperCase();
+  return t === 'DAILY_ROI' || t === 'ROI_PAYOUT' || t.includes('ROI');
+}
+
+export function isReferralBonusTransaction(tx: any): boolean {
+  const t = (tx?.type || '').toUpperCase();
+  return t === 'REFERRAL_BONUS' || t === 'DIRECT_REFERRAL' || (t.includes('REFERRAL') && !t.includes('MISSED'));
+}
+
+export function getRoiTransactionDateTag(tx: any): string {
+  const desc = String(tx?.description || tx?.title || '');
+  const tagMatch = desc.match(/\[ROI-DAY:(\d{4}-\d{2}-\d{2})\|PKG:([^\]]+)\]/i);
+  if (tagMatch) return tagMatch[1];
+  if (typeof tx?.created_at === 'string' && tx.created_at.length >= 10) {
+    return tx.created_at.substring(0, 10);
+  }
+  if (typeof tx?.date === 'string' && tx.date.length >= 10) {
+    return tx.date.substring(0, 10);
+  }
+  return '';
+}
+
+export function getRoiTransactionPkgId(tx: any): string {
+  const desc = String(tx?.description || tx?.title || '');
+  const tagMatch = desc.match(/\[ROI-DAY:\d{4}-\d{2}-\d{2}\|PKG:([^\]]+)\]/i);
+  if (tagMatch) return tagMatch[1];
+  const pkgMatch = desc.match(/PKG-[A-Za-z0-9-]+/);
+  return pkgMatch ? pkgMatch[0] : '';
+}
+
+export async function triggerDailyRoiDistributionApi(targetDateUtc?: string) {
+  try {
+    const res = await fetch('/api/distribute-daily-roi', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(targetDateUtc ? { targetDate: targetDateUtc } : {}),
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok) {
+      return { success: false, message: data?.error || `HTTP ${res.status}` };
+    }
+    return { success: true, ...data };
+  } catch (err: any) {
+    return { success: false, message: err?.message || 'Network error triggering distribution' };
+  }
+}
+
 export async function fetchUserProfileFromDb(email: string) {
   const clean = (email || '').trim().toLowerCase();
   if (!clean) return null;
@@ -425,7 +530,12 @@ export async function insertPackageToDb(email: string, pkg: any) {
   }
 }
 
-export async function manuallyCreditPackageRoiInDb(pkgId: string, customAmount?: number) {
+export async function manuallyCreditPackageRoiInDb(
+  pkgId: string,
+  customAmount?: number,
+  targetDateUtc?: string,
+  customNote?: string
+) {
   try {
     const pkgIdClean = (pkgId || '').trim();
     if (!pkgIdClean) return { success: false, message: 'Invalid Package ID' };
@@ -446,16 +556,8 @@ export async function manuallyCreditPackageRoiInDb(pkgId: string, customAmount?:
       console.warn('Fetch package error:', e);
     }
 
-    // Fallback: search in-memory or localStorage if REST returned empty
     if (!pkgData) {
-      try {
-        const localPkgs = JSON.parse(localStorage.getItem('nexa_all_packages') || '[]');
-        pkgData = localPkgs.find((p: any) => p.id === pkgIdClean);
-      } catch (e) {}
-    }
-
-    if (!pkgData) {
-      return { success: false, message: `Package ID ${pkgIdClean} not found` };
+      return { success: false, message: `Package ID ${pkgIdClean} not found in Supabase` };
     }
 
     const userEmail = (pkgData.user_email || pkgData.userEmail || pkgData.email || '').toLowerCase().trim();
@@ -471,91 +573,66 @@ export async function manuallyCreditPackageRoiInDb(pkgId: string, customAmount?:
     const newEarned = Number((currentEarned + amountToCredit).toFixed(2));
     const newRemaining = Math.max(0, Number((totalCap - newEarned).toFixed(2)));
     const newStatus = newRemaining <= 0 ? 'COMPLETED' : 'ACTIVE';
-    const nowIso = new Date().toISOString();
+    const dateTag = (targetDateUtc && /^\d{4}-\d{2}-\d{2}$/.test(targetDateUtc))
+      ? targetDateUtc
+      : new Date().toISOString().substring(0, 10);
 
-    // 2. Update purchased_packages table
-    try {
-      await fetch(`${SUPABASE_URL}/rest/v1/purchased_packages?id=eq.${encodeURIComponent(pkgIdClean)}`, {
-        method: 'PATCH',
-        headers: getHeaders(),
-        body: JSON.stringify({
-          earned_roi: newEarned,
-          remaining_roi: newRemaining,
-          status: newStatus,
-          last_roi_payout: nowIso
-        })
-      });
-    } catch (e) {
-      console.warn('Package PATCH warning:', e);
+    // 2. Update purchased_packages table (ONLY valid Supabase schema columns!)
+    const pkgPatchRes = await fetch(`${SUPABASE_URL}/rest/v1/purchased_packages?id=eq.${encodeURIComponent(pkgIdClean)}`, {
+      method: 'PATCH',
+      headers: getHeaders(),
+      body: JSON.stringify({
+        earned_roi: newEarned,
+        remaining_roi: newRemaining,
+        status: newStatus
+      })
+    });
+    if (!pkgPatchRes.ok) {
+      return { success: false, message: `Failed to update package ${pkgIdClean} in database (HTTP ${pkgPatchRes.status})` };
     }
 
     // 3. Update User Wallet Balance in Supabase (profiles table)
     let updatedWallet = 0;
-    try {
-      const userRes = await fetch(`${SUPABASE_URL}/rest/v1/profiles?email=ilike.${encodeURIComponent(userEmail)}`, {
-        headers: getHeaders()
-      });
-      if (userRes.ok) {
-        const uRows = await userRes.json();
-        if (Array.isArray(uRows) && uRows.length > 0) {
-          const uObj = uRows[0];
-          const oldBalance = Number(uObj.wallet_balance || 0);
-          updatedWallet = Number((oldBalance + amountToCredit).toFixed(2));
-          await fetch(`${SUPABASE_URL}/rest/v1/profiles?email=ilike.${encodeURIComponent(userEmail)}`, {
-            method: 'PATCH',
-            headers: getHeaders(),
-            body: JSON.stringify({
-              wallet_balance: updatedWallet
-            })
-          });
-          if (typeof window !== 'undefined') {
-            try {
-              localStorage.setItem(`nexa_balance_${userEmail}`, updatedWallet.toString());
-            } catch (e) {}
-          }
+    const userRes = await fetch(`${SUPABASE_URL}/rest/v1/profiles?email=ilike.${encodeURIComponent(userEmail)}`, {
+      headers: getHeaders()
+    });
+    if (userRes.ok) {
+      const uRows = await userRes.json();
+      if (Array.isArray(uRows) && uRows.length > 0) {
+        const uObj = uRows[0];
+        const oldBalance = Number(uObj.wallet_balance || 0);
+        updatedWallet = Number((oldBalance + amountToCredit).toFixed(2));
+        await fetch(`${SUPABASE_URL}/rest/v1/profiles?email=ilike.${encodeURIComponent(userEmail)}`, {
+          method: 'PATCH',
+          headers: getHeaders(),
+          body: JSON.stringify({
+            wallet_balance: updatedWallet
+          })
+        });
+        if (typeof window !== 'undefined') {
+          try {
+            localStorage.setItem(`nexa_balance_${userEmail}`, updatedWallet.toString());
+          } catch (e) {}
         }
       }
-    } catch (e) {
-      console.warn('User wallet update warning:', e);
     }
 
-    // 4. Create Transaction Record
-    try {
-      const txId = `TX-ROI-${Math.floor(100000 + Math.random() * 900000)}`;
-      await fetch(`${SUPABASE_URL}/rest/v1/transactions`, {
-        method: 'POST',
-        headers: {
-          ...getHeaders(),
-          'Prefer': 'resolution=merge-duplicates'
-        },
-        body: JSON.stringify({
-          id: txId,
-          user_email: userEmail,
-          type: 'ROI_PAYOUT',
-          amount: amountToCredit,
-          status: 'COMPLETED',
-          description: `Manual Admin Daily ROI Payout for Package ${pkgIdClean} (${pkgData.package_name || pkgData.name || 'Plan'})`,
-          created_at: nowIso
-        })
-      });
-    } catch (e) {
-      console.warn('Transaction record warning:', e);
+    // 4. Create DAILY_ROI Transaction Record in Supabase (let DB auto-generate UUID id)
+    const noteSuffix = customNote && customNote.trim() ? ` (${customNote.trim()})` : '';
+    const txRes = await fetch(`${SUPABASE_URL}/rest/v1/transactions`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify({
+        user_email: userEmail,
+        type: 'DAILY_ROI',
+        amount: amountToCredit,
+        status: 'COMPLETED',
+        description: `Manual Admin Daily ROI Credit — ${pkgData.package_name || pkgData.name || 'Plan'} [${pkgIdClean}]${noteSuffix} [ROI-DAY:${dateTag}|PKG:${pkgIdClean}]`
+      })
+    });
+    if (!txRes.ok) {
+      console.warn('Manual ROI transaction insert warning status:', txRes.status);
     }
-
-    // 5. Update local storage states if applicable
-    try {
-      const allPkgsStr = localStorage.getItem('nexa_all_packages');
-      if (allPkgsStr) {
-        const pArr = JSON.parse(allPkgsStr);
-        const idx = pArr.findIndex((p: any) => p.id === pkgIdClean);
-        if (idx !== -1) {
-          pArr[idx].earned_roi = newEarned;
-          pArr[idx].remaining_roi = newRemaining;
-          pArr[idx].status = newStatus;
-          localStorage.setItem('nexa_all_packages', JSON.stringify(pArr));
-        }
-      }
-    } catch (e) {}
 
     return {
       success: true,
@@ -564,7 +641,8 @@ export async function manuallyCreditPackageRoiInDb(pkgId: string, customAmount?:
       newEarned,
       newRemaining,
       newStatus,
-      updatedWallet
+      updatedWallet,
+      dateTag
     };
   } catch (err: any) {
     console.error('Error in manuallyCreditPackageRoiInDb:', err);
@@ -1012,7 +1090,7 @@ export async function fetchAllUsersFromDb() {
 
 export async function fetchAllAdminTransactions() {
   try {
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/transactions?select=*&order=created_at.desc&limit=500`, {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/transactions?select=*&order=created_at.desc&limit=1000`, {
       method: 'GET',
       headers: getHeaders()
     });
@@ -1311,13 +1389,14 @@ export async function fetchUser360ProfileFromDb(email: string) {
 
     const headers = getHeaders();
 
-    const [pRes, depRes, wRes, pkgRes, kycRes, txsRes] = await Promise.all([
+    const [pRes, depRes, wRes, pkgRes, kycRes, txsRes, allProfRes] = await Promise.all([
       fetch(`${SUPABASE_URL}/rest/v1/profiles?email=ilike.${encodeURIComponent(cleanEmail)}`, { headers }),
-      fetch(`${SUPABASE_URL}/rest/v1/transactions?user_email=ilike.${encodeURIComponent(cleanEmail)}&type=eq.DEPOSIT`, { headers }),
-      fetch(`${SUPABASE_URL}/rest/v1/transactions?user_email=ilike.${encodeURIComponent(cleanEmail)}&type=eq.WITHDRAWAL`, { headers }),
+      fetch(`${SUPABASE_URL}/rest/v1/transactions?user_email=ilike.${encodeURIComponent(cleanEmail)}&type=eq.DEPOSIT&order=created_at.desc`, { headers }),
+      fetch(`${SUPABASE_URL}/rest/v1/transactions?user_email=ilike.${encodeURIComponent(cleanEmail)}&type=eq.WITHDRAWAL&order=created_at.desc`, { headers }),
       fetch(`${SUPABASE_URL}/rest/v1/purchased_packages?user_email=ilike.${encodeURIComponent(cleanEmail)}&order=created_at.desc`, { headers }),
       fetch(`${SUPABASE_URL}/rest/v1/kyc_verifications?user_email=ilike.${encodeURIComponent(cleanEmail)}&order=submitted_at.desc`, { headers }),
-      fetch(`${SUPABASE_URL}/rest/v1/transactions?user_email=ilike.${encodeURIComponent(cleanEmail)}&order=created_at.desc&limit=200`, { headers })
+      fetch(`${SUPABASE_URL}/rest/v1/transactions?user_email=ilike.${encodeURIComponent(cleanEmail)}&order=created_at.desc&limit=500`, { headers }),
+      fetch(`${SUPABASE_URL}/rest/v1/profiles?select=*&order=created_at.desc&limit=500`, { headers })
     ]);
 
     let profile: any = null;
@@ -1362,6 +1441,27 @@ export async function fetchUser360ProfileFromDb(email: string) {
       if (Array.isArray(tData)) recentTxs = tData;
     }
 
+    let allProfiles: any[] = [];
+    if (allProfRes.ok) {
+      const apData = await allProfRes.json();
+      if (Array.isArray(apData)) allProfiles = apData;
+    }
+
+    const refCodeUpper = (profile?.referral_code || '').toUpperCase().trim();
+    const referredUsers = allProfiles.filter((u: any) => {
+      const uEmail = (u?.email || '').toLowerCase().trim();
+      if (!uEmail || uEmail === cleanEmail) return false;
+      const matchEmail = (u?.sponsor_email || '').toLowerCase().trim() === cleanEmail;
+      const matchCode = refCodeUpper && (u?.sponsor_code || '').toUpperCase().trim() === refCodeUpper;
+      return matchEmail || matchCode;
+    });
+
+    const roiHistory = recentTxs.filter(isRoiTransaction);
+    const referralBonusHistory = recentTxs.filter(isReferralBonusTransaction);
+
+    const totalRoiReceived = roiHistory.reduce((s, x) => s + Math.abs(Number(x.amount || 0)), 0);
+    const totalReferralBonus = referralBonusHistory.reduce((s, x) => s + Math.abs(Number(x.amount || 0)), 0);
+
     const explicitDeposits = depTxs.filter(x => x.status === 'COMPLETED' || x.status === 'APPROVED' || !x.status).reduce((s, x) => s + Math.abs(Number(x.amount || 0)), 0);
     const totalWithdrawn = wTxs.filter(x => x.status === 'COMPLETED' || x.status === 'APPROVED').reduce((s, x) => s + Math.abs(Number(x.amount || 0)), 0);
     const pendingWithdrawal = wTxs.filter(x => x.status === 'PENDING').reduce((s, x) => s + Math.abs(Number(x.amount || 0)), 0);
@@ -1369,7 +1469,6 @@ export async function fetchUser360ProfileFromDb(email: string) {
     const latestKyc = kycList[0] || null;
     const kycStatus = (latestKyc && latestKyc.status) || (profile && profile.kyc_status) || 'NOT_SUBMITTED';
 
-    // Total Deposited: Use explicit DEPOSIT transactions if present, OR packageVolume if packages were activated directly
     const totalDeposited = Math.max(explicitDeposits, packageVolume);
 
     return {
@@ -1379,9 +1478,16 @@ export async function fetchUser360ProfileFromDb(email: string) {
       totalWithdrawn,
       pendingWithdrawal,
       packageVolume,
+      totalRoiReceived,
+      totalReferralBonus,
       kycStatus,
       kycDetail: latestKyc,
       packages: pkgs,
+      depositHistory: depTxs,
+      withdrawalHistory: wTxs,
+      roiHistory,
+      referralBonusHistory,
+      referredUsers,
       recentTransactions: recentTxs
     };
   } catch (err) {
