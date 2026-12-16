@@ -54,7 +54,7 @@ export function AdminTransactions({ transactions, users = [] }: AdminTransaction
   return (
     <div className="space-y-6 font-sans text-xs">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/10 pb-6">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#303136] pb-6">
         <div>
           <h2 className="text-2xl font-black font-sans tracking-tight text-foreground flex items-center gap-2">
             <DollarSign className="text-accent" size={24} /> Financial Transaction Ledger
@@ -73,14 +73,14 @@ export function AdminTransactions({ transactions, users = [] }: AdminTransaction
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Search User ID, Email, Tx ID..."
-              className="w-full rounded-xl border border-white/15 bg-white/[0.03] pl-10 pr-4 py-2 text-xs text-foreground outline-none focus:border-primary"
+              className="w-full rounded-xl border border-[#303136] bg-white/[0.03] pl-10 pr-4 py-2 text-xs text-foreground outline-none focus:border-primary"
             />
           </div>
 
           <select
             value={typeFilter}
             onChange={(e) => setTypeFilter(e.target.value)}
-            className="rounded-xl border border-white/15 bg-[#0c100e] px-3.5 py-2 text-xs text-foreground outline-none focus:border-primary"
+            className="rounded-xl border border-[#303136] bg-[#1C1D21] px-3.5 py-2 text-xs text-foreground outline-none focus:border-primary"
           >
             <option value="ALL">All Types</option>
             <option value="DEPOSIT">Deposits</option>
@@ -93,7 +93,7 @@ export function AdminTransactions({ transactions, users = [] }: AdminTransaction
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="rounded-xl border border-white/15 bg-[#0c100e] px-3.5 py-2 text-xs text-foreground outline-none focus:border-primary"
+            className="rounded-xl border border-[#303136] bg-[#1C1D21] px-3.5 py-2 text-xs text-foreground outline-none focus:border-primary"
           >
             <option value="ALL">All Statuses</option>
             <option value="COMPLETED">Completed</option>
@@ -104,10 +104,10 @@ export function AdminTransactions({ transactions, users = [] }: AdminTransaction
       </div>
 
       {/* Transactions Table */}
-      <div className="rounded-3xl border border-white/10 bg-[#0c100e] p-6 backdrop-blur-2xl shadow-xl overflow-x-auto">
+      <div className="rounded-3xl border border-[#303136] bg-[#1C1D21] p-6 backdrop-blur-2xl shadow-xl overflow-x-auto">
         <table className="w-full text-left">
           <thead>
-            <tr className="border-b border-white/10 text-muted-foreground text-[11px] uppercase">
+            <tr className="border-b border-[#303136] text-muted-foreground text-[11px] uppercase">
               <th className="pb-3 px-4">Tx ID</th>
               <th className="pb-3 px-4">User ID / Email</th>
               <th className="pb-3 px-4">Date & Time (UTC)</th>
@@ -117,7 +117,7 @@ export function AdminTransactions({ transactions, users = [] }: AdminTransaction
               <th className="pb-3 px-4">Status</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-white/5">
+          <tbody className="divide-y divide-[#303136]/60">
             {filteredTxs.length === 0 ? (
               <tr>
                 <td colSpan={7} className="py-8 text-center text-muted-foreground">
@@ -150,11 +150,11 @@ export function AdminTransactions({ transactions, users = [] }: AdminTransaction
                           tx.type === 'DEPOSIT'
                             ? 'bg-accent/15 text-accent border-accent/30'
                             : tx.type === 'WITHDRAWAL'
-                            ? 'bg-rose-500/15 text-rose-400 border-rose-500/30'
+                            ? 'bg-[#F6465D]/15 text-[#F6465D] border-[#F6465D]/30'
                             : tx.type === 'PACKAGE_PURCHASE'
                             ? 'bg-purple-500/15 text-purple-400 border-purple-500/30'
                             : isReferralBonusTransaction(tx)
-                            ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                            ? 'bg-[#20B26C]/15 text-[#20B26C] border-[#20B26C]/30'
                             : isRoiTransaction(tx)
                             ? 'bg-primary/15 text-primary border-primary/30'
                             : 'bg-blue-500/15 text-blue-400 border-blue-500/30'
@@ -176,7 +176,7 @@ export function AdminTransactions({ transactions, users = [] }: AdminTransaction
                         </a>
                       )}
                     </td>
-                    <td className={`py-3.5 px-4 font-bold text-sm ${Number(tx.amount) > 0 ? 'text-accent' : 'text-rose-400'}`}>
+                    <td className={`py-3.5 px-4 font-bold text-sm ${Number(tx.amount) > 0 ? 'text-accent' : 'text-[#F6465D]'}`}>
                       {Number(tx.amount) > 0 ? `+$${Number(tx.amount).toFixed(2)}` : `-$${Math.abs(Number(tx.amount)).toFixed(2)}`}
                     </td>
                     <td className="py-3.5 px-4">
@@ -185,8 +185,8 @@ export function AdminTransactions({ transactions, users = [] }: AdminTransaction
                           tx.status === 'COMPLETED' || tx.status === 'APPROVED'
                             ? 'bg-accent/15 text-accent border-accent/30'
                             : tx.status === 'PENDING'
-                            ? 'bg-yellow-500/15 text-yellow-400 border-yellow-500/30'
-                            : 'bg-rose-500/15 text-rose-400 border-rose-500/30'
+                            ? 'bg-[#F7A600]/15 text-[#F7A600] border-[#F7A600]/30'
+                            : 'bg-[#F6465D]/15 text-[#F6465D] border-[#F6465D]/30'
                         }`}
                       >
                         {tx.status}

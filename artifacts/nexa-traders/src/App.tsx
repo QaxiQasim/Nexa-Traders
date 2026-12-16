@@ -82,7 +82,7 @@ function Logo({ compact = false, className = '' }: { compact?: boolean; classNam
       <img
         src="/logo.png"
         alt="Nexa Trades Logo"
-        className={compact ? 'h-9 w-auto object-contain' : 'h-11 sm:h-12 w-auto object-contain drop-shadow-[0_0_15px_rgba(232,185,73,0.35)]'}
+        className={compact ? 'h-9 w-auto object-contain' : 'h-11 sm:h-12 w-auto object-contain'}
       />
     </Link>
   );
@@ -90,10 +90,10 @@ function Logo({ compact = false, className = '' }: { compact?: boolean; classNam
 
 function ButtonLink({ href, children, variant = 'primary', className = '', onClick }: { href: string; children: ReactNode; variant?: 'primary' | 'outline' | 'ghost'; className?: string; onClick?: () => void }) {
   const styles = variant === 'primary'
-    ? 'bg-primary text-primary-foreground hover:bg-[#f3cc68] shadow-[0_12px_32px_rgba(232,185,73,.13)] font-sans'
+    ? 'bg-[#F7A600] text-[#0D0E10] hover:bg-[#FFB800] font-sans'
     : variant === 'outline'
-      ? 'border border-card-border bg-card/60 text-foreground hover:border-primary/60 hover:bg-primary/5 font-sans'
-      : 'text-muted-foreground hover:bg-secondary hover:text-foreground font-sans';
+      ? 'border border-[#F7A600] bg-transparent text-[#F7A600] hover:bg-[#F7A600]/10 hover:border-[#FFB800] font-sans'
+      : 'text-[#A6A8B0] hover:bg-[#24262B] hover:text-white font-sans';
   return <Link href={href} onClick={onClick} className={`inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition-all duration-200 ${styles} ${className}`} data-testid={`link-${href.replace(/\W/g, '')}`}>{children}</Link>;
 }
 
@@ -138,21 +138,21 @@ function Navbar() {
 
   const nav = [['/trades', 'Arbitrage Live Trades'], ['/packages', 'Packages'], ['/dashboard', 'Dashboard'], ['/about', 'About Us'], ['/contact', 'Contact']];
   return (
-    <header className="sticky top-0 z-50 border-b border-border/70 bg-background/90 backdrop-blur-xl">
+    <header className="sticky top-0 z-50 border-b border-[#303136] bg-[#17181C]/95 backdrop-blur-xl">
       <div className="mx-auto flex h-16 sm:h-[72px] max-w-7xl items-center justify-between px-4 sm:px-5 lg:px-8">
         <Logo />
         <nav className="hidden items-center gap-1 md:flex" aria-label="Primary navigation">
-          {nav.map(([href, label]) => <Link key={href} href={href} className={`rounded-md px-3 py-2 text-sm transition-colors ${location === href ? 'text-primary font-medium' : 'text-muted-foreground hover:bg-secondary hover:text-foreground'}`} data-testid={`link-nav-${label.toLowerCase().replace(' ', '-')}`}>{label}</Link>)}
+          {nav.map(([href, label]) => <Link key={href} href={href} className={`rounded-lg px-3.5 py-2 text-sm transition-colors duration-200 ${location === href ? 'bg-[#F7A600]/12 text-[#F7A600] font-semibold' : 'text-[#A6A8B0] hover:bg-[#24262B] hover:text-white'}`} data-testid={`link-nav-${label.toLowerCase().replace(' ', '-')}`}>{label}</Link>)}
         </nav>
         <div className="hidden items-center gap-3 md:flex font-sans text-xs">
           {user ? (
             <div className="flex items-center gap-2">
-              <ButtonLink href="/dashboard" className="px-4 bg-primary text-primary-foreground font-bold shadow-md flex items-center gap-1.5">
+              <ButtonLink href="/dashboard" className="px-4 bg-[#F7A600] text-[#0D0E10] hover:bg-[#FFB800] font-bold flex items-center gap-1.5">
                 Dashboard ({user.name.split(' ')[0]}) <ArrowUpRight size={14} />
               </ButtonLink>
               <button
                 onClick={handleLogout}
-                className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs font-bold text-rose-400 hover:bg-rose-500/20 transition-all flex items-center gap-1"
+                className="rounded-lg border border-[#F6465D]/45 bg-[#F6465D]/10 px-3 py-2 text-xs font-semibold text-[#F6465D] hover:bg-[#F6465D]/20 transition-colors duration-200 flex items-center gap-1"
                 title="Log out of account"
               >
                 Logout
@@ -160,27 +160,27 @@ function Navbar() {
             </div>
           ) : (
             <>
-              <ButtonLink href="/login" variant="ghost" className="px-3">Sign in</ButtonLink>
-              <ButtonLink href="/register" className="px-4">Open an account <ArrowUpRight size={15} /></ButtonLink>
+              <ButtonLink href="/login" variant="outline" className="px-3.5 py-2">Sign in</ButtonLink>
+              <ButtonLink href="/register" className="px-4 py-2">Open an account <ArrowUpRight size={15} /></ButtonLink>
             </>
           )}
         </div>
-        <button className="rounded-lg border border-white/10 bg-secondary/60 p-2 text-foreground hover:bg-secondary md:hidden" onClick={() => setOpen((v) => !v)} aria-label="Toggle navigation" data-testid="button-toggle-navigation">
+        <button className="rounded-lg border border-[#303136] bg-[#1C1D21] p-2 text-white hover:border-[#F7A600]/50 hover:text-[#F7A600] transition-colors md:hidden" onClick={() => setOpen((v) => !v)} aria-label="Toggle navigation" data-testid="button-toggle-navigation">
           {open ? <X size={20} /> : <Menu size={20} />}
         </button>
       </div>
       <AnimatePresence>
-        {open && <motion.nav initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden border-t border-border/70 bg-background/95 backdrop-blur-xl px-4 pb-5 md:hidden">
+        {open && <motion.nav initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden border-t border-[#303136] bg-[#17181C] px-4 pb-5 md:hidden">
           <div className="flex flex-col gap-1 pt-3">
             {nav.map(([href, label]) => (
               <Link
                 key={href}
                 href={href}
                 onClick={() => setOpen(false)}
-                className={`rounded-lg px-3.5 py-3 text-sm font-medium transition-colors ${
+                className={`rounded-lg px-3.5 py-3 text-sm font-medium transition-colors duration-200 ${
                   location === href
-                    ? 'bg-primary/10 text-primary border border-primary/25'
-                    : 'text-muted-foreground hover:bg-secondary hover:text-foreground'
+                    ? 'bg-[#F7A600]/12 text-[#F7A600] border border-[#F7A600]/30 font-semibold'
+                    : 'text-[#A6A8B0] hover:bg-[#24262B] hover:text-white'
                 }`}
                 data-testid={`link-mobile-${label.toLowerCase().replace(' ', '-')}`}
               >
@@ -188,17 +188,17 @@ function Navbar() {
               </Link>
             ))}
             {user ? (
-              <div className="mt-3 flex gap-2 border-t border-border/60 pt-4 font-sans text-xs">
+              <div className="mt-3 flex gap-2 border-t border-[#303136] pt-4 font-sans text-xs">
                 <ButtonLink href="/dashboard" onClick={() => setOpen(false)} className="flex-1 py-3">Dashboard ({user.name.split(' ')[0]})</ButtonLink>
                 <button
                   onClick={handleLogout}
-                  className="flex-1 rounded-lg border border-rose-500/40 bg-rose-500/10 py-3 text-xs font-bold text-rose-400 hover:bg-rose-500/20"
+                  className="flex-1 rounded-lg border border-[#F6465D]/45 bg-[#F6465D]/10 py-3 text-xs font-semibold text-[#F6465D] hover:bg-[#F6465D]/20 transition-colors"
                 >
                   Logout
                 </button>
               </div>
             ) : (
-              <div className="mt-3 flex gap-2 border-t border-border/60 pt-4">
+              <div className="mt-3 flex gap-2 border-t border-[#303136] pt-4">
                 <ButtonLink href="/login" variant="outline" onClick={() => setOpen(false)} className="flex-1 py-3">Sign in</ButtonLink>
                 <ButtonLink href="/register" onClick={() => setOpen(false)} className="flex-1 py-3">Get started</ButtonLink>
               </div>
@@ -215,16 +215,16 @@ function Footer() {
   const [subscribed, setSubscribed] = useState(false);
   const submit = (event: React.FormEvent) => { event.preventDefault(); if (email.trim()) setSubscribed(true); };
   return (
-    <footer className="border-t border-border bg-[#0a0b0c]">
+    <footer className="border-t border-[#303136] bg-[#17181C]">
       <div className="mx-auto grid max-w-7xl gap-8 sm:gap-12 px-4 sm:px-5 py-10 sm:py-16 lg:grid-cols-[1.2fr_.8fr_.8fr_1.5fr] lg:px-8">
-        <div><Logo /><p className="mt-4 sm:mt-5 max-w-xs text-sm leading-6 text-muted-foreground">Market intelligence for people who want their capital to think in probabilities.</p><div className="mt-5 sm:mt-6 flex gap-2"><a href="https://twitter.com" target="_blank" rel="noreferrer" className="rounded-md border border-border p-2.5 sm:p-2 text-muted-foreground hover:border-primary/50 hover:text-primary" data-testid="link-social-twitter"><Twitter size={15} /></a><a href="https://linkedin.com" target="_blank" rel="noreferrer" className="rounded-md border border-border p-2.5 sm:p-2 text-muted-foreground hover:border-primary/50 hover:text-primary" data-testid="link-social-linkedin"><Linkedin size={15} /></a><a href="https://instagram.com" target="_blank" rel="noreferrer" className="rounded-md border border-border p-2.5 sm:p-2 text-muted-foreground hover:border-primary/50 hover:text-primary" data-testid="link-social-instagram"><Instagram size={15} /></a></div></div>
+        <div><Logo /><p className="mt-4 sm:mt-5 max-w-xs text-sm leading-6 text-[#A6A8B0]">Market intelligence for people who want their capital to think in probabilities.</p><div className="mt-5 sm:mt-6 flex gap-2"><a href="https://twitter.com" target="_blank" rel="noreferrer" className="rounded-lg border border-[#303136] bg-[#1C1D21] p-2.5 sm:p-2 text-[#A6A8B0] hover:border-[#F7A600] hover:text-[#F7A600] transition-colors" data-testid="link-social-twitter"><Twitter size={15} /></a><a href="https://linkedin.com" target="_blank" rel="noreferrer" className="rounded-lg border border-[#303136] bg-[#1C1D21] p-2.5 sm:p-2 text-[#A6A8B0] hover:border-[#F7A600] hover:text-[#F7A600] transition-colors" data-testid="link-social-linkedin"><Linkedin size={15} /></a><a href="https://instagram.com" target="_blank" rel="noreferrer" className="rounded-lg border border-[#303136] bg-[#1C1D21] p-2.5 sm:p-2 text-[#A6A8B0] hover:border-[#F7A600] hover:text-[#F7A600] transition-colors" data-testid="link-social-instagram"><Instagram size={15} /></a></div></div>
         <div className="grid grid-cols-2 gap-6 lg:contents">
-          <div><p className="font-sans text-[11px] sm:text-[10px] font-semibold uppercase tracking-[.18em] text-primary">Explore</p><div className="mt-3.5 sm:mt-4 flex flex-col gap-3 text-sm text-muted-foreground"><Link href="/about" className="hover:text-foreground" data-testid="link-footer-about">About Us</Link><Link href="/packages" className="hover:text-foreground" data-testid="link-footer-packages">Packages</Link><Link href="/contact" className="hover:text-foreground" data-testid="link-footer-contact">Support</Link></div></div>
-          <div><p className="font-sans text-[11px] sm:text-[10px] font-semibold uppercase tracking-[.18em] text-primary">Legal</p><div className="mt-3.5 sm:mt-4 flex flex-col gap-3 text-sm text-muted-foreground"><Link href="/privacy" className="hover:text-foreground" data-testid="link-footer-privacy">Privacy policy</Link><a href="mailto:legal@nexatraders.com" className="hover:text-foreground" data-testid="link-footer-legal">Legal desk</a><a href="mailto:hello@nexatraders.com" className="hover:text-foreground break-all" data-testid="link-footer-email">hello@nexatraders.com</a></div></div>
+          <div><p className="font-sans text-[11px] sm:text-[10px] font-semibold uppercase tracking-[.18em] text-[#F7A600]">Explore</p><div className="mt-3.5 sm:mt-4 flex flex-col gap-3 text-sm text-[#A6A8B0]"><Link href="/about" className="hover:text-white transition-colors" data-testid="link-footer-about">About Us</Link><Link href="/packages" className="hover:text-white transition-colors" data-testid="link-footer-packages">Packages</Link><Link href="/contact" className="hover:text-white transition-colors" data-testid="link-footer-contact">Support</Link></div></div>
+          <div><p className="font-sans text-[11px] sm:text-[10px] font-semibold uppercase tracking-[.18em] text-[#F7A600]">Legal</p><div className="mt-3.5 sm:mt-4 flex flex-col gap-3 text-sm text-[#A6A8B0]"><Link href="/privacy" className="hover:text-white transition-colors" data-testid="link-footer-privacy">Privacy policy</Link><a href="mailto:legal@nexatraders.com" className="hover:text-white transition-colors" data-testid="link-footer-legal">Legal desk</a><a href="mailto:hello@nexatraders.com" className="hover:text-white transition-colors break-all" data-testid="link-footer-email">hello@nexatraders.com</a></div></div>
         </div>
-        <div><p className="font-sans text-[11px] sm:text-[10px] font-semibold uppercase tracking-[.18em] text-primary">Signal letter</p><p className="mt-3 sm:mt-4 text-sm leading-6 text-muted-foreground">One considered market note each week. No noise, no referral bait.</p>{subscribed ? <div className="mt-4 sm:mt-5 flex items-center gap-2 rounded-lg border border-accent/30 bg-accent/5 p-3 text-sm text-accent"><Check size={16} />You’re on the list.</div> : <form onSubmit={submit} className="mt-4 sm:mt-5 flex gap-2"><input value={email} onChange={(e) => setEmail(e.target.value)} type="email" required placeholder="you@domain.com" className="min-w-0 flex-1 rounded-lg border border-border bg-secondary px-3 py-2.5 text-sm outline-none placeholder:text-muted-foreground/60 focus:border-primary" aria-label="Email address" data-testid="input-footer-email" /><button type="submit" className="rounded-lg bg-primary px-3.5 text-primary-foreground hover:bg-[#f3cc68]" aria-label="Subscribe" data-testid="button-footer-subscribe"><Send size={16} /></button></form>}</div>
+        <div><p className="font-sans text-[11px] sm:text-[10px] font-semibold uppercase tracking-[.18em] text-[#F7A600]">Signal letter</p><p className="mt-3 sm:mt-4 text-sm leading-6 text-[#A6A8B0]">One considered market note each week. No noise, no referral bait.</p>{subscribed ? <div className="mt-4 sm:mt-5 flex items-center gap-2 rounded-lg border border-[#20B26C]/35 bg-[#20B26C]/10 p-3 text-sm text-[#20B26C]"><Check size={16} />You’re on the list.</div> : <form onSubmit={submit} className="mt-4 sm:mt-5 flex gap-2"><input value={email} onChange={(e) => setEmail(e.target.value)} type="email" required placeholder="you@domain.com" className="min-w-0 flex-1 rounded-lg border border-[#303136] bg-[#0D0E10] px-3 py-2.5 text-sm text-white outline-none placeholder:text-[#92959F] focus:border-[#F7A600]" aria-label="Email address" data-testid="input-footer-email" /><button type="submit" className="rounded-lg bg-[#F7A600] px-3.5 text-[#0D0E10] hover:bg-[#FFB800] transition-colors" aria-label="Subscribe" data-testid="button-footer-subscribe"><Send size={16} /></button></form>}</div>
       </div>
-      <div className="mx-auto flex max-w-7xl flex-col gap-1.5 border-t border-border/70 px-4 sm:px-5 py-4 sm:py-5 text-[11px] text-muted-foreground sm:flex-row sm:items-center sm:justify-between lg:px-8"><span>© 2024 NexaTraders. Built for the signal, not the spectacle.</span><span className="font-sans">Not financial advice. Digital assets carry risk.</span></div>
+      <div className="mx-auto flex max-w-7xl flex-col gap-1.5 border-t border-[#303136] px-4 sm:px-5 py-4 sm:py-5 text-[11px] text-[#92959F] sm:flex-row sm:items-center sm:justify-between lg:px-8"><span>© 2024 NexaTraders. Built for the signal, not the spectacle.</span><span className="font-sans">Not financial advice. Digital assets carry risk.</span></div>
     </footer>
   );
 }
@@ -251,12 +251,12 @@ function LiveChart({ compact = false, currentPrice }: { compact?: boolean; curre
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full overflow-visible">
         <defs>
           <linearGradient id="chartFill" x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0" stopColor="#e8b949" stopOpacity=".28" />
-            <stop offset="1" stopColor="#e8b949" stopOpacity="0" />
+            <stop offset="0" stopColor="#F7A600" stopOpacity=".28" />
+            <stop offset="1" stopColor="#F7A600" stopOpacity="0" />
           </linearGradient>
         </defs>
         <polygon points={`0,100 ${points} 100,100`} fill="url(#chartFill)" />
-        <polyline points={points} fill="none" stroke="#e8b949" strokeWidth="1.6" vectorEffect="non-scaling-stroke" className="chart-draw" />
+        <polyline points={points} fill="none" stroke="#F7A600" strokeWidth="1.6" vectorEffect="non-scaling-stroke" className="chart-draw" />
         <line x1="0" y1="72" x2="100" y2="72" stroke="rgba(255,255,255,.12)" strokeDasharray="2 3" vectorEffect="non-scaling-stroke" />
       </svg>
       {!compact && (
@@ -342,7 +342,7 @@ function ExchangeTicker() {
   ];
 
   return (
-    <div className="overflow-hidden border-y border-border/70 bg-[#0b0d0e]">
+    <div className="overflow-hidden border-y border-[#303136] bg-[#17181C]">
       <div className="animate-ticker flex min-w-max">
         {[...rows, ...rows, ...rows].map((item, index) => {
           const priceVal = livePrices[item.rawPair];
@@ -464,12 +464,12 @@ function ScanPanel({ activePair, setActivePair }: { activePair: string; setActiv
   };
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-primary/40 bg-[#0d1010] p-4 shadow-[0_0_90px_rgba(232,185,73,.18)] sm:p-6" data-testid="panel-live-scanner">
+    <div className="relative overflow-hidden rounded-2xl border border-primary/40 bg-[#17181C] p-4 shadow-[0_0_90px_rgba(247,166,0,0.18)] sm:p-6" data-testid="panel-live-scanner">
       <div className="absolute inset-0 grid-fade opacity-60" />
       <div className="relative">
         {/* Pair Selector Tabs */}
         <div className="mt-2 sm:mt-4 flex items-center justify-between border-b border-border/60 pb-3">
-          <div className="grid w-full grid-cols-4 gap-1 p-1 rounded-xl bg-secondary/50 border border-white/10 backdrop-blur-md sm:inline-flex sm:w-auto sm:flex-wrap sm:gap-1.5">
+          <div className="grid w-full grid-cols-4 gap-1 p-1 rounded-xl bg-secondary/50 border border-[#303136] backdrop-blur-md sm:inline-flex sm:w-auto sm:flex-wrap sm:gap-1.5">
             {Object.keys(pairData).map((pair) => (
               <button
                 key={pair}
@@ -606,17 +606,17 @@ function AiTradingBotHeroBg({ activePair }: { activePair: string }) {
   return (
     <div className="pointer-events-none absolute inset-0 overflow-hidden select-none z-0" data-testid="bg-interactive-arbitrage-map">
       {/* Ambient Gold & Emerald Radial Spotlights */}
-      <div className="absolute -left-20 top-1/4 h-[600px] w-[600px] rounded-full bg-[radial-gradient(circle,rgba(232,185,73,0.15)_0%,rgba(16,185,129,0.04)_40%,transparent_70%)] blur-3xl" />
-      <div className="absolute right-[5%] top-10 h-[650px] w-[750px] rounded-full bg-[radial-gradient(circle,rgba(232,185,73,0.12)_0%,transparent_75%)] blur-3xl" />
+      <div className="absolute -left-20 top-1/4 h-[600px] w-[600px] rounded-full bg-[radial-gradient(circle,rgba(247,166,0,0.15)_0%,rgba(32,178,108,0.04)_40%,transparent_70%)] blur-3xl" />
+      <div className="absolute right-[5%] top-10 h-[650px] w-[750px] rounded-full bg-[radial-gradient(circle,rgba(247,166,0,0.12)_0%,transparent_75%)] blur-3xl" />
 
       {/* Interactive Exchange Arbitrage Network Graph Backdrop */}
       <div className="absolute inset-0 opacity-55 sm:opacity-75 transition-opacity duration-700">
         <svg className="h-full w-full" viewBox="0 0 1920 1080" fill="none" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
           <defs>
             <linearGradient id="arbitrageBeam" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stopColor="#e8b949" stopOpacity="0.9" />
-              <stop offset="50%" stopColor="#10b981" stopOpacity="0.8" />
-              <stop offset="100%" stopColor="#f3cc68" stopOpacity="0.9" />
+              <stop offset="0%" stopColor="#F7A600" stopOpacity="0.9" />
+              <stop offset="50%" stopColor="#20B26C" stopOpacity="0.8" />
+              <stop offset="100%" stopColor="#FFB800" stopOpacity="0.9" />
             </linearGradient>
 
             <filter id="neonBeamGlow" x="-20%" y="-20%" width="140%" height="140%">
@@ -656,12 +656,12 @@ function AiTradingBotHeroBg({ activePair }: { activePair: string }) {
                 onMouseLeave={() => setHoveredNode(null)}
               >
                 {/* Node Outer Pulsing Ring */}
-                <circle r={isHovered ? '28' : '22'} fill="none" stroke="#e8b949" strokeWidth="1.5" strokeDasharray="4 2" className="animate-spin-slow opacity-70" />
+                <circle r={isHovered ? '28' : '22'} fill="none" stroke="#F7A600" strokeWidth="1.5" strokeDasharray="4 2" className="animate-spin-slow opacity-70" />
                 {/* Node Inner Core */}
-                <circle r={isHovered ? '16' : '12'} fill={isHovered ? '#f3cc68' : '#0d1114'} stroke="#e8b949" strokeWidth="2.5" />
+                <circle r={isHovered ? '16' : '12'} fill={isHovered ? '#FFB800' : '#17181C'} stroke="#F7A600" strokeWidth="2.5" />
                 {/* Node Label Badge */}
-                <rect x="-45" y="24" width="90" height="24" rx="5" fill="#0d1114" stroke="#e8b949" strokeWidth="1" strokeOpacity="0.6" />
-                <text x="0" y="40" textAnchor="middle" fontFamily="JetBrains Mono, monospace" fontSize="10" fontWeight="700" fill="#e8b949">
+                <rect x="-45" y="24" width="90" height="24" rx="5" fill="#17181C" stroke="#F7A600" strokeWidth="1" strokeOpacity="0.6" />
+                <text x="0" y="40" textAnchor="middle" fontFamily="JetBrains Mono, monospace" fontSize="10" fontWeight="700" fill="#F7A600">
                   {node.name}
                 </text>
               </g>
@@ -672,7 +672,7 @@ function AiTradingBotHeroBg({ activePair }: { activePair: string }) {
         {/* Interactive Hover Card Tooltip overlay for Exchange Nodes */}
         {hoveredData && (
           <div
-            className="pointer-events-none absolute rounded-xl border border-primary/60 bg-[#0d1010]/95 p-3 font-sans shadow-[0_10px_30px_rgba(232,185,73,0.3)] backdrop-blur-md transition-all duration-200 z-20"
+            className="pointer-events-none absolute rounded-xl border border-primary/60 bg-[#17181C]/95 p-3 font-sans shadow-[0_10px_30px_rgba(247,166,0,0.16)] backdrop-blur-md transition-all duration-200 z-20"
             style={{ left: `${(hoveredData.x / 1920) * 100}%`, top: `${(hoveredData.y / 1080) * 100 - 10}%` }}
           >
             <div className="flex items-center justify-between gap-3 text-xs">
@@ -783,7 +783,7 @@ function ExchangeLogoIcon({ name }: { name: string }) {
       );
     default:
       return (
-        <svg className="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="#e8b949">
+        <svg className="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="#F7A600">
           <circle cx="12" cy="12" r="8" />
         </svg>
       );
@@ -810,7 +810,7 @@ function ExchangesIntegratedSection() {
   ];
 
   return (
-    <section className="border-y border-border bg-[#0b0e0f] py-14 lg:py-20" data-testid="section-exchanges-integrated">
+    <section className="border-y border-[#303136] bg-[#17181C] py-14 lg:py-20" data-testid="section-exchanges-integrated">
       <div className="mx-auto max-w-7xl px-5 lg:px-8">
         {/* Layout Exactly Matching User Reference Screenshot 1 & 3 */}
         <Reveal>
@@ -833,7 +833,7 @@ function ExchangesIntegratedSection() {
                     onMouseLeave={() => setActiveExchange(null)}
                     className={`flex items-center gap-2.5 rounded-xl border px-3.5 py-2 transition-all duration-300 ${
                       activeExchange === ex.name
-                        ? 'border-primary bg-primary/10 shadow-[0_0_20px_rgba(232,185,73,0.2)]'
+                        ? 'border-primary bg-primary/10 shadow-[0_0_20px_rgba(247,166,0,0.2)]'
                         : 'border-border/60 bg-secondary/40 hover:border-primary/50'
                     }`}
                   >
@@ -972,9 +972,9 @@ function WhatIsCryptoArbitrageSection() {
   }, [selectedPair, activeStep]);
 
   return (
-    <section className="relative overflow-hidden border-t border-border bg-[#08090a] py-14 sm:py-20 lg:py-28" data-testid="section-what-is-arbitrage">
-      <div className="absolute inset-0 bg-[linear-gradient(to_right,#e8b9490a_1px,transparent_1px),linear-gradient(to_bottom,#e8b9490a_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_80%_70%_at_50%_50%,#000_80%,transparent_100%)] opacity-70" />
-      <div className="absolute left-1/2 top-1/2 h-[500px] w-[500px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(232,185,73,0.18)_0%,rgba(16,185,129,0.04)_50%,transparent_75%)] blur-3xl pointer-events-none transition-all duration-700" />
+    <section className="relative overflow-hidden border-t border-border bg-[#0D0E10] py-14 sm:py-20 lg:py-28" data-testid="section-what-is-arbitrage">
+      <div className="absolute inset-0 bg-[linear-gradient(to_right,#F7A6000D_1px,transparent_1px),linear-gradient(to_bottom,#F7A6000D_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_80%_70%_at_50%_50%,#000_80%,transparent_100%)] opacity-70" />
+      <div className="absolute left-1/2 top-1/2 h-[500px] w-[500px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(247,166,0,0.18)_0%,rgba(32,178,108,0.04)_50%,transparent_75%)] blur-3xl pointer-events-none transition-all duration-700" />
 
       <div className="relative mx-auto max-w-7xl px-4 sm:px-5 lg:px-8">
         <Reveal>
@@ -992,7 +992,7 @@ function WhatIsCryptoArbitrageSection() {
           <div className="mt-7 sm:mt-10 flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-3 sm:gap-4 border-b border-border/60 pb-4 sm:pb-5">
             <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3 w-full sm:w-auto">
               <span className="font-sans text-[11px] sm:text-xs font-medium text-muted-foreground uppercase tracking-wider">Select Market Pair:</span>
-              <div className="grid grid-cols-4 sm:inline-flex items-center gap-1 sm:gap-1.5 p-1 rounded-xl bg-secondary/50 border border-white/10 backdrop-blur-md">
+              <div className="grid grid-cols-4 sm:inline-flex items-center gap-1 sm:gap-1.5 p-1 rounded-xl bg-secondary/50 border border-[#303136] backdrop-blur-md">
                 {['BTC/USDT', 'ETH/USDT', 'SOL/USDT', 'BNB/USDT'].map((pair) => (
                   <button
                     key={pair}
@@ -1014,7 +1014,7 @@ function WhatIsCryptoArbitrageSection() {
         </Reveal>
 
         <Reveal delay={0.14}>
-          <div className="mt-6 sm:mt-10 rounded-2xl border border-border/80 bg-[#0d1011]/90 p-4 sm:p-8 lg:p-10 shadow-2xl backdrop-blur-xl relative">
+          <div className="mt-6 sm:mt-10 rounded-2xl border border-border/80 bg-[#17181C]/90 p-4 sm:p-8 lg:p-10 shadow-2xl backdrop-blur-xl relative">
             <div className="grid gap-4 sm:gap-8 lg:grid-cols-[1fr_1.1fr_1fr] items-center">
 
               {/* LEFT — EXCHANGE A (BINANCE) */}
@@ -1023,7 +1023,7 @@ function WhatIsCryptoArbitrageSection() {
                 onMouseLeave={() => setHoveredTarget(null)}
                 className={`relative rounded-xl border p-5 transition-all duration-300 ${
                   activeStep === 0 || hoveredTarget === 'exA'
-                    ? 'border-primary bg-primary/10 shadow-[0_0_30px_rgba(232,185,73,0.3)] ring-1 ring-primary/50'
+                    ? 'border-primary bg-primary/10 shadow-[0_0_30px_rgba(247,166,0,0.16)] ring-1 ring-primary/50'
                     : 'border-border/80 bg-card/80 hover:border-primary/50'
                 }`}
               >
@@ -1049,7 +1049,7 @@ function WhatIsCryptoArbitrageSection() {
                 </div>
 
                 {hoveredTarget === 'exA' && (
-                  <div className="absolute -top-16 left-1/2 -translate-x-1/2 w-48 rounded-lg border border-primary bg-[#121616] p-2.5 font-sans text-[9px] text-foreground shadow-2xl z-30 pointer-events-none animate-in fade-in zoom-in-95">
+                  <div className="absolute -top-16 left-1/2 -translate-x-1/2 w-48 rounded-lg border border-primary bg-[#1C1D21] p-2.5 font-sans text-[9px] text-foreground shadow-2xl z-30 pointer-events-none animate-in fade-in zoom-in-95">
                     <div className="font-bold text-primary">BINANCE CONNECTED</div>
                     <div>Pair: {selectedPair}</div>
                     <div>Price: {current.exA.price}</div>
@@ -1065,11 +1065,11 @@ function WhatIsCryptoArbitrageSection() {
                 onMouseLeave={() => setHoveredTarget(null)}
                 className={`relative flex flex-col items-center justify-center rounded-xl border p-6 text-center transition-all duration-300 ${
                   activeStep === 1 || hoveredTarget === 'engine'
-                    ? 'border-primary bg-primary/10 shadow-[0_0_35px_rgba(232,185,73,0.35)] ring-1 ring-primary/50'
+                    ? 'border-primary bg-primary/10 shadow-[0_0_35px_rgba(247,166,0,0.22)] ring-1 ring-primary/50'
                     : 'border-border/80 bg-card/60 hover:border-primary/50'
                 }`}
               >
-                <div className="relative grid h-24 w-24 place-items-center rounded-full border-2 border-primary/60 bg-gradient-to-b from-[#1a201d] to-[#0e1211] shadow-[0_0_30px_rgba(232,185,73,0.25)]">
+                <div className="relative grid h-24 w-24 place-items-center rounded-full border-2 border-[#F7A600]/60 bg-[#1C1D21] shadow-[0_0_20px_rgba(247,166,0,0.14)]">
                   <div className="absolute inset-0 rounded-full border border-primary/40 animate-spin-slow stroke-dasharray-4" />
                   <div className="text-center font-sans text-[10px] font-black uppercase tracking-widest text-primary leading-tight">
                     ARBITRAGE<br /><span className="text-foreground">ENGINE</span>
@@ -1090,7 +1090,7 @@ function WhatIsCryptoArbitrageSection() {
                   )}
                 </div>
 
-                <div className="mt-5 w-full rounded-xl border border-primary/30 bg-[#121616]/90 p-4 font-sans text-xs shadow-inner">
+                <div className="mt-5 w-full rounded-xl border border-primary/30 bg-[#1C1D21]/90 p-4 font-sans text-xs shadow-inner">
                   <div className="flex justify-between items-center text-muted-foreground text-[10px] uppercase">
                     <span>PRICE DIFFERENCE</span>
                     <strong className="text-sm font-bold text-foreground">{status === 'scanning' ? '+$0.00' : current.spread}</strong>
@@ -1110,7 +1110,7 @@ function WhatIsCryptoArbitrageSection() {
                 </div>
 
                 {hoveredTarget === 'engine' && (
-                  <div className="absolute -top-20 left-1/2 -translate-x-1/2 w-52 rounded-lg border border-primary bg-[#121616] p-2.5 font-sans text-[9px] text-foreground shadow-2xl z-30 pointer-events-none animate-in fade-in zoom-in-95">
+                  <div className="absolute -top-20 left-1/2 -translate-x-1/2 w-52 rounded-lg border border-primary bg-[#1C1D21] p-2.5 font-sans text-[9px] text-foreground shadow-2xl z-30 pointer-events-none animate-in fade-in zoom-in-95">
                     <div className="font-bold text-primary">HFT ENGINE ACTIVE</div>
                     <div>• Monitoring 30+ exchanges</div>
                     <div>• Comparing tick orderbooks</div>
@@ -1126,7 +1126,7 @@ function WhatIsCryptoArbitrageSection() {
                 onMouseLeave={() => setHoveredTarget(null)}
                 className={`relative rounded-xl border p-5 transition-all duration-300 ${
                   activeStep === 2 || hoveredTarget === 'exB'
-                    ? 'border-primary bg-primary/10 shadow-[0_0_30px_rgba(232,185,73,0.3)] ring-1 ring-primary/50'
+                    ? 'border-primary bg-primary/10 shadow-[0_0_30px_rgba(247,166,0,0.16)] ring-1 ring-primary/50'
                     : 'border-border/80 bg-card/80 hover:border-primary/50'
                 }`}
               >
@@ -1152,7 +1152,7 @@ function WhatIsCryptoArbitrageSection() {
                 </div>
 
                 {hoveredTarget === 'exB' && (
-                  <div className="absolute -top-16 left-1/2 -translate-x-1/2 w-48 rounded-lg border border-primary bg-[#121616] p-2.5 font-sans text-[9px] text-foreground shadow-2xl z-30 pointer-events-none animate-in fade-in zoom-in-95">
+                  <div className="absolute -top-16 left-1/2 -translate-x-1/2 w-48 rounded-lg border border-primary bg-[#1C1D21] p-2.5 font-sans text-[9px] text-foreground shadow-2xl z-30 pointer-events-none animate-in fade-in zoom-in-95">
                     <div className="font-bold text-primary">BYBIT CONNECTED</div>
                     <div>Pair: {selectedPair}</div>
                     <div>Price: {current.exB.price}</div>
@@ -1241,11 +1241,11 @@ function Home() {
         {/* Interactive "What Is Crypto Arbitrage?" Section */}
         <WhatIsCryptoArbitrageSection />
 
-        <section className="border-y border-border bg-[#0c0f0f]"><div className="mx-auto grid max-w-7xl gap-8 sm:gap-12 px-4 sm:px-5 py-14 sm:py-20 lg:grid-cols-[.9fr_1.1fr] lg:px-8 lg:py-28"><Reveal><SectionHeading title="See the market thinking in real time." copy="The dashboard is designed to answer the useful questions: what moved, what changed, and why did the engine choose this route?" /></Reveal><Reveal delay={.12}><div className="overflow-hidden rounded-2xl border border-primary/30 bg-[#0d1011] p-1.5 sm:p-3 shadow-[0_0_50px_rgba(232,185,73,0.22)] backdrop-blur-xl"><div className="relative overflow-hidden rounded-xl border border-border/80 bg-black aspect-video"><video src="/trade-recording.mp4" autoPlay loop muted playsInline className="h-full w-full object-cover rounded-xl shadow-2xl pointer-events-none" data-testid="video-trade-recording" /></div></div></Reveal></div></section>
+        <section className="border-y border-border bg-[#17181C]"><div className="mx-auto grid max-w-7xl gap-8 sm:gap-12 px-4 sm:px-5 py-14 sm:py-20 lg:grid-cols-[.9fr_1.1fr] lg:px-8 lg:py-28"><Reveal><SectionHeading title="See the market thinking in real time." copy="The dashboard is designed to answer the useful questions: what moved, what changed, and why did the engine choose this route?" /></Reveal><Reveal delay={.12}><div className="overflow-hidden rounded-2xl border border-primary/30 bg-[#17181C] p-1.5 sm:p-3 shadow-[0_0_50px_rgba(247,166,0,0.16)] backdrop-blur-xl"><div className="relative overflow-hidden rounded-xl border border-border/80 bg-black aspect-video"><video src="/trade-recording.mp4" autoPlay loop muted playsInline className="h-full w-full object-cover rounded-xl shadow-2xl pointer-events-none" data-testid="video-trade-recording" /></div></div></Reveal></div></section>
 
         <section className="relative overflow-hidden w-full py-14 sm:py-20 lg:py-28" data-testid="section-built-underneath"><AiArbitrageInteractiveFullBg /><div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-5 lg:px-8"><Reveal><SectionHeading title="Fast where it matters. Quiet where it should be." copy="The infrastructure is purpose-built for a market that changes between one refresh and the next." /></Reveal><div className="mt-8 sm:mt-12 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4"><Reveal delay={.04}><Feature icon={Network} title="18 venues" copy="One connected view across the exchanges that matter." /></Reveal><Reveal delay={.1}><Feature icon={Cpu} title="42ms decisions" copy="Low-latency scoring from raw tick to clear action." /></Reveal><Reveal delay={.16}><Feature icon={LockKeyhole} title="Bounded access" copy="Permissions and limits are part of every strategy." /></Reveal><Reveal delay={.22}><Feature icon={FileCheck2} title="Readable audit" copy="A reason attached to every meaningful decision." /></Reveal></div></div></section>
 
-        <section className="border-y border-border bg-[#0c0f0f]"><div className="mx-auto grid max-w-7xl gap-8 sm:gap-12 px-4 sm:px-5 py-14 sm:py-20 lg:grid-cols-[1.1fr_.9fr] lg:items-center lg:px-8 lg:py-28"><Reveal><div className="relative rounded-2xl sm:rounded-3xl border border-primary/40 bg-gradient-to-br from-[#131816] via-[#0c0f0f] to-[#121614] p-5 sm:p-8 lg:p-10 shadow-[0_0_50px_rgba(232,185,73,0.22)] backdrop-blur-xl overflow-hidden group"><div className="absolute top-0 right-0 w-60 h-60 bg-primary/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 pointer-events-none group-hover:bg-primary/20 transition-all duration-700" /><h3 className="text-xl font-extrabold tracking-tight text-foreground sm:text-3xl lg:text-4xl leading-snug sm:leading-tight">One Asset. Multiple Markets.<br /><span className="text-primary font-black">One Intelligent Engine.</span></h3><p className="mt-3 sm:mt-4 text-sm leading-relaxed text-muted-foreground max-w-xl">Crypto markets operate across multiple venues, creating temporary price differences. Arbitrage technology monitors these differences and evaluates whether an opportunity meets defined trading conditions.</p><div className="my-6 sm:my-8 h-px bg-gradient-to-r from-primary/40 via-primary/10 to-transparent" /><div className="flex flex-wrap items-center gap-4"><ButtonLink href="/register" variant="outline" className="w-full sm:w-auto font-sans text-xs border-primary/40 bg-card/80 backdrop-blur-md hover:border-primary hover:bg-primary/10 hover:text-primary transition-all shadow-lg py-3 sm:py-2.5">Open an Account →</ButtonLink></div></div></Reveal><Reveal delay={.12}><SectionHeading eyebrow="Security, not theatre" title="Your controls are part of the strategy." copy="We believe the most trustworthy automation is legible. Every package is built around clear permissions, visible boundaries, and a human-readable history." /></Reveal></div></section>
+        <section className="border-y border-[#303136] bg-[#17181C]"><div className="mx-auto grid max-w-7xl gap-8 sm:gap-12 px-4 sm:px-5 py-14 sm:py-20 lg:grid-cols-[1.1fr_.9fr] lg:items-center lg:px-8 lg:py-28"><Reveal><div className="relative rounded-2xl border border-[#303136] bg-[#1C1D21] p-5 sm:p-8 lg:p-10 shadow-lg overflow-hidden group hover:border-[#F7A600]/45 transition-colors duration-200"><div className="absolute top-0 right-0 w-56 h-56 bg-[#F7A600]/8 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 pointer-events-none" /><h3 className="text-xl font-bold tracking-tight text-white sm:text-3xl lg:text-4xl leading-snug sm:leading-tight">One Asset. Multiple Markets.<br /><span className="text-[#F7A600] font-extrabold">One Intelligent Engine.</span></h3><p className="mt-3 sm:mt-4 text-sm leading-relaxed text-[#A6A8B0] max-w-xl">Crypto markets operate across multiple venues, creating temporary price differences. Arbitrage technology monitors these differences and evaluates whether an opportunity meets defined trading conditions.</p><div className="my-6 sm:my-8 h-px bg-[#303136]" /><div className="flex flex-wrap items-center gap-4"><ButtonLink href="/register" variant="outline" className="w-full sm:w-auto font-sans text-xs py-3 sm:py-2.5">Open an Account →</ButtonLink></div></div></Reveal><Reveal delay={.12}><SectionHeading eyebrow="Security, not theatre" title="Your controls are part of the strategy." copy="We believe the most trustworthy automation is legible. Every package is built around clear permissions, visible boundaries, and a human-readable history." /></Reveal></div></section>
 
         <section className="mx-auto max-w-4xl px-4 sm:px-5 py-14 sm:py-20 lg:py-28"><Reveal><SectionHeading eyebrow="Questions, answered" title="The short version." align="center" /></Reveal><div className="mt-8 sm:mt-10 divide-y divide-border border-y border-border">{faqs.map(([question, answer], index) => <Reveal key={question} delay={index * .04}><div><button onClick={() => setActiveFaq(activeFaq === index ? -1 : index)} className="flex w-full items-center justify-between gap-4 sm:gap-6 py-4 sm:py-5 text-left" data-testid={`button-faq-${index}`}><span className="text-sm sm:text-base font-medium leading-snug">{question}</span><ChevronDown size={17} className={`shrink-0 text-muted-foreground transition-transform ${activeFaq === index ? 'rotate-180 text-primary' : ''}`} /></button><AnimatePresence initial={false}>{activeFaq === index && <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden"><p className="max-w-2xl pb-4 sm:pb-5 text-xs sm:text-sm leading-relaxed text-muted-foreground">{answer}</p></motion.div>}</AnimatePresence></div></Reveal>)}</div><div className="mt-7 sm:mt-8 text-center"><ButtonLink href="/contact" variant="outline" className="w-full sm:w-auto">Ask a different question <MessageCircle size={15} /></ButtonLink></div></section>
 
@@ -1294,20 +1294,20 @@ function AiArbitrageInteractiveFullBg() {
         const y = ((e.clientY - rect.top) / rect.height) * 100;
         setMousePos({ x, y });
       }}
-      className="absolute inset-0 w-full overflow-hidden select-none pointer-events-auto z-0 bg-[#08090a]"
+      className="absolute inset-0 w-full overflow-hidden select-none pointer-events-auto z-0 bg-[#0D0E10]"
       data-testid="bg-ai-arbitrage-full-interactive"
     >
       {/* 1. Dynamic Full-Screen Cursor Spotlight */}
       <div
-        className="pointer-events-none absolute h-[750px] w-[750px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(232,185,73,0.24)_0%,rgba(16,185,129,0.08)_40%,transparent_75%)] blur-3xl transition-all duration-150"
+        className="pointer-events-none absolute h-[750px] w-[750px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(247,166,0,0.16)_0%,rgba(32,178,108,0.08)_40%,transparent_75%)] blur-3xl transition-all duration-150"
         style={{ left: `${mousePos.x}%`, top: `${mousePos.y}%` }}
       />
 
       {/* 2. Full-Width Cyber Neural Grid */}
-      <div className="absolute inset-0 bg-[linear-gradient(to_right,#e8b94912_1px,transparent_1px),linear-gradient(to_bottom,#e8b94912_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_90%_80%_at_50%_50%,#000_80%,transparent_100%)] opacity-80" />
+      <div className="absolute inset-0 bg-[linear-gradient(to_right,#F7A60014_1px,transparent_1px),linear-gradient(to_bottom,#F7A60014_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_90%_80%_at_50%_50%,#000_80%,transparent_100%)] opacity-80" />
 
       {/* 3. Glowing Center Ambient Flares anchored behind cards */}
-      <div className="absolute left-1/2 top-1/2 h-[600px] w-[900px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(232,185,73,0.22)_0%,rgba(16,185,129,0.07)_50%,transparent_80%)] blur-3xl pointer-events-none" />
+      <div className="absolute left-1/2 top-1/2 h-[600px] w-[900px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(247,166,0,0.16)_0%,rgba(32,178,108,0.07)_50%,transparent_80%)] blur-3xl pointer-events-none" />
 
       {/* 4. Interactive Floating Telemetry Nodes in Left & Right Side Margins */}
       {sideNodes.map((node) => {
@@ -1323,19 +1323,19 @@ function AiArbitrageInteractiveFullBg() {
           >
             <div className={`rounded-2xl border p-4 font-sans text-xs backdrop-blur-2xl transition-all duration-200 shadow-xl ${
               isActive
-                ? 'border-primary/70 bg-[#121815]/95 text-foreground shadow-[0_0_35px_rgba(232,185,73,0.3)]'
-                : 'border-white/10 bg-[#0c100e]/85 text-muted-foreground hover:border-white/25 hover:text-foreground'
+                ? 'border-primary/70 bg-[#1C1D21]/95 text-foreground shadow-[0_0_35px_rgba(247,166,0,0.16)]'
+                : 'border-[#303136] bg-[#1C1D21]/85 text-muted-foreground hover:border-white/25 hover:text-foreground'
             }`}>
               <div className="flex items-center gap-2.5 font-bold text-xs text-foreground">
-                <span className={`h-2.5 w-2.5 rounded-full ${isActive ? 'bg-emerald-400 shadow-[0_0_10px_#10b981] animate-pulse' : 'bg-primary'}`} />
+                <span className={`h-2.5 w-2.5 rounded-full ${isActive ? 'bg-emerald-400 shadow-[0_0_10px_#20B26C] animate-pulse' : 'bg-primary'}`} />
                 {node.name}
               </div>
               <div className="mt-2.5 flex items-center justify-between gap-4 text-[11px]">
                 <span className="text-muted-foreground">{node.rateLabel}: <strong className="text-foreground font-semibold">{node.rate}</strong></span>
-                <span className="px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-400 font-semibold border border-emerald-500/20 text-[10px]">{node.ping}</span>
+                <span className="px-2 py-0.5 rounded-md bg-[#20B26C]/10 text-[#20B26C] font-semibold border border-[#20B26C]/20 text-[10px]">{node.ping}</span>
               </div>
               {isActive && (
-                <div className="mt-2.5 border-t border-white/10 pt-2 text-[10px] text-emerald-400 font-semibold flex items-center gap-1 animate-pulse">
+                <div className="mt-2.5 border-t border-[#303136] pt-2 text-[10px] text-[#20B26C] font-semibold flex items-center gap-1 animate-pulse">
                   ✓ Connected to HFT Execution Router
                 </div>
               )}
@@ -1348,9 +1348,9 @@ function AiArbitrageInteractiveFullBg() {
       <svg className="absolute inset-0 h-full w-full opacity-70" preserveAspectRatio="xMidYMid slice" viewBox="0 0 1920 1080">
         <defs>
           <linearGradient id="fullLaserGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#e8b949" stopOpacity="0.9" />
-            <stop offset="50%" stopColor="#10b981" stopOpacity="0.8" />
-            <stop offset="100%" stopColor="#f3cc68" stopOpacity="0.9" />
+            <stop offset="0%" stopColor="#F7A600" stopOpacity="0.9" />
+            <stop offset="50%" stopColor="#20B26C" stopOpacity="0.8" />
+            <stop offset="100%" stopColor="#FFB800" stopOpacity="0.9" />
           </linearGradient>
 
           <filter id="laserGlow" x="-20%" y="-20%" width="140%" height="140%">
@@ -1371,9 +1371,9 @@ function AiArbitrageInteractiveFullBg() {
         </g>
 
         {/* Traveling Signal Light Particles across full width */}
-        <circle cx={60 + (pulse * 18.5) % 1800} cy={180 + Math.sin(pulse * 0.1) * 35} r="5" fill="#f3cc68" filter="url(#laserGlow)" />
-        <circle cx={1860 - (pulse * 17.5) % 1800} cy={860 - Math.sin(pulse * 0.1) * 30} r="5" fill="#10b981" filter="url(#laserGlow)" />
-        <circle cx={100 + (pulse * 16.5) % 1700} cy={500 + Math.cos(pulse * 0.1) * 25} r="4" fill="#e8b949" filter="url(#laserGlow)" />
+        <circle cx={60 + (pulse * 18.5) % 1800} cy={180 + Math.sin(pulse * 0.1) * 35} r="5" fill="#FFB800" filter="url(#laserGlow)" />
+        <circle cx={1860 - (pulse * 17.5) % 1800} cy={860 - Math.sin(pulse * 0.1) * 30} r="5" fill="#20B26C" filter="url(#laserGlow)" />
+        <circle cx={100 + (pulse * 16.5) % 1700} cy={500 + Math.cos(pulse * 0.1) * 25} r="4" fill="#F7A600" filter="url(#laserGlow)" />
       </svg>
     </div>
   );
@@ -1464,12 +1464,12 @@ function PackagesPage() {
   ];
 
   return (
-    <div className="relative overflow-hidden bg-[#08090a] text-foreground font-sans">
+    <div className="relative overflow-hidden bg-[#0D0E10] text-foreground font-sans">
       {/* 1. HERO SECTION */}
-      <section className="relative overflow-hidden border-b border-white/10 bg-gradient-to-b from-[#0b0e0d] via-[#0d110f] to-[#08090a] pt-14 pb-12 sm:pt-24 sm:pb-20 lg:pt-32 lg:pb-28">
+      <section className="relative overflow-hidden border-b border-[#303136] bg-gradient-to-b from-[#0D0E10] via-[#17181C] to-[#0D0E10] pt-14 pb-12 sm:pt-24 sm:pb-20 lg:pt-32 lg:pb-28">
         {/* Glowing Background Light Ring / Vortex */}
-        <div className="absolute top-[-120px] left-1/2 -translate-x-1/2 w-[900px] sm:w-[1200px] h-[600px] sm:h-[750px] bg-[radial-gradient(ellipse_at_center,rgba(232,185,73,0.35)_0%,rgba(232,185,73,0.12)_45%,transparent_85%)] blur-[95px] pointer-events-none rounded-full" />
-        <div className="absolute inset-0 bg-[linear-gradient(to_right,#e8b9490a_1px,transparent_1px),linear-gradient(to_bottom,#e8b9490a_1px,transparent_1px)] bg-[size:3rem_3rem] opacity-50 pointer-events-none" />
+        <div className="absolute top-[-120px] left-1/2 -translate-x-1/2 w-[900px] sm:w-[1200px] h-[600px] sm:h-[750px] bg-[radial-gradient(ellipse_at_center,rgba(247,166,0,0.22)_0%,rgba(247,166,0,0.12)_45%,transparent_85%)] blur-[95px] pointer-events-none rounded-full" />
+        <div className="absolute inset-0 bg-[linear-gradient(to_right,#F7A6000D_1px,transparent_1px),linear-gradient(to_bottom,#F7A6000D_1px,transparent_1px)] bg-[size:3rem_3rem] opacity-50 pointer-events-none" />
 
         <div className="relative z-10 mx-auto max-w-[1500px] px-4 sm:px-5 lg:px-8 text-center">
           <Reveal>
@@ -1489,14 +1489,14 @@ function PackagesPage() {
                 onClick={() => {
                   document.getElementById('package-cards')?.scrollIntoView({ behavior: 'smooth' });
                 }}
-                className="w-full sm:w-auto justify-center rounded-xl sm:rounded-2xl bg-gradient-to-r from-primary via-[#f5c542] to-primary px-6 sm:px-8 py-3.5 sm:py-4 font-sans text-sm font-bold text-primary-foreground shadow-lg shadow-primary/25 transition-all hover:scale-105 hover:shadow-xl hover:shadow-primary/40 flex items-center gap-2"
+                className="w-full sm:w-auto justify-center rounded-xl sm:rounded-2xl bg-[#F7A600] hover:bg-[#FFB800] px-6 sm:px-8 py-3.5 sm:py-4 font-sans text-sm font-bold text-primary-foreground shadow-lg shadow-primary/25 transition-all hover:scale-105 hover:shadow-xl hover:shadow-primary/40 flex items-center gap-2"
                 data-testid="button-hero-view-packages"
               >
                 View Packages <ArrowRight size={16} />
               </button>
               <button
                 onClick={() => setLocation('/register')}
-                className="w-full sm:w-auto justify-center rounded-xl sm:rounded-2xl border border-white/20 bg-white/[0.05] px-6 sm:px-8 py-3.5 sm:py-4 font-sans text-sm font-semibold text-foreground backdrop-blur-md transition-all hover:bg-white/10 hover:border-primary/60 flex items-center gap-2"
+                className="w-full sm:w-auto justify-center rounded-xl sm:rounded-2xl border border-[#303136] bg-white/[0.05] px-6 sm:px-8 py-3.5 sm:py-4 font-sans text-sm font-semibold text-foreground backdrop-blur-md transition-all hover:bg-white/10 hover:border-primary/60 flex items-center gap-2"
                 data-testid="button-hero-open-account"
               >
                 Open an account <ArrowUpRight size={15} />
@@ -1507,8 +1507,8 @@ function PackagesPage() {
       </section>
 
       {/* 2. PACKAGE OVERVIEW (5 SUBSCRIPTION PLANS CARDS) */}
-      <section id="package-cards" className="relative overflow-hidden w-full py-14 sm:py-24 lg:py-28 bg-[#080a0d]" data-testid="section-packages">
-        <div className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-[780px] h-[340px] bg-[#eab839]/[0.05] blur-[150px] rounded-full" />
+      <section id="package-cards" className="relative overflow-hidden w-full py-14 sm:py-24 lg:py-28 bg-[#0D0E10]" data-testid="section-packages">
+        <div className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-[780px] h-[340px] bg-[#F7A600]/[0.05] blur-[150px] rounded-full" />
 
         <div className="relative z-10 mx-auto max-w-[1180px] px-4 sm:px-6 lg:px-8">
           <Reveal>
@@ -1541,19 +1541,19 @@ function PackagesPage() {
                     onClick={() => openTerminalModal(tier.name)}
                     className={`group relative flex h-full cursor-pointer flex-col justify-between overflow-hidden rounded-2xl p-6 sm:p-7 transition-all duration-300 font-sans ${
                       isRise
-                        ? 'border border-[#eab839]/80 bg-gradient-to-b from-[#13181e] via-[#0e1217] to-[#0a0d11] shadow-[0_20px_50px_-28px_rgba(234,184,57,0.4)] hover:-translate-y-1 hover:border-[#f5cb54]'
+                        ? 'border border-[#F7A600]/80 bg-gradient-to-b from-[#1C1D21] via-[#17181C] to-[#0D0E10] shadow-[0_20px_50px_-28px_rgba(247,166,0,0.22)] hover:-translate-y-1 hover:border-[#FFB800]'
                         : isSupreme
-                        ? 'border border-[#eab839]/40 bg-gradient-to-b from-[#12161c] via-[#0d1116] to-[#090c10] shadow-[0_18px_44px_-28px_rgba(234,184,57,0.22)] hover:-translate-y-1 hover:border-[#eab839]/75'
+                        ? 'border border-[#F7A600]/40 bg-gradient-to-b from-[#1C1D21] via-[#17181C] to-[#0D0E10] shadow-[0_18px_44px_-28px_rgba(247,166,0,0.16)] hover:-translate-y-1 hover:border-[#F7A600]/75'
                         : isSelected
-                        ? 'border border-[#eab839]/60 bg-gradient-to-b from-[#12161c] via-[#0d1116] to-[#090c10] hover:-translate-y-1'
-                        : 'border border-white/[0.08] bg-gradient-to-b from-[#101419] via-[#0c1014] to-[#090c0f] hover:-translate-y-1 hover:border-[#eab839]/45 hover:from-[#13181e] hover:via-[#0e1217] hover:to-[#0a0d11]'
+                        ? 'border border-[#F7A600]/60 bg-gradient-to-b from-[#1C1D21] via-[#17181C] to-[#0D0E10] hover:-translate-y-1'
+                        : 'border border-[#303136] bg-gradient-to-b from-[#17181C] via-[#17181C] to-[#0D0E10] hover:-translate-y-1 hover:border-[#F7A600]/45 hover:from-[#1C1D21] hover:via-[#17181C] hover:to-[#0D0E10]'
                     }`}
                     data-testid={`card-tier-${tier.name.toLowerCase()}`}
                   >
                     {/* Subtle Top Specular Hairline */}
                     <div
                       className={`pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent ${
-                        isRise ? 'via-[#f5cb54]/75' : isSupreme ? 'via-[#eab839]/45' : 'via-white/15'
+                        isRise ? 'via-[#FFB800]/75' : isSupreme ? 'via-[#F7A600]/45' : 'via-white/15'
                       } to-transparent`}
                     />
 
@@ -1564,10 +1564,10 @@ function PackagesPage() {
                           <div
                             className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl border transition-colors duration-300 ${
                               isRise
-                                ? 'border-[#eab839]/45 bg-[#eab839]/12 text-[#f2c446]'
+                                ? 'border-[#F7A600]/45 bg-[#F7A600]/12 text-[#F7A600]'
                                 : isSupreme
-                                ? 'border-[#eab839]/35 bg-[#eab839]/10 text-[#eab839]'
-                                : 'border-white/[0.09] bg-white/[0.03] text-[#e8b949]/90 group-hover:border-[#eab839]/35 group-hover:bg-[#eab839]/10'
+                                ? 'border-[#F7A600]/35 bg-[#F7A600]/10 text-[#F7A600]'
+                                : 'border-[#303136] bg-white/[0.03] text-[#F7A600]/90 group-hover:border-[#F7A600]/35 group-hover:bg-[#F7A600]/10'
                             }`}
                           >
                             {tier.name === 'Spark' && <Zap size={19} strokeWidth={1.75} />}
@@ -1587,12 +1587,12 @@ function PackagesPage() {
                         </div>
 
                         {isRise && (
-                          <span className="shrink-0 rounded-full border border-[#eab839]/35 bg-[#eab839]/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#f2c446]">
+                          <span className="shrink-0 rounded-full border border-[#F7A600]/35 bg-[#F7A600]/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#F7A600]">
                             Popular
                           </span>
                         )}
                         {isSupreme && (
-                          <span className="shrink-0 rounded-full border border-[#eab839]/30 bg-[#eab839]/[0.08] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#e8b949]/90">
+                          <span className="shrink-0 rounded-full border border-[#F7A600]/30 bg-[#F7A600]/[0.08] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#F7A600]/90">
                             VIP
                           </span>
                         )}
@@ -1601,10 +1601,10 @@ function PackagesPage() {
                       {/* Gold Account Amount */}
                       <div className="mt-7">
                         <div className="flex items-baseline gap-2">
-                          <span className="text-[2.35rem] sm:text-[2.55rem] font-semibold tracking-tight text-[#f2c446] leading-none tabular-nums">
+                          <span className="text-[2.35rem] sm:text-[2.55rem] font-semibold tracking-tight text-[#F7A600] leading-none tabular-nums">
                             {tier.amount.replace('$', '')}
                           </span>
-                          <span className="text-xs font-semibold uppercase tracking-[0.12em] text-[#e8b949]/80">
+                          <span className="text-xs font-semibold uppercase tracking-[0.12em] text-[#F7A600]/80">
                             USDT
                           </span>
                         </div>
@@ -1620,11 +1620,11 @@ function PackagesPage() {
                       <div className="space-y-3.5 text-[13px]">
                         <div className="flex items-center justify-between gap-3">
                           <span className="text-white/55">Daily ROI</span>
-                          <span className="font-medium text-[#eab839] tabular-nums">{tier.daily}</span>
+                          <span className="font-medium text-[#F7A600] tabular-nums">{tier.daily}</span>
                         </div>
                         <div className="flex items-center justify-between gap-3">
                           <span className="text-white/55">Total ROI</span>
-                          <span className="font-medium text-[#eab839] tabular-nums">{tier.roi}</span>
+                          <span className="font-medium text-[#F7A600] tabular-nums">{tier.roi}</span>
                         </div>
                         <div className="flex items-center justify-between gap-3">
                           <span className="text-white/55">Total return</span>
@@ -1640,11 +1640,11 @@ function PackagesPage() {
                         </div>
                         <div className="flex items-center justify-between gap-3">
                           <span className="text-white/55">Account wallet funding</span>
-                          <Check size={14} className="text-[#eab839]" />
+                          <Check size={14} className="text-[#F7A600]" />
                         </div>
                         <div className="flex items-center justify-between gap-3">
                           <span className="text-white/55">Activity in your dashboard</span>
-                          <Check size={14} className="text-[#eab839]" />
+                          <Check size={14} className="text-[#F7A600]" />
                         </div>
                       </div>
                     </div>
@@ -1658,8 +1658,8 @@ function PackagesPage() {
                         }}
                         className={`w-full rounded-xl py-3 px-4 text-[13px] font-semibold transition-all duration-200 flex items-center justify-center gap-2 ${
                           isRise
-                            ? 'bg-gradient-to-r from-[#eab839] via-[#f5cb54] to-[#eab839] text-[#090c0f] shadow-[0_8px_24px_-6px_rgba(234,184,57,0.45)] hover:brightness-105'
-                            : 'border border-white/[0.1] bg-white/[0.025] text-[#e8b949] hover:border-[#eab839]/55 hover:bg-[#eab839]/[0.09] hover:text-[#f5cb54]'
+                            ? 'bg-[#F7A600] hover:bg-[#FFB800] text-[#0D0E10] shadow-[0_8px_24px_-6px_rgba(247,166,0,0.22)] hover:brightness-105'
+                            : 'border border-white/[0.1] bg-white/[0.025] text-[#F7A600] hover:border-[#F7A600]/55 hover:bg-[#F7A600]/[0.09] hover:text-[#FFB800]'
                         }`}
                         data-testid={`button-choose-plan-${tier.name.toLowerCase()}`}
                       >
@@ -1676,13 +1676,13 @@ function PackagesPage() {
       </section>
 
       {/* 3. FLAGSHIP SOLUTIONS */}
-      <section className="relative overflow-hidden border-t border-white/[0.07] bg-[#080a0d] py-16 sm:py-24 lg:py-28 font-sans">
-        <div className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[900px] h-[420px] bg-[#eab839]/[0.045] blur-[160px] rounded-full" />
+      <section className="relative overflow-hidden border-t border-[#303136] bg-[#0D0E10] py-16 sm:py-24 lg:py-28 font-sans">
+        <div className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[900px] h-[420px] bg-[#F7A600]/[0.045] blur-[160px] rounded-full" />
 
         <div className="relative z-10 mx-auto max-w-[1180px] px-4 sm:px-6 lg:px-8">
           <Reveal>
             <div className="text-center max-w-2xl mx-auto mb-10 sm:mb-14">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#eab839]/85">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#F7A600]/85">
                 Core Trading Infrastructure
               </p>
               <h2 className="mt-2.5 text-[1.75rem] font-extrabold tracking-tight text-foreground sm:text-4xl lg:text-5xl">
@@ -1710,15 +1710,15 @@ function PackagesPage() {
 
               return (
                 <Reveal key={sol.num} className={`h-full ${isPanoramic ? 'lg:col-span-2' : ''}`}>
-                  <div className="group relative flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-white/[0.08] bg-gradient-to-br from-[#0f141a] via-[#0b0f14] to-[#080b0f] p-6 sm:p-8 transition-all duration-300 hover:border-[#eab839]/45 hover:shadow-[0_24px_60px_-30px_rgba(234,184,57,0.28)]">
+                  <div className="group relative flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-[#303136] bg-gradient-to-br from-[#1C1D21] via-[#17181C] to-[#0D0E10] p-6 sm:p-8 transition-all duration-200 hover:border-[#F7A600]/50">
                     {/* Top Specular Hairline */}
-                    <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/[0.14] to-transparent group-hover:via-[#eab839]/45 transition-colors duration-300" />
+                    <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/[0.14] to-transparent group-hover:via-[#F7A600]/45 transition-colors duration-300" />
                     {/* Subtle Ambient Glow Behind Right Artwork */}
-                    <div className="pointer-events-none absolute -bottom-16 -right-12 h-56 w-56 rounded-full bg-[#eab839]/[0.07] blur-[75px] transition-opacity duration-500 group-hover:opacity-100 opacity-70" />
+                    <div className="pointer-events-none absolute -bottom-16 -right-12 h-56 w-56 rounded-full bg-[#F7A600]/[0.07] blur-[75px] transition-opacity duration-500 group-hover:opacity-100 opacity-70" />
 
                     {/* Header Row: Gold Outline Icon + Eyebrow Tag */}
                     <div className="relative z-10 flex items-center justify-between gap-4">
-                      <div className="text-[#eab839] transition-transform duration-300 group-hover:scale-105">
+                      <div className="text-[#F7A600] transition-transform duration-300 group-hover:scale-105">
                         <Icon size={23} strokeWidth={1.65} />
                       </div>
                       <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-white/35">
@@ -1751,7 +1751,7 @@ function PackagesPage() {
                           <div className="flex flex-wrap items-center gap-y-1.5">
                             {sol.tags.map((tag, tIdx) => (
                               <span key={tag} className="inline-flex items-center">
-                                <span className="text-[#e8b949]/80">{tag}</span>
+                                <span className="text-[#F7A600]/80">{tag}</span>
                                 {tIdx < sol.tags.length - 1 && (
                                   <span className="mx-2.5 h-3 w-px bg-white/15" aria-hidden="true" />
                                 )}
@@ -1761,7 +1761,7 @@ function PackagesPage() {
                           <button
                             type="button"
                             onClick={handleSolutionAction}
-                            className="inline-flex items-center gap-1.5 text-[#f2c446] hover:text-[#ffe07d] transition-colors"
+                            className="inline-flex items-center gap-1.5 text-[#F7A600] hover:text-[#FFB800] transition-colors"
                           >
                             <span>{sol.actionLabel}</span>
                             <ArrowUpRight size={13} className="transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
@@ -1797,7 +1797,7 @@ function PackagesPage() {
 
 
       {/* 5 & 6. DEPOSIT & WITHDRAWAL SECTION */}
-      <section id="deposit-section" className="relative overflow-hidden border-t border-white/10 bg-gradient-to-b from-[#090c0b] via-[#0d1210] to-[#08090a] py-24 lg:py-32 font-sans">
+      <section id="deposit-section" className="relative overflow-hidden border-t border-[#303136] bg-gradient-to-b from-[#0D0E10] via-[#17181C] to-[#0D0E10] py-24 lg:py-32 font-sans">
         <div className="absolute top-1/2 left-1/4 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[400px] bg-primary/10 blur-[150px] pointer-events-none rounded-full" />
         <div className="absolute top-1/2 right-1/4 translate-x-1/2 -translate-y-1/2 w-[700px] h-[400px] bg-accent/10 blur-[150px] pointer-events-none rounded-full" />
 
@@ -1816,13 +1816,13 @@ function PackagesPage() {
           <div className="grid gap-8 lg:grid-cols-2 items-stretch max-w-6xl mx-auto">
             {/* Left Card: Supported Coins & Deposit Interactive Widget */}
             <Reveal className="h-full">
-              <div className="group relative h-full rounded-3xl border border-primary/50 bg-gradient-to-b from-[#151d1a]/95 via-[#0e1311]/90 to-[#080b0a]/95 p-8 sm:p-10 backdrop-blur-2xl shadow-[0_0_50px_rgba(232,185,73,0.2)] flex flex-col justify-between overflow-hidden">
+              <div className="group relative h-full rounded-3xl border border-primary/50 bg-gradient-to-b from-[#1C1D21]/95 via-[#17181C]/90 to-[#0D0E10]/95 p-8 sm:p-10 backdrop-blur-2xl shadow-[0_0_50px_rgba(247,166,0,0.2)] flex flex-col justify-between overflow-hidden">
                 {/* Specular Top Edge */}
                 <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary to-transparent" />
 
                 <div>
                   <div className="flex items-center justify-between">
-                    <span className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-primary via-[#f5c542] to-primary px-3.5 py-1.5 font-sans text-xs font-black uppercase text-primary-foreground shadow-[0_0_15px_rgba(232,185,73,0.4)]">
+                    <span className="inline-flex items-center gap-1.5 rounded-xl bg-[#F7A600] hover:bg-[#FFB800] px-3.5 py-1.5 font-sans text-xs font-black uppercase text-primary-foreground shadow-[0_0_15px_rgba(247,166,0,0.22)]">
                       Supported Asset
                     </span>
                     <span className="flex items-center gap-1 font-sans text-[10px] text-accent font-bold uppercase tracking-wider">
@@ -1831,10 +1831,10 @@ function PackagesPage() {
                   </div>
 
                   {/* Coin Header */}
-                  <div className="mt-8 flex items-center justify-between rounded-2xl border border-white/10 bg-white/[0.03] p-6 shadow-inner">
+                  <div className="mt-8 flex items-center justify-between rounded-2xl border border-[#303136] bg-white/[0.03] p-6 shadow-inner">
                     <div className="flex items-center gap-4">
                       {/* Premium USDT Gold Badge */}
-                      <div className="grid h-14 w-14 place-items-center rounded-2xl border-2 border-primary bg-gradient-to-br from-primary/30 via-[#26a17b]/30 to-primary/10 text-primary shadow-[0_0_25px_rgba(232,185,73,0.4)] group-hover:scale-105 transition-transform">
+                      <div className="grid h-14 w-14 place-items-center rounded-2xl border-2 border-primary bg-gradient-to-br from-primary/30 via-[#26a17b]/30 to-primary/10 text-primary shadow-[0_0_25px_rgba(247,166,0,0.22)] group-hover:scale-105 transition-transform">
                         <Coins size={30} />
                       </div>
                       <div>
@@ -1857,8 +1857,8 @@ function PackagesPage() {
                         onClick={() => setDepositToken(token)}
                         className={`rounded-xl border py-2.5 px-3 text-center transition-all ${
                           depositToken === token
-                            ? 'border-primary bg-primary/20 text-primary font-bold shadow-[0_0_15px_rgba(232,185,73,0.3)]'
-                            : 'border-white/10 bg-white/[0.03] text-muted-foreground hover:border-primary/40 hover:text-foreground'
+                            ? 'border-primary bg-primary/20 text-primary font-bold shadow-[0_0_15px_rgba(247,166,0,0.16)]'
+                            : 'border-[#303136] bg-white/[0.03] text-muted-foreground hover:border-primary/40 hover:text-foreground'
                         }`}
                       >
                         USDT ({token})
@@ -1867,9 +1867,9 @@ function PackagesPage() {
                   </div>
 
                   {/* Interactive Deposit Address & Copy Box */}
-                  <div className="mt-6 rounded-2xl border border-white/10 bg-white/[0.02] p-4">
+                  <div className="mt-6 rounded-2xl border border-[#303136] bg-white/[0.02] p-4">
                     <span className="text-[10px] font-sans uppercase text-muted-foreground tracking-wider block mb-2">Deposit Destination Address</span>
-                    <div className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/40 px-3.5 py-2.5 font-sans text-xs text-foreground">
+                    <div className="flex items-center justify-between gap-2 rounded-xl border border-[#303136] bg-black/40 px-3.5 py-2.5 font-sans text-xs text-foreground">
                       <span className="truncate font-bold text-primary">
                         {depositToken === 'BEP20' ? '0x71C839F4a9...BSC90' : depositToken === 'TRC20' ? 'TX9aK28M4pL...TRC77' : '0x992B14e8c1...ETH01'}
                       </span>
@@ -1887,7 +1887,7 @@ function PackagesPage() {
                 <div className="mt-8">
                   <button
                     onClick={() => setLocation('/register')}
-                    className="w-full rounded-2xl bg-gradient-to-r from-primary via-[#f5c542] to-primary py-4 font-sans text-xs font-black uppercase tracking-wider text-primary-foreground shadow-[0_0_30px_rgba(232,185,73,0.4)] hover:brightness-110 hover:shadow-[0_0_45px_rgba(232,185,73,0.6)] transition-all"
+                    className="w-full rounded-2xl bg-[#F7A600] hover:bg-[#FFB800] py-4 font-sans text-xs font-black uppercase tracking-wider text-primary-foreground shadow-[0_0_30px_rgba(247,166,0,0.22)] hover:brightness-110 hover:shadow-[0_0_45px_rgba(247,166,0,0.22)] transition-all"
                     data-testid="button-deposit-usdt-now"
                   >
                     Deposit USDT ({depositToken}) Now →
@@ -1898,13 +1898,13 @@ function PackagesPage() {
 
             {/* Right Card: Interactive Withdrawal Details & Networks */}
             <Reveal className="h-full">
-              <div className="group relative h-full rounded-3xl border border-white/15 bg-gradient-to-b from-[#131916]/95 via-[#0d1210]/90 to-[#080b0a]/95 p-8 sm:p-10 backdrop-blur-2xl shadow-2xl flex flex-col justify-between overflow-hidden">
+              <div className="group relative h-full rounded-3xl border border-[#303136] bg-gradient-to-b from-[#1C1D21]/95 via-[#17181C]/90 to-[#0D0E10]/95 p-8 sm:p-10 backdrop-blur-2xl shadow-2xl flex flex-col justify-between overflow-hidden">
                 {/* Specular Top Edge */}
                 <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/30 to-transparent" />
 
                 <div>
                   <div className="flex items-center justify-between">
-                    <div className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/[0.05] px-3.5 py-1.5 text-xs font-bold uppercase text-foreground">
+                    <div className="inline-flex items-center gap-2 rounded-xl border border-[#303136] bg-white/[0.05] px-3.5 py-1.5 text-xs font-bold uppercase text-foreground">
                       Withdrawal Details
                     </div>
                     <span className="font-sans text-[10px] text-muted-foreground uppercase tracking-wider">
@@ -1923,11 +1923,11 @@ function PackagesPage() {
                           className={`rounded-2xl border p-4 transition-all duration-300 ${
                             isActive
                               ? net === 'BSC'
-                                ? 'border-2 border-primary bg-primary/20 text-primary shadow-[0_0_25px_rgba(232,185,73,0.4)] scale-105'
+                                ? 'border-2 border-primary bg-primary/20 text-primary shadow-[0_0_25px_rgba(247,166,0,0.22)] scale-105'
                                 : net === 'ETH'
                                 ? 'border-2 border-sky-400 bg-sky-500/20 text-sky-300 shadow-[0_0_25px_rgba(56,189,248,0.4)] scale-105'
                                 : 'border-2 border-red-500 bg-red-500/20 text-red-400 shadow-[0_0_25px_rgba(239,68,68,0.4)] scale-105'
-                              : 'border-white/10 bg-white/[0.03] text-muted-foreground hover:border-white/30 hover:bg-white/[0.06]'
+                              : 'border-[#303136] bg-white/[0.03] text-muted-foreground hover:border-white/30 hover:bg-white/[0.06]'
                           }`}
                           data-testid={`withdraw-network-${net.toLowerCase()}`}
                         >
@@ -1975,7 +1975,7 @@ function PackagesPage() {
                 <div className="mt-8">
                   <button
                     onClick={() => setLocation('/register')}
-                    className="w-full rounded-2xl border border-white/20 bg-white/[0.05] py-4 font-sans text-xs font-bold uppercase tracking-wider text-foreground hover:border-primary/60 hover:bg-primary/15 hover:text-primary backdrop-blur-md transition-all text-center"
+                    className="w-full rounded-2xl border border-[#303136] bg-white/[0.05] py-4 font-sans text-xs font-bold uppercase tracking-wider text-foreground hover:border-primary/60 hover:bg-primary/15 hover:text-primary backdrop-blur-md transition-all text-center"
                   >
                     Initiate {withdrawNetwork} Payout Request →
                   </button>
@@ -1987,7 +1987,7 @@ function PackagesPage() {
       </section>
 
       {/* 7. TRANSACTION FLOW */}
-      <section className="relative overflow-hidden border-t border-white/10 bg-[#08090a] py-24 lg:py-32">
+      <section className="relative overflow-hidden border-t border-[#303136] bg-[#0D0E10] py-24 lg:py-32">
         <div className="mx-auto max-w-[1500px] px-5 lg:px-8">
           <Reveal>
             <div className="text-center max-w-2xl mx-auto mb-16">
@@ -2005,8 +2005,8 @@ function PackagesPage() {
             <div className="relative z-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-5 font-sans">
               {transactionFlowSteps.map((s) => (
                 <Reveal key={s.step}>
-                  <div className="rounded-3xl border border-white/15 bg-gradient-to-b from-[#121715] to-[#090b0a] p-6 text-center shadow-xl backdrop-blur-xl hover:border-primary/50 transition-all">
-                    <div className="mx-auto grid h-10 w-10 place-items-center rounded-full border border-primary bg-primary/20 text-xs font-black text-primary shadow-[0_0_15px_rgba(232,185,73,0.3)]">
+                  <div className="rounded-xl border border-[#303136] bg-[#1C1D21] p-6 text-center shadow-md hover:border-[#F7A600]/50 transition-colors duration-200">
+                    <div className="mx-auto grid h-10 w-10 place-items-center rounded-full border border-primary bg-primary/20 text-xs font-black text-primary shadow-[0_0_15px_rgba(247,166,0,0.16)]">
                       {s.step}
                     </div>
                     <h3 className="mt-4 font-extrabold text-foreground text-sm tracking-wider">{s.title}</h3>
@@ -2037,19 +2037,19 @@ function PackagesPage() {
               exit={{ scale: 0.95, opacity: 0, y: 20 }}
               transition={{ duration: 0.3 }}
               onClick={(e) => e.stopPropagation()}
-              className="relative w-full max-w-xl overflow-hidden rounded-3xl border border-primary/50 bg-[#0d1110] p-6 sm:p-8 shadow-[0_0_60px_rgba(232,185,73,0.3)] font-sans"
+              className="relative w-full max-w-xl overflow-hidden rounded-2xl border border-[#303136] bg-[#1C1D21] p-6 sm:p-8 shadow-2xl font-sans"
             >
               {/* Close Button */}
               <button
                 onClick={() => setModalOpen(false)}
-                className="absolute right-5 top-5 grid h-8 w-8 place-items-center rounded-full border border-white/10 bg-white/5 text-muted-foreground hover:text-foreground hover:border-primary"
+                className="absolute right-5 top-5 grid h-8 w-8 place-items-center rounded-full border border-[#303136] bg-white/5 text-muted-foreground hover:text-foreground hover:border-primary"
                 data-testid="button-modal-close"
               >
                 <X size={16} />
               </button>
 
               {/* Top Live Tier Switcher Tabs */}
-              <div className="flex flex-wrap gap-1.5 border-b border-white/10 pb-4 pr-8">
+              <div className="flex flex-wrap gap-1.5 border-b border-[#303136] pb-4 pr-8">
                 {packages.map((p) => (
                   <button
                     key={p.name}
@@ -2057,7 +2057,7 @@ function PackagesPage() {
                     className={`rounded-lg border px-3 py-1.5 text-[10px] font-bold uppercase transition-all ${
                       modalTier === p.name
                         ? 'border-primary bg-primary/20 text-primary shadow-sm'
-                        : 'border-white/10 bg-white/5 text-muted-foreground hover:border-primary/40'
+                        : 'border-[#303136] bg-white/5 text-muted-foreground hover:border-primary/40'
                     }`}
                     data-testid={`modal-tab-${p.name.toLowerCase()}`}
                   >
@@ -2081,20 +2081,20 @@ function PackagesPage() {
               </div>
 
               {/* Detailed Breakdown */}
-              <div className="mt-6 space-y-3 rounded-2xl border border-white/10 bg-white/[0.03] p-5 text-xs">
-                <div className="flex justify-between items-center border-b border-white/10 pb-2">
+              <div className="mt-6 space-y-3 rounded-2xl border border-[#303136] bg-white/[0.03] p-5 text-xs">
+                <div className="flex justify-between items-center border-b border-[#303136] pb-2">
                   <span className="text-muted-foreground">TOTAL ROI</span>
                   <strong className="text-sm font-extrabold text-primary">{modalTierData.roi}</strong>
                 </div>
-                <div className="flex justify-between items-center border-b border-white/10 pb-2">
+                <div className="flex justify-between items-center border-b border-[#303136] pb-2">
                   <span className="text-muted-foreground">TOTAL RETURN</span>
                   <strong className="text-foreground font-bold">{modalTierData.returnAmount}</strong>
                 </div>
-                <div className="flex justify-between items-center border-b border-white/10 pb-2">
+                <div className="flex justify-between items-center border-b border-[#303136] pb-2">
                   <span className="text-muted-foreground">DURATION</span>
                   <span className="text-foreground">{modalTierData.duration}</span>
                 </div>
-                <div className="flex justify-between items-center border-b border-white/10 pb-2">
+                <div className="flex justify-between items-center border-b border-[#303136] pb-2">
                   <span className="text-muted-foreground">DAILY ROI</span>
                   <span className="font-bold text-primary">{modalTierData.daily}</span>
                 </div>
@@ -2119,14 +2119,14 @@ function PackagesPage() {
                       setLocation('/login');
                     }
                   }}
-                  className="flex-1 rounded-xl bg-primary py-3.5 px-4 text-xs font-bold uppercase tracking-wider text-primary-foreground shadow-[0_0_20px_rgba(232,185,73,0.3)] hover:bg-[#f5c542]"
+                  className="flex-1 rounded-xl bg-primary py-3.5 px-4 text-xs font-bold uppercase tracking-wider text-primary-foreground shadow-[0_0_20px_rgba(247,166,0,0.16)] hover:bg-[#FFB800]"
                   data-testid="button-modal-proceed"
                 >
                   Proceed to Activation →
                 </button>
                 <button
                   onClick={() => setModalOpen(false)}
-                  className="rounded-xl border border-white/10 bg-white/5 py-3.5 px-5 text-xs font-semibold uppercase tracking-wider text-foreground hover:border-primary/50 hover:bg-primary/10 hover:text-primary"
+                  className="rounded-xl border border-[#303136] bg-white/5 py-3.5 px-5 text-xs font-semibold uppercase tracking-wider text-foreground hover:border-primary/50 hover:bg-primary/10 hover:text-primary"
                   data-testid="button-modal-close-action"
                 >
                   Close
@@ -2166,10 +2166,10 @@ function ContactPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#08090a] text-foreground font-sans selection:bg-primary selection:text-primary-foreground pb-20">
+    <div className="min-h-screen bg-[#0D0E10] text-foreground font-sans selection:bg-primary selection:text-primary-foreground pb-20">
       
       {/* 🚀 1. HERO HEADER */}
-      <section className="relative overflow-hidden border-b border-border/60 bg-gradient-to-b from-[#0b0e0d] via-[#090c0a] to-[#08090a] py-12 lg:py-16">
+      <section className="relative overflow-hidden border-b border-border/60 bg-gradient-to-b from-[#0D0E10] via-[#0D0E10] to-[#0D0E10] py-12 lg:py-16">
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[700px] h-[300px] bg-primary/10 blur-[100px] pointer-events-none rounded-full" />
 
         <div className="relative z-10 mx-auto max-w-5xl px-5 text-center lg:px-8">
@@ -2220,7 +2220,7 @@ function ContactPage() {
                     className="rounded-lg border border-border/70 bg-secondary/80 px-2.5 py-1.5 text-xs text-muted-foreground hover:text-foreground hover:border-primary/50 transition-all flex items-center gap-1.5 shrink-0"
                     title="Copy Email"
                   >
-                    {copiedEmail === 'support@nexatraders.com' ? <Check size={13} className="text-emerald-400" /> : <Copy size={13} />}
+                    {copiedEmail === 'support@nexatraders.com' ? <Check size={13} className="text-[#20B26C]" /> : <Copy size={13} />}
                     {copiedEmail === 'support@nexatraders.com' ? 'Copied' : 'Copy'}
                   </button>
                 </div>
@@ -2245,7 +2245,7 @@ function ContactPage() {
                     className="rounded-lg border border-border/70 bg-secondary/80 px-2.5 py-1.5 text-xs text-muted-foreground hover:text-foreground hover:border-primary/50 transition-all flex items-center gap-1.5 shrink-0"
                     title="Copy Email"
                   >
-                    {copiedEmail === 'compliance@nexatraders.com' ? <Check size={13} className="text-emerald-400" /> : <Copy size={13} />}
+                    {copiedEmail === 'compliance@nexatraders.com' ? <Check size={13} className="text-[#20B26C]" /> : <Copy size={13} />}
                     {copiedEmail === 'compliance@nexatraders.com' ? 'Copied' : 'Copy'}
                   </button>
                 </div>
@@ -2280,7 +2280,7 @@ function ContactPage() {
           <div id="contact-form" className="rounded-2xl border border-border/80 bg-card/60 p-6 sm:p-8 backdrop-blur-xl shadow-xl">
             {sent ? (
               <div className="py-12 text-center flex flex-col items-center justify-center">
-                <div className="w-14 h-14 rounded-full bg-emerald-500/10 text-emerald-400 flex items-center justify-center mb-4 border border-emerald-500/30">
+                <div className="w-14 h-14 rounded-full bg-[#20B26C]/10 text-[#20B26C] flex items-center justify-center mb-4 border border-[#20B26C]/30">
                   <Check size={28} />
                 </div>
                 <h3 className="text-xl font-bold text-foreground">Message received</h3>
@@ -2338,12 +2338,12 @@ function ContactPage() {
                     className="w-full rounded-lg border border-border bg-secondary/50 px-3.5 py-2.5 text-xs text-foreground outline-none focus:border-primary/80 focus:bg-secondary/90 transition-colors font-sans"
                     data-testid="select-contact-topic"
                   >
-                    <option value="Understanding Arbitrage Packages" className="bg-[#08090a]">Packages & Yield Strategy</option>
-                    <option value="Deposit & Withdrawal Assistance" className="bg-[#08090a]">Deposit & Withdrawal Help</option>
-                    <option value="Account & Security Inquiry" className="bg-[#08090a]">Account, Password & 2FA</option>
-                    <option value="API & Technical Questions" className="bg-[#08090a]">AI Trading & Technical Questions</option>
-                    <option value="Security and compliance" className="bg-[#08090a]">Legal & Compliance Desk</option>
-                    <option value="General Question" className="bg-[#08090a]">General Inquiry</option>
+                    <option value="Understanding Arbitrage Packages" className="bg-[#0D0E10]">Packages & Yield Strategy</option>
+                    <option value="Deposit & Withdrawal Assistance" className="bg-[#0D0E10]">Deposit & Withdrawal Help</option>
+                    <option value="Account & Security Inquiry" className="bg-[#0D0E10]">Account, Password & 2FA</option>
+                    <option value="API & Technical Questions" className="bg-[#0D0E10]">AI Trading & Technical Questions</option>
+                    <option value="Security and compliance" className="bg-[#0D0E10]">Legal & Compliance Desk</option>
+                    <option value="General Question" className="bg-[#0D0E10]">General Inquiry</option>
                   </select>
                 </div>
 
@@ -2363,7 +2363,7 @@ function ContactPage() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full rounded-lg bg-primary py-3 text-xs font-bold text-primary-foreground hover:bg-[#f3cc68] transition-colors flex items-center justify-center gap-2 shadow-md"
+                  className="w-full rounded-lg bg-primary py-3 text-xs font-bold text-primary-foreground hover:bg-[#FFB800] transition-colors flex items-center justify-center gap-2 shadow-md"
                   data-testid="button-submit-contact"
                 >
                   {loading ? (
@@ -2691,13 +2691,13 @@ function AuthPage({ mode }: { mode: 'login' | 'register' }) {
               </div>
 
               {otpSuccessNotice && (
-                <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3 text-xs font-sans text-emerald-400 flex items-center gap-2">
+                <div className="rounded-xl border border-[#20B26C]/40 bg-[#20B26C]/10 p-3 text-xs font-sans text-[#20B26C] flex items-center gap-2">
                   <CheckCircle2 size={16} /> {otpSuccessNotice}
                 </div>
               )}
 
               {authError && (
-                <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs font-sans text-rose-400 flex items-center gap-2">
+                <div className="rounded-xl border border-[#F6465D]/40 bg-[#F6465D]/10 p-3 text-xs font-sans text-[#F6465D] flex items-center gap-2">
                   <AlertCircle size={16} /> {authError}
                 </div>
               )}
@@ -2729,7 +2729,7 @@ function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                 <button
                   type="submit"
                   disabled={loading || otpDigits.join('').length < 6}
-                  className="w-full rounded-lg bg-primary px-4 py-3.5 text-sm font-semibold text-primary-foreground hover:bg-[#f3cc68] transition-all flex items-center justify-center gap-2 disabled:opacity-50 shadow-[0_0_20px_rgba(232,185,73,0.3)]"
+                  className="w-full rounded-lg bg-primary px-4 py-3.5 text-sm font-semibold text-primary-foreground hover:bg-[#FFB800] transition-all flex items-center justify-center gap-2 disabled:opacity-50 shadow-[0_0_20px_rgba(247,166,0,0.16)]"
                 >
                   {loading ? (
                     <span>Verifying OTP Code...</span>
@@ -2781,13 +2781,13 @@ function AuthPage({ mode }: { mode: 'login' | 'register' }) {
               )}
 
               {isRegister && refCodeNotice && (
-                <div className="rounded-xl border border-yellow-500/40 bg-yellow-500/10 p-3 font-sans text-xs text-yellow-400 flex items-center gap-2">
+                <div className="rounded-xl border border-[#F7A600]/40 bg-[#F7A600]/10 p-3 font-sans text-xs text-[#F7A600] flex items-center gap-2">
                   <AlertCircle size={16} /> {refCodeNotice}
                 </div>
               )}
 
               {authError && (
-                <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-4 text-xs font-sans text-rose-400 space-y-2">
+                <div className="rounded-xl border border-[#F6465D]/40 bg-[#F6465D]/10 p-4 text-xs font-sans text-[#F6465D] space-y-2">
                   <div className="flex items-center gap-2 font-bold">
                     <AlertCircle size={16} /> {authError}
                   </div>
@@ -2798,7 +2798,7 @@ function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                         setAuthError('');
                         setLocation('/register');
                       }}
-                      className="w-full rounded-lg bg-primary py-2 text-xs font-bold text-primary-foreground hover:bg-[#f3cc68] transition-all mt-1"
+                      className="w-full rounded-lg bg-primary py-2 text-xs font-bold text-primary-foreground hover:bg-[#FFB800] transition-all mt-1"
                     >
                       Click Here to Sign Up (Create Account)
                     </button>
@@ -2877,7 +2877,7 @@ function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="mt-2 w-full rounded-lg bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground hover:bg-[#f3cc68] transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                  className="mt-2 w-full rounded-lg bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground hover:bg-[#FFB800] transition-all flex items-center justify-center gap-2 disabled:opacity-50"
                   data-testid={`button-auth-${mode}`}
                 >
                   {loading ? (
@@ -3164,7 +3164,7 @@ function TradesPage() {
         <div className="mb-5 sm:mb-6">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-0.5">
             <div className="flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-emerald-500" />
+              <span className="h-2 w-2 rounded-full bg-[#20B26C]" />
               <span className="font-sans text-[11px] sm:text-xs font-semibold uppercase tracking-[0.14em] text-foreground/90">
                 Spot Market Watch
               </span>
@@ -3190,10 +3190,10 @@ function TradesPage() {
 
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-5">
             {[
-              { symbol: 'BTC', name: 'Bitcoin', icon: '₿', accent: 'text-amber-400 bg-amber-500/10 border-amber-500/20', pair: 'BTC/USDT', fallback: 96450 },
+              { symbol: 'BTC', name: 'Bitcoin', icon: '₿', accent: 'text-[#F7A600] bg-[#F7A600]/10 border-[#F7A600]/20', pair: 'BTC/USDT', fallback: 96450 },
               { symbol: 'ETH', name: 'Ethereum', icon: 'Ξ', accent: 'text-slate-200 bg-slate-400/10 border-slate-400/20', pair: 'ETH/USDT', fallback: 3450 },
               { symbol: 'SOL', name: 'Solana', icon: '◎', accent: 'text-teal-300 bg-teal-500/10 border-teal-500/20', pair: 'SOL/USDC', fallback: 198 },
-              { symbol: 'BNB', name: 'BNB', icon: '◆', accent: 'text-yellow-400 bg-yellow-500/10 border-yellow-500/20', pair: 'BNB/USDT', fallback: 672 },
+              { symbol: 'BNB', name: 'BNB', icon: '◆', accent: 'text-[#F7A600] bg-[#F7A600]/10 border-[#F7A600]/20', pair: 'BNB/USDT', fallback: 672 },
               { symbol: 'XRP', name: 'XRP', icon: '✕', accent: 'text-zinc-200 bg-zinc-400/10 border-zinc-400/20', pair: 'XRP/USDT', fallback: 1.484 },
             ].map((asset) => {
               const price = liveMarketPrices[asset.pair] || asset.fallback;
@@ -3223,7 +3223,7 @@ function TradesPage() {
                 ? Math.max(4, Math.min(96, ((price - meta!.low!) / (meta!.high! - meta!.low!)) * 100))
                 : 55;
 
-              const strokeColor = isUp ? '#34d399' : '#fb7185';
+              const strokeColor = isUp ? '#20B26C' : '#F6465D';
 
               return (
                 <button
@@ -3232,8 +3232,8 @@ function TradesPage() {
                   onClick={() => setSelectedPair(isSelected ? 'All' : asset.pair)}
                   className={`group relative flex flex-col justify-between rounded-xl border p-3 sm:p-3.5 text-left transition-all duration-200 last:col-span-2 sm:last:col-span-1 ${
                     isSelected
-                      ? 'border-primary/70 bg-[#141714] shadow-[0_6px_24px_rgba(232,185,73,0.12)]'
-                      : 'border-white/10 bg-[#0d100f] hover:border-white/25 hover:bg-[#121614]'
+                      ? 'border-[#F7A600] bg-[#24262B]'
+                      : 'border-[#303136] bg-[#17181C] hover:border-white/25 hover:bg-[#1C1D21]'
                   }`}
                 >
                   {/* Top Row: Coin Emblem + Symbol + 24h % */}
@@ -3258,8 +3258,8 @@ function TradesPage() {
                       <span
                         className={`shrink-0 rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums ${
                           isUp
-                            ? 'bg-emerald-500/10 text-emerald-400'
-                            : 'bg-rose-500/10 text-rose-400'
+                            ? 'bg-[#20B26C]/10 text-[#20B26C]'
+                            : 'bg-[#F6465D]/10 text-[#F6465D]'
                         }`}
                       >
                         {isUp ? '+' : ''}
@@ -3276,9 +3276,9 @@ function TradesPage() {
                       <div
                         className={`font-sans text-sm sm:text-base font-bold tracking-tight tabular-nums transition-colors duration-300 truncate ${
                           meta?.dir === 'up'
-                            ? 'text-emerald-300'
+                            ? 'text-[#20B26C]'
                             : meta?.dir === 'down'
-                            ? 'text-rose-300'
+                            ? 'text-[#F6465D]'
                             : 'text-foreground'
                         }`}
                       >
@@ -3320,7 +3320,7 @@ function TradesPage() {
                         style={{ width: `${rangePct}%` }}
                       />
                       <span
-                        className="absolute top-1/2 h-2 w-2 -translate-y-1/2 rounded-full border border-[#0d100f] bg-primary transition-all duration-500"
+                        className="absolute top-1/2 h-2 w-2 -translate-y-1/2 rounded-full border border-[#17181C] bg-primary transition-all duration-500"
                         style={{ left: `calc(${rangePct}% - 4px)` }}
                       />
                     </div>
@@ -3332,7 +3332,7 @@ function TradesPage() {
         </div>
         {/* Filter & Live Ticker Controls */}
         <div className="mt-5 sm:mt-6 flex flex-col gap-3 sm:gap-4 rounded-2xl border border-border bg-card/60 p-3 sm:p-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex items-center gap-1 overflow-x-auto no-scrollbar p-1 rounded-xl bg-secondary/50 border border-white/10 backdrop-blur-md sm:inline-flex sm:flex-wrap sm:gap-1.5">
+          <div className="flex items-center gap-1 overflow-x-auto no-scrollbar p-1 rounded-xl bg-secondary/50 border border-[#303136] backdrop-blur-md sm:inline-flex sm:flex-wrap sm:gap-1.5">
             {['All', 'BTC/USDT', 'ETH/USDT', 'SOL/USDC', 'BNB/USDT', 'XRP/USDT'].map((p) => (
               <button
                 key={p}
@@ -3404,7 +3404,7 @@ function TradesPage() {
                 </div>
 
                 {/* Row 2: Buy Exchange -> Sell Exchange */}
-                <div className="mt-2.5 grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-xl border border-white/[0.06] bg-[#0a0d0c] px-2.5 py-2">
+                <div className="mt-2.5 grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-xl border border-white/[0.06] bg-[#0D0E10] px-2.5 py-2">
                   <div className="flex items-center gap-1.5 min-w-0">
                     <ExchangeLogoIcon name={t.buyEx} />
                     <div className="min-w-0">
@@ -3583,7 +3583,7 @@ function TradesPage() {
       {/* Trade Inspector Modal */}
       {selectedTrade && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-lg rounded-2xl border border-primary/40 bg-[#0d1010] p-6 shadow-2xl font-sans text-xs">
+          <div className="w-full max-w-lg rounded-2xl border border-primary/40 bg-[#17181C] p-6 shadow-2xl font-sans text-xs">
             <div className="flex items-center justify-between border-b border-border pb-4">
               <div className="flex items-center gap-2">
                 <span className="h-2.5 w-2.5 rounded-full bg-accent animate-pulse-signal" />
@@ -3634,7 +3634,7 @@ function TradesPage() {
             <div className="mt-6 flex justify-end">
               <button
                 onClick={() => setSelectedTrade(null)}
-                className="rounded-lg bg-primary px-4 py-2 text-xs font-bold text-primary-foreground hover:bg-[#f3cc68]"
+                className="rounded-lg bg-primary px-4 py-2 text-xs font-bold text-primary-foreground hover:bg-[#FFB800]"
                 data-testid="button-close-telemetry"
               >
                 Close Telemetry

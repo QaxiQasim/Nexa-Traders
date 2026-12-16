@@ -34,49 +34,74 @@
   --font-sans: var(--app-font-sans);
   --font-display: var(--app-font-display);
   --font-mono: var(--app-font-mono);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 4px);
+  --radius-xl: calc(var(--radius) + 8px);
 }
 
 :root {
   color-scheme: dark;
-  --background: 220 15% 5%;
-  --foreground: 42 23% 92%;
-  --card: 220 14% 8%;
-  --card-foreground: 42 23% 92%;
-  --card-border: 220 12% 17%;
-  --border: 220 12% 17%;
-  --input: 220 12% 21%;
-  --ring: 43 96% 57%;
-  --primary: 43 96% 57%;
-  --primary-foreground: 220 15% 5%;
-  --secondary: 220 13% 13%;
-  --secondary-foreground: 42 23% 92%;
-  --muted: 220 13% 11%;
-  --muted-foreground: 220 8% 61%;
-  --accent: 157 53% 47%;
-  --accent-foreground: 220 15% 5%;
-  --destructive: 1 76% 61%;
-  --destructive-foreground: 42 23% 92%;
-  --chart-1: 43 96% 57%;
-  --chart-2: 157 53% 47%;
-  --chart-3: 22 91% 62%;
-  --chart-4: 202 74% 56%;
-  --chart-5: 280 60% 66%;
-  --sidebar: 220 15% 6%;
-  --sidebar-foreground: 42 23% 92%;
-  --sidebar-border: 220 12% 17%;
-  --sidebar-primary: 43 96% 57%;
-  --sidebar-primary-foreground: 220 15% 5%;
-  --sidebar-accent: 220 13% 11%;
-  --sidebar-accent-foreground: 42 23% 92%;
-  --sidebar-ring: 43 96% 57%;
+
+  /* Nexa Traders Centralised Black / Orange / White Design Tokens */
+  --nx-primary: #F7A600;
+  --nx-primary-hover: #FFB800;
+  --nx-bg-main: #0D0E10;
+  --nx-bg-secondary: #17181C;
+  --nx-bg-card: #1C1D21;
+  --nx-bg-elevated: #24262B;
+  --nx-text-primary: #FFFFFF;
+  --nx-text-secondary: #A6A8B0;
+  --nx-text-muted: #92959F;
+  --nx-border: #303136;
+  --nx-input-bg: #17181C;
+  --nx-success: #20B26C;
+  --nx-error: #F6465D;
+  --nx-warning: #F7A600;
+
+  /* Tailwind / Shadcn HSL Variable Mapping (Exact Matches) */
+  --background: 220 10.3% 5.7%;           /* #0D0E10 */
+  --foreground: 0 0% 100%;                /* #FFFFFF */
+  --card: 228 8.2% 12%;                   /* #1C1D21 */
+  --card-foreground: 0 0% 100%;           /* #FFFFFF */
+  --card-border: 230 5.9% 20%;            /* #303136 */
+  --popover: 223 8.9% 15.5%;              /* #24262B */
+  --popover-foreground: 0 0% 100%;        /* #FFFFFF */
+  --border: 230 5.9% 20%;                 /* #303136 */
+  --input: 228 9.8% 10%;                  /* #17181C */
+  --ring: 40.4 100% 48.4%;                /* #F7A600 */
+  --primary: 40.4 100% 48.4%;             /* #F7A600 */
+  --primary-foreground: 220 10.3% 5.7%;   /* #0D0E10 */
+  --secondary: 228 9.8% 10%;              /* #17181C */
+  --secondary-foreground: 0 0% 100%;      /* #FFFFFF */
+  --muted: 223 8.9% 15.5%;                /* #24262B */
+  --muted-foreground: 228 6.8% 67.1%;     /* #A6A8B0 */
+  --accent: 151.2 69.5% 41.2%;            /* #20B26C (Success / Profit) */
+  --accent-foreground: 220 10.3% 5.7%;    /* #0D0E10 */
+  --destructive: 352.2 90.7% 62%;         /* #F6465D (Error / Loss) */
+  --destructive-foreground: 0 0% 100%;    /* #FFFFFF */
+
+  /* Charts */
+  --chart-1: 40.4 100% 48.4%;             /* #F7A600 */
+  --chart-2: 151.2 69.5% 41.2%;           /* #20B26C */
+  --chart-3: 352.2 90.7% 62%;             /* #F6465D */
+  --chart-4: 228 6.8% 67.1%;              /* #A6A8B0 */
+  --chart-5: 43.3 100% 50%;               /* #FFB800 */
+
+  /* Sidebar */
+  --sidebar: 228 9.8% 10%;                /* #17181C */
+  --sidebar-foreground: 0 0% 100%;        /* #FFFFFF */
+  --sidebar-border: 230 5.9% 20%;         /* #303136 */
+  --sidebar-primary: 40.4 100% 48.4%;     /* #F7A600 */
+  --sidebar-primary-foreground: 220 10.3% 5.7%;
+  --sidebar-accent: 228 8.2% 12%;         /* #1C1D21 */
+  --sidebar-accent-foreground: 0 0% 100%;
+  --sidebar-ring: 40.4 100% 48.4%;
+
   --app-font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --app-font-display: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --app-font-mono: 'JetBrains Mono', 'Inter', monospace;
-  --radius: 0.75rem;
+  --radius: 0.5rem; /* 8px FinTech crisp radius */
   --tracking-normal: 0em;
   --spacing: 0.25rem;
 }
@@ -95,28 +120,47 @@
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
     font-family: var(--app-font-sans);
+    background-color: var(--nx-bg-main);
+    color: var(--nx-text-primary);
   }
   body {
     @apply font-sans antialiased bg-background text-foreground;
     min-width: 320px;
     overflow-x: clip;
     -webkit-tap-highlight-color: transparent;
-    letter-spacing: -0.012em;
+    letter-spacing: -0.011em;
     line-height: 1.55;
     font-family: var(--app-font-sans);
+    background-color: var(--nx-bg-main);
     background-image:
-      linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+      linear-gradient(rgba(255, 255, 255, 0.018) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.018) 1px, transparent 1px);
     background-size: 56px 56px;
   }
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--app-font-display);
+    color: var(--nx-text-primary);
     font-weight: 700;
     letter-spacing: -0.025em;
     text-wrap: balance;
   }
-  button, a, input, textarea, select { font: inherit; }
-  ::selection { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
+  button, a, input, textarea, select {
+    font: inherit;
+    transition-duration: 200ms;
+  }
+  input:focus-visible, textarea:focus-visible, select:focus-visible {
+    border-color: var(--nx-primary);
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(247, 166, 0, 0.2);
+  }
+  button:focus-visible, a:focus-visible {
+    outline: 2px solid var(--nx-primary);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--nx-primary);
+    color: var(--nx-bg-main);
+  }
 }
 
 @layer utilities {
@@ -125,17 +169,19 @@
   .font-display { font-family: var(--app-font-display); }
   .font-mono { font-family: var(--app-font-mono); font-variant-numeric: tabular-nums; }
   .text-balance { text-wrap: balance; }
-  .signal-text { color: hsl(var(--primary)); }
-  .positive-text { color: hsl(var(--accent)); }
+  .signal-text { color: var(--nx-primary); }
+  .positive-text { color: var(--nx-success); }
+  .negative-text { color: var(--nx-error); }
   .glass {
-    background: linear-gradient(135deg, rgba(24, 27, 29, 0.92), rgba(14, 16, 18, 0.78));
-    backdrop-filter: blur(18px);
+    background: rgba(28, 29, 33, 0.92);
+    border-color: var(--nx-border);
+    backdrop-filter: blur(16px);
   }
   .grid-fade {
     background-image:
-      linear-gradient(rgba(232, 185, 73, 0.045) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(232, 185, 73, 0.045) 1px, transparent 1px);
-    background-size: 32px 32px;
+      linear-gradient(rgba(247, 166, 0, 0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(247, 166, 0, 0.04) 1px, transparent 1px);
+    background-size: 36px 36px;
     mask-image: linear-gradient(to bottom, black, transparent 88%);
   }
   .scanlines::after {
@@ -143,13 +189,38 @@
     position: absolute;
     inset: 0;
     pointer-events: none;
-    opacity: .055;
-    background: repeating-linear-gradient(to bottom, transparent 0, transparent 3px, rgba(255,255,255,.24) 4px);
+    opacity: .03;
+    background: repeating-linear-gradient(to bottom, transparent 0, transparent 3px, rgba(255,255,255,.18) 4px);
   }
-  .gold-rule { background: linear-gradient(90deg, transparent, hsl(var(--primary)), transparent); }
-  .soft-shadow { box-shadow: 0 24px 80px rgba(0, 0, 0, .32); }
+  .gold-rule { background: linear-gradient(90deg, transparent, var(--nx-primary), transparent); }
+  .soft-shadow { box-shadow: 0 12px 32px rgba(0, 0, 0, .4); }
   .hover-lift { transition: transform .25s ease, border-color .25s ease, background-color .25s ease; }
-  .hover-lift:hover { transform: translateY(-4px); border-color: rgba(232,185,73,.45); }
+  .hover-lift:hover { transform: translateY(-3px); border-color: rgba(247, 166, 0, 0.5); }
+
+  /* Reusable Bybit-Inspired FinTech Button Primitives */
+  .btn-nx-primary {
+    background-color: var(--nx-primary);
+    color: var(--nx-bg-main);
+    border-radius: 8px;
+    font-weight: 600;
+    transition: background-color 200ms ease, transform 200ms ease;
+  }
+  .btn-nx-primary:hover:not(:disabled) {
+    background-color: var(--nx-primary-hover);
+  }
+  .btn-nx-secondary {
+    background-color: transparent;
+    color: var(--nx-primary);
+    border: 1px solid var(--nx-primary);
+    border-radius: 8px;
+    font-weight: 600;
+    transition: background-color 200ms ease, border-color 200ms ease, color 200ms ease;
+  }
+  .btn-nx-secondary:hover:not(:disabled) {
+    background-color: rgba(247, 166, 0, 0.12);
+    border-color: var(--nx-primary-hover);
+    color: var(--nx-primary-hover);
+  }
 }
 
 @keyframes pulse-signal {

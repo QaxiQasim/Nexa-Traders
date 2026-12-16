@@ -293,7 +293,7 @@ export function AdminUsers({
   return (
     <div className="space-y-6 font-sans text-xs">
       {/* Header & Controls */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/10 pb-6">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#303136] pb-6">
         <div>
           <h2 className="text-2xl font-black font-sans tracking-tight text-foreground flex items-center gap-2">
             <Users className="text-primary" size={24} /> Registered User Directory
@@ -312,14 +312,14 @@ export function AdminUsers({
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Search User ID (NT-...), Name, Email..."
-              className="w-full rounded-xl border border-white/15 bg-white/[0.03] pl-10 pr-4 py-2.5 text-xs text-foreground outline-none focus:border-primary"
+              className="w-full rounded-xl border border-[#303136] bg-white/[0.03] pl-10 pr-4 py-2.5 text-xs text-foreground outline-none focus:border-primary"
             />
           </div>
 
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="rounded-xl border border-white/15 bg-[#0c100e] px-3.5 py-2.5 text-xs text-foreground outline-none focus:border-primary"
+            className="rounded-xl border border-[#303136] bg-[#1C1D21] px-3.5 py-2.5 text-xs text-foreground outline-none focus:border-primary"
           >
             <option value="ALL">All Statuses</option>
             <option value="ACTIVE">Active Users</option>
@@ -339,10 +339,10 @@ export function AdminUsers({
       </div>
 
       {/* User Directory Table */}
-      <div className="rounded-3xl border border-white/10 bg-[#0c100e] p-6 backdrop-blur-2xl shadow-xl overflow-x-auto">
+      <div className="rounded-3xl border border-[#303136] bg-[#1C1D21] p-6 backdrop-blur-2xl shadow-xl overflow-x-auto">
         <table className="w-full text-left">
           <thead>
-            <tr className="border-b border-white/10 text-muted-foreground text-[11px] uppercase">
+            <tr className="border-b border-[#303136] text-muted-foreground text-[11px] uppercase">
               <th className="pb-3 px-4">Unique User ID</th>
               <th className="pb-3 px-4">User Details</th>
               <th className="pb-3 px-4">Registration Date & Time (UTC)</th>
@@ -352,7 +352,7 @@ export function AdminUsers({
               <th className="pb-3 px-4 text-right">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-white/5">
+          <tbody className="divide-y divide-[#303136]/60">
             {filteredUsers.length === 0 ? (
               <tr>
                 <td colSpan={7} className="py-10 text-center text-muted-foreground">
@@ -391,10 +391,10 @@ export function AdminUsers({
                           user.kyc_status === 'APPROVED'
                             ? 'bg-accent/15 text-accent border-accent/30'
                             : user.kyc_status === 'PENDING'
-                            ? 'bg-yellow-500/15 text-yellow-400 border-yellow-500/30'
+                            ? 'bg-[#F7A600]/15 text-[#F7A600] border-[#F7A600]/30'
                             : user.kyc_status === 'REJECTED'
-                            ? 'bg-rose-500/15 text-rose-400 border-rose-500/30'
-                            : 'bg-white/10 text-muted-foreground border-white/20'
+                            ? 'bg-[#F6465D]/15 text-[#F6465D] border-[#F6465D]/30'
+                            : 'bg-white/10 text-muted-foreground border-[#303136]'
                         }`}
                       >
                         {user.kyc_status || 'UNVERIFIED'}
@@ -427,9 +427,9 @@ export function AdminUsers({
       {/* 360° USER DETAILS DRAWER / MODAL */}
       {selectedUserObj && (
         <div className="fixed inset-0 z-50 flex items-center justify-end bg-black/80 p-3 sm:p-4 backdrop-blur-md">
-          <div className="w-full max-w-3xl h-full max-h-[94vh] overflow-y-auto rounded-3xl border border-white/15 bg-[#0c100e] p-5 sm:p-8 shadow-2xl space-y-6 relative font-sans">
+          <div className="w-full max-w-3xl h-full max-h-[94vh] overflow-y-auto rounded-3xl border border-[#303136] bg-[#1C1D21] p-5 sm:p-8 shadow-2xl space-y-6 relative font-sans">
             {/* Header */}
-            <div className="flex items-start justify-between border-b border-white/10 pb-4 gap-3">
+            <div className="flex items-start justify-between border-b border-[#303136] pb-4 gap-3">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="rounded-lg border border-primary/40 bg-primary/15 px-2.5 py-0.5 text-[11px] font-black text-primary">
@@ -467,7 +467,7 @@ export function AdminUsers({
                 className={`rounded-2xl border p-3.5 text-xs font-semibold ${
                   drawerNotice.type === 'success'
                     ? 'border-accent/40 bg-accent/10 text-accent'
-                    : 'border-rose-500/40 bg-rose-500/10 text-rose-400'
+                    : 'border-[#F6465D]/40 bg-[#F6465D]/10 text-[#F6465D]'
                 }`}
               >
                 {drawerNotice.text}
@@ -488,7 +488,7 @@ export function AdminUsers({
                 <span className="text-[10px] uppercase text-muted-foreground block font-bold">Total Withdrawn</span>
                 <strong className="text-base font-black text-orange-400">${displayWithdrawals.toFixed(2)}</strong>
                 {displayPendingW > 0 && (
-                  <span className="block text-[9px] text-rose-400 font-bold">Pending: ${displayPendingW.toFixed(2)}</span>
+                  <span className="block text-[9px] text-[#F6465D] font-bold">Pending: ${displayPendingW.toFixed(2)}</span>
                 )}
               </div>
               <div className="rounded-2xl border border-purple-500/30 bg-purple-500/5 p-3.5">
@@ -499,25 +499,25 @@ export function AdminUsers({
                 <span className="text-[10px] uppercase text-muted-foreground block font-bold">Daily ROI Received</span>
                 <strong className="text-base font-black text-primary">${displayRoiTotal.toFixed(2)}</strong>
               </div>
-              <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-3.5">
+              <div className="rounded-2xl border border-[#20B26C]/30 bg-[#20B26C]/5 p-3.5">
                 <span className="text-[10px] uppercase text-muted-foreground block font-bold">Referral Bonuses</span>
-                <strong className="text-base font-black text-emerald-400">${displayRefBonusTotal.toFixed(2)}</strong>
+                <strong className="text-base font-black text-[#20B26C]">${displayRefBonusTotal.toFixed(2)}</strong>
               </div>
               <div className="rounded-2xl border border-blue-500/30 bg-blue-500/5 p-3.5">
                 <span className="text-[10px] uppercase text-muted-foreground block font-bold">Referred Users</span>
                 <strong className="text-base font-black text-blue-400">{displayReferredUsers.length} Users</strong>
               </div>
-              <div className="rounded-2xl border border-white/10 bg-white/5 p-3.5">
+              <div className="rounded-2xl border border-[#303136] bg-white/5 p-3.5">
                 <span className="text-[10px] uppercase text-muted-foreground block font-bold">KYC Status</span>
                 <span
                   className={`inline-block mt-0.5 rounded-full px-2 py-0.5 text-[10px] font-black uppercase border ${
                     displayKycStatus === 'APPROVED'
                       ? 'bg-accent/20 text-accent border-accent/40'
                       : displayKycStatus === 'PENDING'
-                      ? 'bg-yellow-500/20 text-yellow-400 border-yellow-500/40'
+                      ? 'bg-[#F7A600]/20 text-[#F7A600] border-[#F7A600]/40'
                       : displayKycStatus === 'REJECTED'
-                      ? 'bg-rose-500/20 text-rose-400 border-rose-500/40'
-                      : 'bg-white/10 text-muted-foreground border-white/20'
+                      ? 'bg-[#F6465D]/20 text-[#F6465D] border-[#F6465D]/40'
+                      : 'bg-white/10 text-muted-foreground border-[#303136]'
                   }`}
                 >
                   {displayKycStatus}
@@ -527,7 +527,7 @@ export function AdminUsers({
 
             {/* KYC Document Summary if present */}
             {kycDetail && (
-              <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-4 space-y-2">
+              <div className="rounded-2xl border border-[#303136] bg-white/[0.02] p-4 space-y-2">
                 <h4 className="text-xs font-bold text-foreground uppercase tracking-wider flex items-center gap-2">
                   <ShieldCheck size={15} className="text-accent" /> Submitted KYC Verification
                 </h4>
@@ -549,7 +549,7 @@ export function AdminUsers({
             )}
 
             {/* Category Tabs inside 360° Drawer */}
-            <div className="flex flex-wrap gap-1.5 border-b border-white/10 pb-3">
+            <div className="flex flex-wrap gap-1.5 border-b border-[#303136] pb-3">
               {[
                 { id: 'packages', label: `Packages (${displayPkgs.length})` },
                 { id: 'deposits', label: `Deposits (${displayDepositHistory.length})` },
@@ -585,7 +585,7 @@ export function AdminUsers({
                 ) : (
                   <div className="space-y-2.5">
                     {displayPkgs.map((pkg: any) => (
-                      <div key={pkg.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-2xl border border-white/10 bg-white/[0.02]">
+                      <div key={pkg.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-2xl border border-[#303136] bg-white/[0.02]">
                         <div>
                           <div className="flex items-center gap-2">
                             <strong className="text-foreground text-xs">{pkg.package_name || pkg.name} Plan</strong>
@@ -642,7 +642,7 @@ export function AdminUsers({
                           </div>
                           <div className="text-[11px] text-foreground">{tx.description || 'USDT Deposit'}</div>
                           {hashStr && (
-                            <div className="flex items-center justify-between gap-2 bg-black/40 px-2.5 py-1.5 rounded-lg border border-white/10 text-[10px]">
+                            <div className="flex items-center justify-between gap-2 bg-black/40 px-2.5 py-1.5 rounded-lg border border-[#303136] text-[10px]">
                               <span className="text-primary truncate font-bold">{hashStr}</span>
                               <a
                                 href={`https://bscscan.com/tx/${hashStr}`}
@@ -675,7 +675,7 @@ export function AdminUsers({
                 ) : (
                   <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
                     {displayWithdrawalHistory.map((tx: any) => (
-                      <div key={tx.id} className="flex justify-between items-center p-3 rounded-xl border border-white/10 bg-white/[0.02]">
+                      <div key={tx.id} className="flex justify-between items-center p-3 rounded-xl border border-[#303136] bg-white/[0.02]">
                         <div>
                           <strong className="text-foreground text-xs block">{tx.description || 'USDT Withdrawal'}</strong>
                           <span className="text-[10px] text-muted-foreground">{formatUtcDateTime(tx.created_at || tx.date)}</span>
@@ -734,7 +734,7 @@ export function AdminUsers({
                   ) : (
                     <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
                       {displayReferredUsers.map((refUser: any) => (
-                        <div key={refUser.id || refUser.email} className="flex justify-between items-center p-3 rounded-xl border border-white/10 bg-white/[0.02]">
+                        <div key={refUser.id || refUser.email} className="flex justify-between items-center p-3 rounded-xl border border-[#303136] bg-white/[0.02]">
                           <div>
                             <span className="rounded bg-primary/15 border border-primary/30 px-1.5 py-0.5 text-[9px] font-bold text-primary mr-2">
                               {formatUserId(refUser)}
@@ -756,9 +756,9 @@ export function AdminUsers({
                   )}
                 </div>
 
-                <div className="space-y-2.5 border-t border-white/10 pt-4">
+                <div className="space-y-2.5 border-t border-[#303136] pt-4">
                   <h4 className="text-sm font-bold text-foreground flex items-center gap-2">
-                    <Gift size={16} className="text-emerald-400" /> Direct Referral Bonus History ({displayRefBonusHistory.length})
+                    <Gift size={16} className="text-[#20B26C]" /> Direct Referral Bonus History ({displayRefBonusHistory.length})
                   </h4>
                   {displayRefBonusHistory.length === 0 ? (
                     <div className="p-4 rounded-xl border border-white/5 bg-white/[0.01] text-muted-foreground text-center">
@@ -767,12 +767,12 @@ export function AdminUsers({
                   ) : (
                     <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
                       {displayRefBonusHistory.map((tx: any) => (
-                        <div key={tx.id} className="flex justify-between items-center p-3 rounded-xl border border-emerald-500/20 bg-emerald-500/5">
+                        <div key={tx.id} className="flex justify-between items-center p-3 rounded-xl border border-[#20B26C]/20 bg-[#20B26C]/5">
                           <div>
                             <strong className="text-foreground text-xs block">{tx.description || 'Direct Referral Bonus'}</strong>
                             <span className="text-[10px] text-muted-foreground">{formatUtcDateTime(tx.created_at || tx.date)}</span>
                           </div>
-                          <strong className="text-emerald-400 text-xs">+${Math.abs(Number(tx.amount || 0)).toFixed(2)} USDT</strong>
+                          <strong className="text-[#20B26C] text-xs">+${Math.abs(Number(tx.amount || 0)).toFixed(2)} USDT</strong>
                         </div>
                       ))}
                     </div>
@@ -794,7 +794,7 @@ export function AdminUsers({
                 ) : (
                   <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
                     {displayTxs.map((tx: any) => (
-                      <div key={tx.id} className="flex justify-between items-center p-3 rounded-xl border border-white/10 bg-white/[0.02]">
+                      <div key={tx.id} className="flex justify-between items-center p-3 rounded-xl border border-[#303136] bg-white/[0.02]">
                         <div>
                           <span className="inline-block rounded bg-white/10 px-1.5 py-0.5 text-[9px] font-bold uppercase text-primary mr-2">
                             {tx.type}

@@ -9,7 +9,7 @@ export function AdminAuditLogs({ auditLogs }: AdminAuditLogsProps) {
   return (
     <div className="space-y-6 font-sans text-xs">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#303136] pb-6">
         <div>
           <h2 className="text-2xl font-black font-sans tracking-tight text-foreground flex items-center gap-2">
             <ShieldCheck className="text-primary" size={24} /> Administrative Audit Logs
@@ -21,10 +21,10 @@ export function AdminAuditLogs({ auditLogs }: AdminAuditLogsProps) {
       </div>
 
       {/* Audit Logs Table */}
-      <div className="rounded-3xl border border-white/10 bg-[#0c100e] p-6 backdrop-blur-2xl shadow-xl overflow-x-auto">
+      <div className="rounded-3xl border border-[#303136] bg-[#1C1D21] p-6 backdrop-blur-2xl shadow-xl overflow-x-auto">
         <table className="w-full text-left">
           <thead>
-            <tr className="border-b border-white/10 text-muted-foreground text-[11px] uppercase">
+            <tr className="border-b border-[#303136] text-muted-foreground text-[11px] uppercase">
               <th className="pb-3 px-4">Date & Time</th>
               <th className="pb-3 px-4">Admin Email</th>
               <th className="pb-3 px-4">Action Executed</th>
@@ -32,7 +32,7 @@ export function AdminAuditLogs({ auditLogs }: AdminAuditLogsProps) {
               <th className="pb-3 px-4">Details</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-white/5">
+          <tbody className="divide-y divide-[#303136]/60">
             {auditLogs.length === 0 ? (
               <tr>
                 <td colSpan={5} className="py-8 text-center text-muted-foreground">

@@ -36,7 +36,7 @@ export function AdminLoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#070a09] text-foreground flex items-center justify-center p-4 relative overflow-hidden font-sans">
+    <div className="min-h-screen bg-[#0D0E10] text-foreground flex items-center justify-center p-4 relative overflow-hidden font-sans">
       {/* Glow Effects */}
       <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-primary/10 rounded-full blur-3xl pointer-events-none" />
       <div className="absolute bottom-1/4 right-1/4 w-80 h-80 bg-accent/10 rounded-full blur-3xl pointer-events-none" />
@@ -57,9 +57,9 @@ export function AdminLoginPage() {
           </p>
         </div>
 
-        <div className="rounded-3xl border border-white/10 bg-[#0c100e]/90 p-8 backdrop-blur-2xl shadow-[0_0_50px_rgba(0,0,0,0.8)] space-y-6">
+        <div className="rounded-3xl border border-[#303136] bg-[#1C1D21]/90 p-8 backdrop-blur-2xl shadow-[0_0_50px_rgba(0,0,0,0.8)] space-y-6">
           {error && (
-            <div className="rounded-2xl border border-rose-500/40 bg-rose-500/10 p-4 text-xs text-rose-400 font-sans flex items-center gap-3">
+            <div className="rounded-2xl border border-[#F6465D]/40 bg-[#F6465D]/10 p-4 text-xs text-[#F6465D] font-sans flex items-center gap-3">
               <AlertCircle size={18} className="flex-shrink-0" />
               <span>{error}</span>
             </div>
@@ -78,7 +78,7 @@ export function AdminLoginPage() {
                   value={email}
                   onChange={e => setEmail(e.target.value)}
                   placeholder="Link2blove@gmail.com"
-                  className="w-full rounded-xl border border-white/15 bg-white/[0.03] pl-11 pr-4 py-3.5 text-foreground text-xs outline-none focus:border-primary transition-all"
+                  className="w-full rounded-xl border border-[#303136] bg-white/[0.03] pl-11 pr-4 py-3.5 text-foreground text-xs outline-none focus:border-primary transition-all"
                 />
               </div>
             </div>
@@ -95,7 +95,7 @@ export function AdminLoginPage() {
                   value={password}
                   onChange={e => setPassword(e.target.value)}
                   placeholder="••••••••••••"
-                  className="w-full rounded-xl border border-white/15 bg-white/[0.03] pl-11 pr-4 py-3.5 text-foreground text-xs outline-none focus:border-primary transition-all"
+                  className="w-full rounded-xl border border-[#303136] bg-white/[0.03] pl-11 pr-4 py-3.5 text-foreground text-xs outline-none focus:border-primary transition-all"
                 />
               </div>
             </div>
@@ -103,7 +103,7 @@ export function AdminLoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full rounded-xl bg-gradient-to-r from-primary via-[#f5c542] to-primary py-4 font-sans text-xs font-black uppercase tracking-wider text-primary-foreground shadow-[0_0_30px_rgba(232,185,73,0.3)] hover:scale-[1.01] active:scale-[0.99] transition-all flex items-center justify-center gap-2 mt-4"
+              className="w-full rounded-xl bg-[#F7A600] hover:bg-[#FFB800] py-4 font-sans text-xs font-black uppercase tracking-wider text-primary-foreground shadow-[0_0_30px_rgba(247,166,0,0.16)] hover:scale-[1.01] active:scale-[0.99] transition-all flex items-center justify-center gap-2 mt-4"
             >
               {loading ? (
                 <span>Authenticating Admin...</span>

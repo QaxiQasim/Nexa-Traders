@@ -275,7 +275,7 @@ export function AdminRoiMonitor({
   return (
     <div className="space-y-6 font-sans text-xs">
       {/* Header & Automated Schedule Status */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-white/10 pb-6">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[#303136] pb-6">
         <div>
           <h2 className="text-2xl font-black tracking-tight text-foreground flex items-center gap-2">
             <Coins className="text-primary" size={24} /> Daily ROI Distribution Monitor
@@ -286,7 +286,7 @@ export function AdminRoiMonitor({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <div className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-[#0c100e] px-3 py-2 text-xs">
+          <div className="inline-flex items-center gap-2 rounded-xl border border-[#303136] bg-[#1C1D21] px-3 py-2 text-xs">
             <Calendar size={14} className="text-primary" />
             <input
               type="date"
@@ -307,7 +307,7 @@ export function AdminRoiMonitor({
           <button
             onClick={handleRunAutomatedBatch}
             disabled={isRunningBatch}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-primary via-[#f5c542] to-primary px-4 py-2.5 text-xs font-black text-primary-foreground hover:brightness-110 transition-all disabled:opacity-50 shadow-lg shadow-primary/20"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#F7A600] hover:bg-[#FFB800] px-4 py-2.5 text-xs font-black text-primary-foreground hover:brightness-110 transition-all disabled:opacity-50 shadow-lg shadow-primary/20"
           >
             {isRunningBatch ? <RefreshCw size={14} className="animate-spin" /> : <Play size={14} />}
             <span>{isRunningBatch ? 'Running Distribution...' : 'Run 06:00 UTC Distribution'}</span>
@@ -316,7 +316,7 @@ export function AdminRoiMonitor({
       </div>
 
       {/* Live 06:00 AM UTC Telemetry Strip */}
-      <div className="rounded-2xl border border-primary/25 bg-gradient-to-r from-[#121915] via-[#0c110f] to-[#0a0d0c] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="rounded-xl border border-[#F7A600]/30 bg-[#1C1D21] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="grid h-9 w-9 place-items-center rounded-xl border border-primary/40 bg-primary/15 text-primary">
             <Clock size={18} />
@@ -330,7 +330,7 @@ export function AdminRoiMonitor({
             </span>
           </div>
         </div>
-        <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-black/30 px-3.5 py-2">
+        <div className="flex items-center gap-2 rounded-xl border border-[#303136] bg-black/30 px-3.5 py-2">
           <span className="text-[10px] uppercase font-bold text-muted-foreground">Next Auto Credit In:</span>
           <strong className="text-sm font-black text-primary tabular-nums">{getCountdownToNext06Utc(nowMs)}</strong>
         </div>
@@ -341,7 +341,7 @@ export function AdminRoiMonitor({
           className={`rounded-2xl border p-4 text-xs flex items-center justify-between gap-3 ${
             batchNotice.type === 'success'
               ? 'border-accent/40 bg-accent/10 text-accent'
-              : 'border-rose-500/40 bg-rose-500/10 text-rose-400'
+              : 'border-[#F6465D]/40 bg-[#F6465D]/10 text-[#F6465D]'
           }`}
         >
           <div className="flex items-center gap-2">
@@ -372,11 +372,11 @@ export function AdminRoiMonitor({
           <span className="mt-1 block text-[10px] text-muted-foreground">Eligible active packages paid</span>
         </div>
 
-        <div className={`rounded-3xl border p-5 ${missedRows.length > 0 ? 'border-rose-500/40 bg-rose-500/10' : 'border-white/10 bg-[#0c100e]'}`}>
-          <span className={`text-[10px] uppercase font-bold block ${missedRows.length > 0 ? 'text-rose-400' : 'text-muted-foreground'}`}>
+        <div className={`rounded-3xl border p-5 ${missedRows.length > 0 ? 'border-[#F6465D]/40 bg-[#F6465D]/10' : 'border-[#303136] bg-[#1C1D21]'}`}>
+          <span className={`text-[10px] uppercase font-bold block ${missedRows.length > 0 ? 'text-[#F6465D]' : 'text-muted-foreground'}`}>
             Missed Daily ROI
           </span>
-          <strong className={`mt-2 block text-2xl font-black ${missedRows.length > 0 ? 'text-rose-400' : 'text-foreground'}`}>
+          <strong className={`mt-2 block text-2xl font-black ${missedRows.length > 0 ? 'text-[#F6465D]' : 'text-foreground'}`}>
             {missedRows.length} {missedRows.length === 1 ? 'Package' : 'Packages'}
           </strong>
           <span className="mt-1 block text-[10px] text-muted-foreground">
@@ -384,7 +384,7 @@ export function AdminRoiMonitor({
           </span>
         </div>
 
-        <div className="rounded-3xl border border-white/10 bg-[#0c100e] p-5">
+        <div className="rounded-3xl border border-[#303136] bg-[#1C1D21] p-5">
           <span className="text-[10px] uppercase font-bold text-muted-foreground block">All-Time ROI Distributed</span>
           <strong className="mt-2 block text-2xl font-black text-foreground">
             ${allTimeRoiTotal.toLocaleString(undefined, { minimumFractionDigits: 2 })} USDT
@@ -395,7 +395,7 @@ export function AdminRoiMonitor({
 
       {/* Filter Tabs + Search */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-1.5 bg-[#0c100e] p-1.5 rounded-2xl border border-white/10">
+        <div className="flex flex-wrap items-center gap-1.5 bg-[#1C1D21] p-1.5 rounded-2xl border border-[#303136]">
           {[
             { id: 'ALL', label: `All Eligible (${evaluationRows.length})` },
             { id: 'CREDITED', label: `Credited (${creditedRows.length})` },
@@ -423,17 +423,17 @@ export function AdminRoiMonitor({
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Search User ID, Email, Pkg ID..."
-            className="w-full rounded-xl border border-white/15 bg-white/[0.03] pl-9 pr-3 py-2 text-xs text-foreground outline-none focus:border-primary"
+            className="w-full rounded-xl border border-[#303136] bg-white/[0.03] pl-9 pr-3 py-2 text-xs text-foreground outline-none focus:border-primary"
           />
         </div>
       </div>
 
       {/* Main Monitoring Table OR Full ROI Ledger */}
       {activeView !== 'HISTORY' ? (
-        <div className="rounded-3xl border border-white/10 bg-[#0c100e] p-6 shadow-xl overflow-x-auto">
+        <div className="rounded-3xl border border-[#303136] bg-[#1C1D21] p-6 shadow-xl overflow-x-auto">
           <table className="w-full text-left">
             <thead>
-              <tr className="border-b border-white/10 text-muted-foreground text-[11px] uppercase">
+              <tr className="border-b border-[#303136] text-muted-foreground text-[11px] uppercase">
                 <th className="pb-3 px-4">User ID / Account</th>
                 <th className="pb-3 px-4">Package</th>
                 <th className="pb-3 px-4">Scheduled Daily ROI</th>
@@ -442,7 +442,7 @@ export function AdminRoiMonitor({
                 <th className="pb-3 px-4 text-right">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/5">
+            <tbody className="divide-y divide-[#303136]/60">
               {visibleRows.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="py-10 text-center text-muted-foreground">
@@ -485,12 +485,12 @@ export function AdminRoiMonitor({
                         </span>
                       )}
                       {row.status === 'MISSED' && (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-rose-500/40 bg-rose-500/15 px-2.5 py-1 text-[10px] font-bold text-rose-400 uppercase">
+                        <span className="inline-flex items-center gap-1 rounded-full border border-[#F6465D]/40 bg-[#F6465D]/15 px-2.5 py-1 text-[10px] font-bold text-[#F6465D] uppercase">
                           <AlertCircle size={12} /> Missed ROI
                         </span>
                       )}
                       {row.status === 'SCHEDULED' && (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-yellow-500/40 bg-yellow-500/15 px-2.5 py-1 text-[10px] font-bold text-yellow-400 uppercase">
+                        <span className="inline-flex items-center gap-1 rounded-full border border-[#F7A600]/40 bg-[#F7A600]/15 px-2.5 py-1 text-[10px] font-bold text-[#F7A600] uppercase">
                           <Clock size={12} /> Scheduled 06:00 UTC
                         </span>
                       )}
@@ -511,7 +511,7 @@ export function AdminRoiMonitor({
                           onClick={() => openManualCreditModal(row.pkg, selectedDate)}
                           className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-[11px] font-bold transition-all ${
                             row.status === 'MISSED'
-                              ? 'bg-rose-500/20 border border-rose-500/40 text-rose-300 hover:bg-rose-500/30'
+                              ? 'bg-[#F6465D]/20 border border-[#F6465D]/40 text-[#F6465D] hover:bg-[#F6465D]/30'
                               : 'bg-primary/15 border border-primary/40 text-primary hover:bg-primary/25'
                           }`}
                         >
@@ -528,10 +528,10 @@ export function AdminRoiMonitor({
           </table>
         </div>
       ) : (
-        <div className="rounded-3xl border border-white/10 bg-[#0c100e] p-6 shadow-xl overflow-x-auto">
+        <div className="rounded-3xl border border-[#303136] bg-[#1C1D21] p-6 shadow-xl overflow-x-auto">
           <table className="w-full text-left">
             <thead>
-              <tr className="border-b border-white/10 text-muted-foreground text-[11px] uppercase">
+              <tr className="border-b border-[#303136] text-muted-foreground text-[11px] uppercase">
                 <th className="pb-3 px-4">Distribution Date & Time (UTC)</th>
                 <th className="pb-3 px-4">User ID / Email</th>
                 <th className="pb-3 px-4">Source</th>
@@ -540,7 +540,7 @@ export function AdminRoiMonitor({
                 <th className="pb-3 px-4">Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/5">
+            <tbody className="divide-y divide-[#303136]/60">
               {filteredHistoryTxs.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="py-10 text-center text-muted-foreground">
@@ -602,7 +602,7 @@ export function AdminRoiMonitor({
       {/* MANUAL ROI CREDIT MODAL */}
       {manualModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4">
-          <div className="w-full max-w-lg rounded-3xl border border-primary/40 bg-[#0d1310] p-6 sm:p-8 shadow-2xl space-y-5 relative">
+          <div className="w-full max-w-lg rounded-3xl border border-primary/40 bg-[#17181C] p-6 sm:p-8 shadow-2xl space-y-5 relative">
             <button
               onClick={() => setManualModalOpen(false)}
               className="absolute right-5 top-5 rounded-full p-2 text-muted-foreground hover:bg-white/10 hover:text-foreground"
@@ -610,7 +610,7 @@ export function AdminRoiMonitor({
               <X size={18} />
             </button>
 
-            <div className="flex items-center gap-3 border-b border-white/10 pb-4">
+            <div className="flex items-center gap-3 border-b border-[#303136] pb-4">
               <div className="grid h-10 w-10 place-items-center rounded-2xl border border-primary/30 bg-primary/15 text-primary">
                 <Coins size={20} />
               </div>
@@ -628,7 +628,7 @@ export function AdminRoiMonitor({
                 <select
                   value={manualPkgId}
                   onChange={(e) => handleManualPkgChange(e.target.value)}
-                  className="w-full rounded-xl border border-white/15 bg-[#0a0e0c] px-3.5 py-3 text-xs text-foreground outline-none focus:border-primary"
+                  className="w-full rounded-xl border border-[#303136] bg-[#17181C] px-3.5 py-3 text-xs text-foreground outline-none focus:border-primary"
                 >
                   <option value="">— Choose an Active Package —</option>
                   {packages.map((p) => (
@@ -640,7 +640,7 @@ export function AdminRoiMonitor({
               </div>
 
               {selectedManualPkg && (
-                <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3.5 space-y-1.5 text-[11px]">
+                <div className="rounded-2xl border border-[#303136] bg-white/[0.03] p-3.5 space-y-1.5 text-[11px]">
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">User Account:</span>
                     <strong className="text-foreground">{selectedManualPkg.user_email}</strong>
@@ -663,7 +663,7 @@ export function AdminRoiMonitor({
                     value={manualAmount}
                     onChange={(e) => setManualAmount(e.target.value)}
                     placeholder="0.00"
-                    className="w-full rounded-xl border border-white/15 bg-white/5 px-3.5 py-2.5 text-sm font-bold text-foreground outline-none focus:border-primary"
+                    className="w-full rounded-xl border border-[#303136] bg-white/5 px-3.5 py-2.5 text-sm font-bold text-foreground outline-none focus:border-primary"
                   />
                 </div>
                 <div>
@@ -672,7 +672,7 @@ export function AdminRoiMonitor({
                     type="date"
                     value={manualDate}
                     onChange={(e) => setManualDate(e.target.value)}
-                    className="w-full rounded-xl border border-white/15 bg-[#0a0e0c] px-3.5 py-2.5 text-xs font-bold text-foreground outline-none focus:border-primary"
+                    className="w-full rounded-xl border border-[#303136] bg-[#17181C] px-3.5 py-2.5 text-xs font-bold text-foreground outline-none focus:border-primary"
                   />
                 </div>
               </div>
@@ -684,7 +684,7 @@ export function AdminRoiMonitor({
                   value={manualNote}
                   onChange={(e) => setManualNote(e.target.value)}
                   placeholder="e.g. Missed 06:00 UTC distribution recovery"
-                  className="w-full rounded-xl border border-white/15 bg-white/5 px-3.5 py-2.5 text-xs text-foreground outline-none focus:border-primary"
+                  className="w-full rounded-xl border border-[#303136] bg-white/5 px-3.5 py-2.5 text-xs text-foreground outline-none focus:border-primary"
                 />
               </div>
 
@@ -693,7 +693,7 @@ export function AdminRoiMonitor({
                   className={`rounded-xl border p-3 text-xs flex items-center gap-2 ${
                     manualStatus.type === 'success'
                       ? 'border-accent/40 bg-accent/10 text-accent'
-                      : 'border-rose-500/40 bg-rose-500/10 text-rose-400'
+                      : 'border-[#F6465D]/40 bg-[#F6465D]/10 text-[#F6465D]'
                   }`}
                 >
                   {manualStatus.type === 'success' ? <CheckCircle2 size={16} /> : <AlertCircle size={16} />}
@@ -704,14 +704,14 @@ export function AdminRoiMonitor({
               <div className="flex gap-3 pt-1">
                 <button
                   onClick={() => setManualModalOpen(false)}
-                  className="flex-1 rounded-2xl border border-white/15 bg-white/5 py-3 text-xs font-semibold text-foreground hover:bg-white/10"
+                  className="flex-1 rounded-2xl border border-[#303136] bg-white/5 py-3 text-xs font-semibold text-foreground hover:bg-white/10"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={handleConfirmManualCredit}
                   disabled={isCreditingManual}
-                  className="flex-1 rounded-2xl bg-gradient-to-r from-primary via-[#f5c542] to-primary py-3 text-xs font-black text-primary-foreground hover:brightness-110 disabled:opacity-50 flex items-center justify-center gap-2"
+                  className="flex-1 rounded-2xl bg-[#F7A600] hover:bg-[#FFB800] py-3 text-xs font-black text-primary-foreground hover:brightness-110 disabled:opacity-50 flex items-center justify-center gap-2"
                 >
                   {isCreditingManual ? <RefreshCw size={14} className="animate-spin" /> : <Coins size={14} />}
                   <span>{isCreditingManual ? 'Crediting...' : 'Confirm & Credit ROI'}</span>
@@ -724,3 +724,4 @@ export function AdminRoiMonitor({
     </div>
   );
 }
+

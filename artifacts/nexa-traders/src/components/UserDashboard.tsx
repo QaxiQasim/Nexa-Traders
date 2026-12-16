@@ -1193,13 +1193,13 @@ export function UserDashboard() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#070908] text-foreground font-sans selection:bg-primary selection:text-primary-foreground flex flex-col lg:flex-row relative overflow-x-hidden">
+    <div className="min-h-screen bg-[#0D0E10] text-foreground font-sans selection:bg-primary selection:text-primary-foreground flex flex-col lg:flex-row relative overflow-x-hidden">
       {/* Glow Ambient Backdrop Orbs */}
       <div className="fixed top-0 left-1/4 w-[800px] h-[500px] bg-primary/10 blur-[180px] pointer-events-none rounded-full" />
       <div className="fixed bottom-0 right-1/4 w-[700px] h-[500px] bg-accent/5 blur-[200px] pointer-events-none rounded-full" />
 
       {/* MOBILE TOP BAR WITH MENU TOGGLE */}
-      <div className="lg:hidden sticky top-16 z-30 border-b border-white/10 bg-[#090d0b]/95 backdrop-blur-xl px-4 py-2.5 flex items-center justify-between">
+      <div className="lg:hidden sticky top-16 z-30 border-b border-[#303136] bg-[#17181C]/95 backdrop-blur-xl px-4 py-2.5 flex items-center justify-between">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-primary/20 text-primary border border-primary/40 font-bold text-sm">
             {(userName || 'User').charAt(0)}
@@ -1213,7 +1213,7 @@ export function UserDashboard() {
         <button
           onClick={() => setSidebarOpen(!sidebarOpen)}
           aria-label="Toggle dashboard menu"
-          className="rounded-xl border border-white/10 bg-white/5 p-2 text-foreground hover:bg-white/10"
+          className="rounded-xl border border-[#303136] bg-white/5 p-2 text-foreground hover:bg-white/10"
         >
           {sidebarOpen ? <X size={20} /> : <Menu size={20} />}
         </button>
@@ -1229,13 +1229,13 @@ export function UserDashboard() {
 
       {/* LEFT SIDEBAR NAVIGATION */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-72 sm:w-80 bg-[#0a0f0d]/95 backdrop-blur-2xl border-r border-white/10 flex flex-col justify-between p-4 sm:p-5 overflow-y-auto transition-transform duration-300 lg:translate-x-0 lg:static ${
+        className={`fixed inset-y-0 left-0 z-50 w-72 sm:w-80 bg-[#17181C]/95 backdrop-blur-2xl border-r border-[#303136] flex flex-col justify-between p-4 sm:p-5 overflow-y-auto transition-transform duration-300 lg:translate-x-0 lg:static ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
         <div className="space-y-6">
           {/* Brand & User Profile Card */}
-          <div className="rounded-2xl border border-white/10 bg-gradient-to-b from-[#131b17] to-[#0c110f] p-4 relative overflow-hidden">
+          <div className="rounded-2xl border border-[#303136] bg-gradient-to-b from-[#1C1D21] to-[#17181C] p-4 relative overflow-hidden">
             <div className="absolute top-0 right-0 h-16 w-16 bg-primary/10 blur-xl pointer-events-none" />
             <div className="flex items-center gap-3">
               {/* Clickable Profile Image Upload Box */}
@@ -1246,7 +1246,7 @@ export function UserDashboard() {
                   onChange={handleAvatarFileChange}
                   className="absolute inset-0 w-full h-full opacity-0 z-20 cursor-pointer"
                 />
-                <div className="grid h-12 w-12 place-items-center rounded-2xl border border-primary/50 bg-gradient-to-br from-primary/30 to-primary/10 text-primary font-black text-xl shadow-[0_0_20px_rgba(232,185,73,0.3)] overflow-hidden relative">
+                <div className="grid h-12 w-12 place-items-center rounded-2xl border border-primary/50 bg-gradient-to-br from-primary/30 to-primary/10 text-primary font-black text-xl shadow-[0_0_20px_rgba(247,166,0,0.16)] overflow-hidden relative">
                   {avatarUrl ? (
                     <img src={avatarUrl} alt={userName} className="h-full w-full object-cover" />
                   ) : (
@@ -1288,7 +1288,7 @@ export function UserDashboard() {
             </div>
 
             {/* Quick Wallet Balance Widget in Sidebar */}
-            <div className="mt-4 pt-3 border-t border-white/10 flex items-center justify-between font-sans text-xs">
+            <div className="mt-4 pt-3 border-t border-[#303136] flex items-center justify-between font-sans text-xs">
               <div>
                 <span className="text-[10px] text-muted-foreground block uppercase">Available Balance</span>
                 <span className="text-base font-black text-primary">
@@ -1313,10 +1313,10 @@ export function UserDashboard() {
                     setActiveTab(item.id as any);
                     setSidebarOpen(false);
                   }}
-                  className={`w-full flex items-center justify-between rounded-xl px-4 py-3.5 font-bold transition-all relative overflow-hidden group ${
+                  className={`w-full flex items-center justify-between rounded-lg px-4 py-3 font-semibold transition-all duration-200 relative overflow-hidden group ${
                     isActive
-                      ? 'border border-primary/70 bg-gradient-to-r from-primary/25 via-primary/15 to-transparent text-primary shadow-[0_0_25px_rgba(232,185,73,0.2)]'
-                      : 'border border-transparent hover:border-white/10 hover:bg-white/[0.03] text-muted-foreground hover:text-foreground'
+                      ? 'border border-[#F7A600]/35 bg-[#F7A600]/12 text-[#F7A600]'
+                      : 'border border-transparent hover:border-[#303136] hover:bg-[#24262B] text-[#A6A8B0] hover:text-white'
                   }`}
                 >
                   {isActive && (
@@ -1354,17 +1354,17 @@ export function UserDashboard() {
         </div>
 
         {/* SIDEBAR FOOTER TELEMETRY CARD */}
-        <div className="mt-6 pt-4 border-t border-white/10 font-sans text-[11px] space-y-3">
+        <div className="mt-6 pt-4 border-t border-[#303136] font-sans text-[11px] space-y-3">
           <div className="space-y-2">
             <button
               onClick={handleLogout}
-              className="w-full flex items-center justify-center gap-2 rounded-xl border border-rose-500/40 bg-rose-500/10 py-2.5 text-xs font-bold text-rose-400 hover:bg-rose-500/20 transition-all shadow-[0_0_15px_rgba(244,63,94,0.15)]"
+              className="w-full flex items-center justify-center gap-2 rounded-lg border border-[#F6465D]/40 bg-[#F6465D]/10 py-2.5 text-xs font-semibold text-[#F6465D] hover:bg-[#F6465D]/20 transition-colors duration-200"
             >
               <LogOut size={14} /> Log Out
             </button>
             <button
               onClick={() => setLocation('/')}
-              className="w-full flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 py-2.5 text-xs text-muted-foreground hover:text-foreground hover:border-white/20 transition-all"
+              className="w-full flex items-center justify-center gap-2 rounded-xl border border-[#303136] bg-white/5 py-2.5 text-xs text-muted-foreground hover:text-foreground hover:border-[#303136] transition-all"
             >
               <ExternalLink size={14} /> Return to Homepage
             </button>
@@ -1376,7 +1376,7 @@ export function UserDashboard() {
       <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-10 lg:pl-8">
         
         {/* TOP CONTENT HEADER BAR */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 sm:pb-6 border-b border-white/10">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 sm:pb-6 border-b border-[#303136]">
           <div>
             <div className="flex items-center gap-2 font-sans text-[11px] sm:text-xs text-primary font-bold">
               <span>NEXATRADES</span>
@@ -1399,7 +1399,7 @@ export function UserDashboard() {
           <div className="grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-2 sm:gap-3 font-sans">
             <button
               onClick={() => setActiveTab('deposit')}
-              className="rounded-xl border border-accent/60 bg-accent/15 px-3 sm:px-4 py-2.5 text-xs font-bold text-accent hover:bg-accent/25 transition-all flex items-center justify-center gap-1.5 shadow-[0_0_15px_rgba(16,185,129,0.15)]"
+              className="rounded-xl border border-accent/60 bg-accent/15 px-3 sm:px-4 py-2.5 text-xs font-bold text-accent hover:bg-accent/25 transition-all flex items-center justify-center gap-1.5 shadow-[0_0_15px_rgba(32,178,108,0.15)]"
             >
               <ArrowDownRight size={15} /> Deposit
             </button>
@@ -1411,7 +1411,7 @@ export function UserDashboard() {
             </button>
             <button
               onClick={handleLogout}
-              className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 sm:px-4 py-2.5 text-xs font-bold text-rose-400 hover:bg-rose-500/20 transition-all flex items-center justify-center gap-1.5 shadow-[0_0_15px_rgba(244,63,94,0.15)]"
+              className="rounded-xl border border-[#F6465D]/40 bg-[#F6465D]/10 px-3 sm:px-4 py-2.5 text-xs font-bold text-[#F6465D] hover:bg-[#F6465D]/20 transition-all flex items-center justify-center gap-1.5 shadow-[0_0_15px_rgba(246,70,93,0.15)]"
               title="Log out of account"
             >
               <LogOut size={15} /> Logout
@@ -1424,7 +1424,7 @@ export function UserDashboard() {
           <div className="mt-8 space-y-8">
             {/* Top 4 Metrics Cards */}
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-              <div className="rounded-3xl border border-white/10 bg-gradient-to-b from-[#141b18] to-[#0c100e] p-6 backdrop-blur-xl shadow-xl relative overflow-hidden group">
+              <div className="rounded-3xl border border-[#303136] bg-gradient-to-b from-[#1C1D21] to-[#1C1D21] p-6 backdrop-blur-xl shadow-xl relative overflow-hidden group">
                 <div className="flex items-center justify-between text-muted-foreground">
                   <span className="font-sans text-xs font-bold uppercase">Total Capital Invested</span>
                   <div className="grid h-9 w-9 place-items-center rounded-xl bg-primary/10 text-primary border border-primary/20">
@@ -1439,7 +1439,7 @@ export function UserDashboard() {
                 </div>
               </div>
 
-              <div className="rounded-3xl border border-primary/40 bg-gradient-to-b from-[#1c241f] to-[#0e1311] p-6 backdrop-blur-xl shadow-[0_0_35px_rgba(232,185,73,0.15)] relative overflow-hidden group">
+              <div className="rounded-3xl border border-primary/40 bg-gradient-to-b from-[#1C1D21] to-[#17181C] p-6 backdrop-blur-xl shadow-[0_0_35px_rgba(247,166,0,0.15)] relative overflow-hidden group">
                 <div className="flex items-center justify-between text-muted-foreground">
                   <span className="font-sans text-xs font-bold uppercase text-primary">Total Earned ROI</span>
                   <div className="grid h-9 w-9 place-items-center rounded-xl bg-primary/20 text-primary border border-primary/40">
@@ -1454,10 +1454,10 @@ export function UserDashboard() {
                 </div>
               </div>
 
-              <div className="rounded-3xl border border-white/10 bg-gradient-to-b from-[#141b18] to-[#0c100e] p-6 backdrop-blur-xl shadow-xl relative overflow-hidden group">
+              <div className="rounded-3xl border border-[#303136] bg-gradient-to-b from-[#1C1D21] to-[#1C1D21] p-6 backdrop-blur-xl shadow-xl relative overflow-hidden group">
                 <div className="flex items-center justify-between text-muted-foreground">
                   <span className="font-sans text-xs font-bold uppercase">Remaining Pending ROI</span>
-                  <div className="grid h-9 w-9 place-items-center rounded-xl bg-white/5 text-muted-foreground border border-white/10">
+                  <div className="grid h-9 w-9 place-items-center rounded-xl bg-white/5 text-muted-foreground border border-[#303136]">
                     <Clock size={18} />
                   </div>
                 </div>
@@ -1469,7 +1469,7 @@ export function UserDashboard() {
                 </div>
               </div>
 
-              <div className="rounded-3xl border border-white/10 bg-gradient-to-b from-[#141b18] to-[#0c100e] p-6 backdrop-blur-xl shadow-xl relative overflow-hidden group">
+              <div className="rounded-3xl border border-[#303136] bg-gradient-to-b from-[#1C1D21] to-[#1C1D21] p-6 backdrop-blur-xl shadow-xl relative overflow-hidden group">
                 <div className="flex items-center justify-between text-muted-foreground">
                   <span className="font-sans text-xs font-bold uppercase">KYC Verification</span>
                   <div className={`grid h-9 w-9 place-items-center rounded-xl border ${
@@ -1493,7 +1493,7 @@ export function UserDashboard() {
             {/* Middle Section: ROI Yield Graph & Active Packages Overview */}
             <div className="grid gap-8 lg:grid-cols-3">
               {/* Yield Growth Chart */}
-              <div className="lg:col-span-2 rounded-3xl border border-white/10 bg-[#0f1412]/90 p-6 sm:p-8 backdrop-blur-2xl shadow-2xl">
+              <div className="lg:col-span-2 rounded-3xl border border-[#303136] bg-[#1C1D21]/90 p-6 sm:p-8 backdrop-blur-2xl shadow-2xl">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
                   <div>
                     <h3 className="text-xl font-bold text-foreground tracking-tight flex items-center gap-2">
@@ -1514,18 +1514,18 @@ export function UserDashboard() {
                       <AreaChart data={YIELD_GRAPH_DATA}>
                         <defs>
                           <linearGradient id="colorYield" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="5%" stopColor="#e8b949" stopOpacity={0.4} />
-                            <stop offset="95%" stopColor="#e8b949" stopOpacity={0.0} />
+                            <stop offset="5%" stopColor="#F7A600" stopOpacity={0.4} />
+                            <stop offset="95%" stopColor="#F7A600" stopOpacity={0.0} />
                           </linearGradient>
                         </defs>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#ffffff10" />
-                        <XAxis dataKey="day" stroke="#a1a1aa" fontSize={11} fontFamily="monospace" />
-                        <YAxis stroke="#a1a1aa" fontSize={11} fontFamily="monospace" tickFormatter={(val) => `$${val}`} />
+                        <CartesianGrid strokeDasharray="3 3" stroke="#303136" />
+                        <XAxis dataKey="day" stroke="#92959F" fontSize={11} fontFamily="monospace" />
+                        <YAxis stroke="#92959F" fontSize={11} fontFamily="monospace" tickFormatter={(val) => `$${val}`} />
                         <Tooltip
-                          contentStyle={{ backgroundColor: '#141c18', borderColor: '#e8b94940', borderRadius: '12px', color: '#fff', fontSize: '12px', fontFamily: 'monospace' }}
+                          contentStyle={{ backgroundColor: '#1C1D21', borderColor: '#303136', borderRadius: '8px', color: '#FFFFFF', fontSize: '12px', fontFamily: 'Inter, monospace' }}
                           formatter={(val: any) => [`$${val || 0}.00`, 'Earned ROI']}
                         />
-                        <Area type="monotone" dataKey="yield" stroke="#e8b949" strokeWidth={3} fillOpacity={1} fill="url(#colorYield)" />
+                        <Area type="monotone" dataKey="yield" stroke="#F7A600" strokeWidth={3} fillOpacity={1} fill="url(#colorYield)" />
                       </AreaChart>
                     </ResponsiveContainer>
                   )}
@@ -1533,9 +1533,9 @@ export function UserDashboard() {
               </div>
 
               {/* Active Packages Side List */}
-              <div className="rounded-3xl border border-white/10 bg-[#0f1412]/90 p-6 sm:p-8 backdrop-blur-2xl shadow-2xl flex flex-col justify-between">
+              <div className="rounded-3xl border border-[#303136] bg-[#1C1D21]/90 p-6 sm:p-8 backdrop-blur-2xl shadow-2xl flex flex-col justify-between">
                 <div>
-                  <div className="flex items-center justify-between border-b border-white/10 pb-4">
+                  <div className="flex items-center justify-between border-b border-[#303136] pb-4">
                     <h3 className="font-bold text-base text-foreground font-sans flex items-center gap-2">
                       <Package size={16} className="text-primary" /> Active Plans ({activePackagesCount})
                     </h3>
@@ -1556,7 +1556,7 @@ export function UserDashboard() {
                       const dailyRate = getDailyRoiAmountForPackage(pkg);
 
                       return (
-                        <div key={pkg.id} className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 font-sans space-y-2.5">
+                        <div key={pkg.id} className="rounded-2xl border border-[#303136] bg-white/[0.03] p-4 font-sans space-y-2.5">
                           <div className="flex items-center justify-between">
                             <span className="font-bold text-foreground text-sm">{pkg.name} Plan</span>
                             <span className="text-xs font-bold text-primary">${amount.toLocaleString()} USDT</span>
@@ -1609,7 +1609,7 @@ export function UserDashboard() {
             </div>
 
             {depositSuccessMsg && (
-              <div className="rounded-2xl border border-accent/40 bg-accent/15 p-5 text-sm font-sans text-accent flex items-center justify-between gap-4 shadow-[0_0_30px_rgba(16,185,129,0.2)]">
+              <div className="rounded-2xl border border-accent/40 bg-accent/15 p-5 text-sm font-sans text-accent flex items-center justify-between gap-4 shadow-[0_0_30px_rgba(32,178,108,0.2)]">
                 <div className="flex items-center gap-3">
                   <CheckCircle2 size={24} className="flex-shrink-0" />
                   <div>
@@ -1627,15 +1627,15 @@ export function UserDashboard() {
             )}
 
             {depositErrorMsg && (
-              <div className="rounded-2xl border border-rose-500/40 bg-rose-500/10 p-4 text-xs font-sans text-rose-400 flex items-center gap-2">
+              <div className="rounded-2xl border border-[#F6465D]/40 bg-[#F6465D]/10 p-4 text-xs font-sans text-[#F6465D] flex items-center gap-2">
                 <AlertCircle size={18} /> {depositErrorMsg}
               </div>
             )}
 
             <div className="grid gap-8 lg:grid-cols-12 items-start">
               {/* Left Box: BEP20 Address & QR Code */}
-              <div className="lg:col-span-5 rounded-3xl border border-primary/40 bg-gradient-to-b from-[#161f1a] via-[#101713] to-[#0a0e0c] p-6 backdrop-blur-2xl shadow-[0_0_35px_rgba(232,185,73,0.15)] space-y-6 text-center">
-                <div className="flex items-center justify-between border-b border-white/10 pb-4 text-xs font-sans">
+              <div className="lg:col-span-5 rounded-2xl border border-[#303136] bg-[#1C1D21] p-6 shadow-lg space-y-6 text-center">
+                <div className="flex items-center justify-between border-b border-[#303136] pb-4 text-xs font-sans">
                   <span className="font-bold text-primary flex items-center gap-1.5">
                     <Wallet size={16} /> Official Deposit Wallet
                   </span>
@@ -1646,7 +1646,7 @@ export function UserDashboard() {
 
                 {/* QR Code Container */}
                 <div className="flex flex-col items-center justify-center space-y-3">
-                  <div className="relative p-3 rounded-2xl border-2 border-primary/50 bg-[#070a08] shadow-[0_0_30px_rgba(232,185,73,0.25)] group">
+                  <div className="relative p-3 rounded-xl border border-[#F7A600]/40 bg-[#17181C] group">
                     <img
                       src={`https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${DEFAULT_DEPOSIT_WALLET}&color=e8b949&bgcolor=070a08`}
                       alt="BEP20 Deposit Wallet QR Code"
@@ -1663,7 +1663,7 @@ export function UserDashboard() {
                   <label className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">
                     BEP20 Receiving Address (USDT)
                   </label>
-                  <div className="rounded-xl border border-white/15 bg-black/60 p-3 flex items-center justify-between gap-2">
+                  <div className="rounded-xl border border-[#303136] bg-black/60 p-3 flex items-center justify-between gap-2">
                     <span className="text-xs font-bold text-primary break-all">
                       {DEFAULT_DEPOSIT_WALLET}
                     </span>
@@ -1685,17 +1685,17 @@ export function UserDashboard() {
                 </div>
 
                 {/* Network Safety Note */}
-                <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-[11px] font-sans text-amber-300 text-left space-y-1">
+                <div className="rounded-xl border border-[#F7A600]/30 bg-[#F7A600]/10 p-3 text-[11px] font-sans text-[#F7A600] text-left space-y-1">
                   <strong className="block font-bold">⚠️ Network Notice:</strong>
-                  <p className="text-[10px] text-amber-300/80 leading-relaxed">
+                  <p className="text-[10px] text-[#F7A600]/80 leading-relaxed">
                     Only send <strong>USDT via BEP20 (BNB Smart Chain)</strong> to this address. Sending funds on other networks (ERC20/TRC20) may result in permanent loss.
                   </p>
                 </div>
               </div>
 
               {/* Right Box: Deposit Verification Form */}
-              <div className="lg:col-span-7 rounded-3xl border border-white/10 bg-[#0f1412] p-6 sm:p-8 backdrop-blur-2xl shadow-xl space-y-6 font-sans text-xs">
-                <div className="border-b border-white/10 pb-4">
+              <div className="lg:col-span-7 rounded-3xl border border-[#303136] bg-[#1C1D21] p-6 sm:p-8 backdrop-blur-2xl shadow-xl space-y-6 font-sans text-xs">
+                <div className="border-b border-[#303136] pb-4">
                   <h3 className="text-lg font-bold text-foreground flex items-center gap-2 font-sans">
                     <Sparkles size={18} className="text-accent" /> Confirm Deposit & Credit Account
                   </h3>
@@ -1707,7 +1707,7 @@ export function UserDashboard() {
                 <form onSubmit={handleProcessDeposit} className="space-y-5">
                   <div>
                     <label className="block text-muted-foreground mb-2 font-bold">
-                      Deposit Amount (USDT) <span className="text-rose-400">*</span>
+                      Deposit Amount (USDT) <span className="text-[#F6465D]">*</span>
                     </label>
                     <div className="relative">
                       <span className="absolute left-4 top-1/2 -translate-y-1/2 text-primary font-bold text-base">$</span>
@@ -1719,7 +1719,7 @@ export function UserDashboard() {
                         value={depositAmountInput}
                         onChange={e => setDepositAmountInput(e.target.value)}
                         placeholder="e.g. 500"
-                        className="w-full rounded-xl border border-white/15 bg-white/[0.03] pl-9 pr-16 py-3.5 text-foreground text-sm font-bold outline-none focus:border-accent"
+                        className="w-full rounded-xl border border-[#303136] bg-white/[0.03] pl-9 pr-16 py-3.5 text-foreground text-sm font-bold outline-none focus:border-accent"
                       />
                       <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-muted-foreground">USDT</span>
                     </div>
@@ -1734,7 +1734,7 @@ export function UserDashboard() {
                           className={`rounded-lg border px-3 py-1 text-xs font-bold transition-all ${
                             depositAmountInput === amt
                               ? 'border-accent bg-accent/20 text-accent'
-                              : 'border-white/10 bg-white/5 text-muted-foreground hover:text-foreground'
+                              : 'border-[#303136] bg-white/5 text-muted-foreground hover:text-foreground'
                           }`}
                         >
                           +${amt}
@@ -1745,7 +1745,7 @@ export function UserDashboard() {
 
                   <div>
                     <label className="block text-muted-foreground mb-2 font-bold">
-                      BEP20 Transaction Hash / TxHash <span className="text-rose-400 font-bold">* Required for On-Chain Verification</span>
+                      BEP20 Transaction Hash / TxHash <span className="text-[#F6465D] font-bold">* Required for On-Chain Verification</span>
                     </label>
                     <input
                       type="text"
@@ -1753,7 +1753,7 @@ export function UserDashboard() {
                       value={depositTxHash}
                       onChange={e => setDepositTxHash(e.target.value)}
                       placeholder="Paste 66-character TxHash from your wallet (0x...)"
-                      className="w-full rounded-xl border border-white/15 bg-white/[0.03] px-4 py-3.5 text-foreground text-xs font-sans outline-none focus:border-accent"
+                      className="w-full rounded-xl border border-[#303136] bg-white/[0.03] px-4 py-3.5 text-foreground text-xs font-sans outline-none focus:border-accent"
                     />
                     <span className="text-[10px] text-muted-foreground mt-1.5 block">
                       Found in your wallet app (TrustWallet, Metamask, Binance) after sending payment on BNB Smart Chain.
@@ -1769,7 +1769,7 @@ export function UserDashboard() {
                       <span>Deposit Fee:</span>
                       <strong className="text-accent font-bold">0% (Zero Fee)</strong>
                     </div>
-                    <div className="flex justify-between border-t border-white/10 pt-2 font-bold text-foreground">
+                    <div className="flex justify-between border-t border-[#303136] pt-2 font-bold text-foreground">
                       <span>Net Balance Credit:</span>
                       <strong className="text-accent text-sm">+${(parseFloat(depositAmountInput || '0') || 0).toFixed(2)} USDT</strong>
                     </div>
@@ -1778,7 +1778,7 @@ export function UserDashboard() {
                   <button
                     type="submit"
                     disabled={isVerifyingDeposit}
-                    className="w-full rounded-xl bg-gradient-to-r from-accent via-emerald-400 to-accent py-4 text-xs font-black uppercase text-accent-foreground shadow-[0_0_25px_rgba(16,185,129,0.35)] hover:scale-[1.01] transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+                    className="w-full rounded-xl bg-gradient-to-r from-accent via-emerald-400 to-accent py-4 text-xs font-black uppercase text-accent-foreground shadow-[0_0_25px_rgba(32,178,108,0.35)] hover:scale-[1.01] transition-all disabled:opacity-50 flex items-center justify-center gap-2"
                   >
                     {isVerifyingDeposit ? (
                       <span>Verifying On-Chain...</span>
@@ -1809,7 +1809,7 @@ export function UserDashboard() {
               <div className="flex flex-wrap gap-2.5 self-start">
                 <button
                   onClick={() => setActiveTab('buy')}
-                  className="rounded-xl bg-primary px-5 py-2.5 font-sans text-xs font-bold text-primary-foreground hover:bg-[#f3cc68] transition-all flex items-center gap-1.5"
+                  className="rounded-xl bg-primary px-5 py-2.5 font-sans text-xs font-bold text-primary-foreground hover:bg-[#FFB800] transition-all flex items-center gap-1.5"
                 >
                   <Plus size={15} /> Buy New Package
                 </button>
@@ -1828,11 +1828,11 @@ export function UserDashboard() {
                 return (
                   <div
                     key={pkg.id}
-                    className="group relative rounded-3xl border border-white/15 bg-gradient-to-b from-[#141d19] via-[#0f1513] to-[#090d0b] p-7 backdrop-blur-2xl shadow-2xl flex flex-col justify-between hover:border-primary/60 transition-all duration-300"
+                    className="group relative rounded-2xl border border-[#303136] bg-[#1C1D21] p-7 shadow-lg flex flex-col justify-between hover:border-[#F7A600]/50 transition-colors duration-200"
                   >
                     <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-primary/50 to-transparent" />
                     <div>
-                      <div className="flex items-start justify-between border-b border-white/10 pb-4">
+                      <div className="flex items-start justify-between border-b border-[#303136] pb-4">
                         <div>
                           <span className="text-[10px] font-sans uppercase tracking-widest text-primary font-bold">{pkg.id}</span>
                           <h3 className="text-2xl font-black text-foreground font-sans">{pkg.name} Plan</h3>
@@ -1878,7 +1878,7 @@ export function UserDashboard() {
                         </div>
                         <div className="h-2.5 w-full rounded-full bg-white/10 overflow-hidden">
                           <div
-                            className="h-full bg-gradient-to-r from-primary via-[#f5c542] to-accent transition-all duration-700"
+                            className="h-full bg-gradient-to-r from-primary via-[#FFB800] to-accent transition-all duration-700"
                             style={{ width: `${progressPct}%` }}
                           />
                         </div>
@@ -1919,7 +1919,7 @@ export function UserDashboard() {
             </div>
 
             {/* EXCLUSIVE PROMO CODE BANNER */}
-            <div className="max-w-4xl mx-auto rounded-3xl border border-primary/40 bg-gradient-to-r from-[#17201b] via-[#221c0e] to-[#17201b] p-5 shadow-2xl flex flex-col sm:flex-row items-center justify-between gap-4 font-sans">
+            <div className="max-w-4xl mx-auto rounded-2xl border border-[#F7A600]/35 bg-[#1C1D21] p-5 shadow-lg flex flex-col sm:flex-row items-center justify-between gap-4 font-sans">
               <div className="flex items-center gap-3 text-left">
                 <div className="rounded-2xl bg-primary/20 p-3 text-primary border border-primary/30 flex-shrink-0">
                   <Gift size={24} className="animate-bounce" />
@@ -1947,7 +1947,7 @@ export function UserDashboard() {
                   setPromoSuccessMsg('🎉 Code CRYPTOEXPODUBAI Applied! +5% Extra Total ROI unlocked!');
                   try { localStorage.setItem('nexa_promo_code', 'CRYPTOEXPODUBAI'); } catch(e){}
                 }}
-                className="rounded-2xl bg-gradient-to-r from-primary via-[#f5c542] to-primary px-5 py-3 font-sans text-xs font-black uppercase text-primary-foreground shadow-lg hover:scale-105 transition-all flex-shrink-0"
+                className="rounded-2xl bg-[#F7A600] hover:bg-[#FFB800] px-5 py-3 font-sans text-xs font-black uppercase text-primary-foreground shadow-lg hover:scale-105 transition-all flex-shrink-0"
               >
                 Apply Code Now 🎁
               </button>
@@ -1969,16 +1969,16 @@ export function UserDashboard() {
                     key={plan.name}
                     className={`group relative flex flex-col justify-between overflow-hidden rounded-2xl p-6 sm:p-7 transition-all duration-300 font-sans ${gridPlacement} ${
                       isRise
-                        ? 'border border-[#eab839]/80 bg-gradient-to-b from-[#13181e] via-[#0e1217] to-[#0a0d11] shadow-[0_20px_50px_-28px_rgba(234,184,57,0.4)] hover:-translate-y-1 hover:border-[#f5cb54]'
+                        ? 'border border-[#F7A600]/80 bg-gradient-to-b from-[#1C1D21] via-[#17181C] to-[#0D0E10] shadow-[0_20px_50px_-28px_rgba(247,166,0,0.22)] hover:-translate-y-1 hover:border-[#FFB800]'
                         : isSupreme
-                        ? 'border border-[#eab839]/40 bg-gradient-to-b from-[#12161c] via-[#0d1116] to-[#090c10] shadow-[0_18px_44px_-28px_rgba(234,184,57,0.22)] hover:-translate-y-1 hover:border-[#eab839]/75'
-                        : 'border border-white/[0.08] bg-gradient-to-b from-[#101419] via-[#0c1014] to-[#090c0f] hover:-translate-y-1 hover:border-[#eab839]/45 hover:from-[#13181e] hover:via-[#0e1217] hover:to-[#0a0d11]'
+                        ? 'border border-[#F7A600]/40 bg-gradient-to-b from-[#1C1D21] via-[#17181C] to-[#0D0E10] shadow-[0_18px_44px_-28px_rgba(247,166,0,0.16)] hover:-translate-y-1 hover:border-[#F7A600]/75'
+                        : 'border border-[#303136] bg-gradient-to-b from-[#17181C] via-[#17181C] to-[#0D0E10] hover:-translate-y-1 hover:border-[#F7A600]/45 hover:from-[#1C1D21] hover:via-[#17181C] hover:to-[#0D0E10]'
                     }`}
                   >
                     {/* Subtle Top Specular Hairline */}
                     <div
                       className={`pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent ${
-                        isRise ? 'via-[#f5cb54]/75' : isSupreme ? 'via-[#eab839]/45' : 'via-white/15'
+                        isRise ? 'via-[#FFB800]/75' : isSupreme ? 'via-[#F7A600]/45' : 'via-white/15'
                       } to-transparent`}
                     />
 
@@ -1989,10 +1989,10 @@ export function UserDashboard() {
                           <div
                             className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl border transition-colors duration-300 ${
                               isRise
-                                ? 'border-[#eab839]/45 bg-[#eab839]/12 text-[#f2c446]'
+                                ? 'border-[#F7A600]/45 bg-[#F7A600]/12 text-[#F7A600]'
                                 : isSupreme
-                                ? 'border-[#eab839]/35 bg-[#eab839]/10 text-[#eab839]'
-                                : 'border-white/[0.09] bg-white/[0.03] text-[#e8b949]/90 group-hover:border-[#eab839]/35 group-hover:bg-[#eab839]/10'
+                                ? 'border-[#F7A600]/35 bg-[#F7A600]/10 text-[#F7A600]'
+                                : 'border-[#303136] bg-white/[0.03] text-[#F7A600]/90 group-hover:border-[#F7A600]/35 group-hover:bg-[#F7A600]/10'
                             }`}
                           >
                             {plan.name === 'Spark' && <Zap size={19} strokeWidth={1.75} />}
@@ -2012,12 +2012,12 @@ export function UserDashboard() {
                         </div>
 
                         {isRise && (
-                          <span className="shrink-0 rounded-full border border-[#eab839]/35 bg-[#eab839]/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#f2c446]">
+                          <span className="shrink-0 rounded-full border border-[#F7A600]/35 bg-[#F7A600]/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#F7A600]">
                             Popular
                           </span>
                         )}
                         {isSupreme && (
-                          <span className="shrink-0 rounded-full border border-[#eab839]/30 bg-[#eab839]/[0.08] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#e8b949]/90">
+                          <span className="shrink-0 rounded-full border border-[#F7A600]/30 bg-[#F7A600]/[0.08] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#F7A600]/90">
                             VIP
                           </span>
                         )}
@@ -2026,10 +2026,10 @@ export function UserDashboard() {
                       {/* Gold Account Amount */}
                       <div className="mt-7">
                         <div className="flex items-baseline gap-2">
-                          <span className="text-[2.35rem] sm:text-[2.55rem] font-semibold tracking-tight text-[#f2c446] leading-none tabular-nums">
+                          <span className="text-[2.35rem] sm:text-[2.55rem] font-semibold tracking-tight text-[#F7A600] leading-none tabular-nums">
                             {plan.price.replace('$', '')}
                           </span>
-                          <span className="text-xs font-semibold uppercase tracking-[0.12em] text-[#e8b949]/80">
+                          <span className="text-xs font-semibold uppercase tracking-[0.12em] text-[#F7A600]/80">
                             USDT
                           </span>
                         </div>
@@ -2045,11 +2045,11 @@ export function UserDashboard() {
                       <div className="space-y-3.5 text-[13px]">
                         <div className="flex items-center justify-between gap-3">
                           <span className="text-white/55">Daily ROI</span>
-                          <span className="font-medium text-[#eab839] tabular-nums">{plan.dailyRoi}</span>
+                          <span className="font-medium text-[#F7A600] tabular-nums">{plan.dailyRoi}</span>
                         </div>
                         <div className="flex items-center justify-between gap-3">
                           <span className="text-white/55">Total ROI</span>
-                          <span className="font-medium text-[#eab839] tabular-nums">{plan.totalRoi}</span>
+                          <span className="font-medium text-[#F7A600] tabular-nums">{plan.totalRoi}</span>
                         </div>
                         <div className="flex items-center justify-between gap-3">
                           <span className="text-white/55">Total return</span>
@@ -2065,11 +2065,11 @@ export function UserDashboard() {
                         </div>
                         <div className="flex items-center justify-between gap-3">
                           <span className="text-white/55">Account wallet funding</span>
-                          <Check size={14} className="text-[#eab839]" />
+                          <Check size={14} className="text-[#F7A600]" />
                         </div>
                         <div className="flex items-center justify-between gap-3">
                           <span className="text-white/55">Activity in your dashboard</span>
-                          <Check size={14} className="text-[#eab839]" />
+                          <Check size={14} className="text-[#F7A600]" />
                         </div>
                       </div>
                     </div>
@@ -2082,8 +2082,8 @@ export function UserDashboard() {
                       }}
                       className={`mt-7 w-full rounded-xl py-3 px-4 text-[13px] font-semibold transition-all duration-200 flex items-center justify-center gap-2 ${
                         isRise
-                          ? 'bg-gradient-to-r from-[#eab839] via-[#f5cb54] to-[#eab839] text-[#090c0f] shadow-[0_8px_24px_-6px_rgba(234,184,57,0.45)] hover:brightness-105'
-                          : 'border border-white/[0.1] bg-white/[0.025] text-[#e8b949] hover:border-[#eab839]/55 hover:bg-[#eab839]/[0.09] hover:text-[#f5cb54]'
+                          ? 'bg-[#F7A600] hover:bg-[#FFB800] text-[#0D0E10] shadow-[0_8px_24px_-6px_rgba(247,166,0,0.22)] hover:brightness-105'
+                          : 'border border-white/[0.1] bg-white/[0.025] text-[#F7A600] hover:border-[#F7A600]/55 hover:bg-[#F7A600]/[0.09] hover:text-[#FFB800]'
                       }`}
                     >
                       <span>Choose {plan.name}</span>
@@ -2129,13 +2129,13 @@ export function UserDashboard() {
             {/* REFERRAL CODE & REFERRAL LINK CARDS GRID */}
             <div className="grid gap-6 md:grid-cols-2">
               {/* Card 1: Referral Code */}
-              <div className="rounded-3xl border border-white/10 bg-gradient-to-b from-[#131b17] to-[#0c110f] p-6 backdrop-blur-2xl shadow-xl relative overflow-hidden space-y-4">
+              <div className="rounded-3xl border border-[#303136] bg-gradient-to-b from-[#1C1D21] to-[#17181C] p-6 backdrop-blur-2xl shadow-xl relative overflow-hidden space-y-4">
                 <div className="absolute top-0 right-0 h-24 w-24 bg-primary/10 blur-2xl pointer-events-none" />
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-sans text-muted-foreground uppercase tracking-wider">My Unique Referral Code</span>
                   <span className="rounded-full bg-primary/20 border border-primary/30 px-3 py-0.5 text-[10px] font-sans text-primary font-bold">PERMANENT</span>
                 </div>
-                <div className="flex items-center justify-between gap-3 bg-white/5 border border-white/10 rounded-2xl p-4">
+                <div className="flex items-center justify-between gap-3 bg-white/5 border border-[#303136] rounded-2xl p-4">
                   <span className="text-2xl font-black font-sans tracking-widest text-primary">
                     {userRefCode || 'NEXA7K42'}
                   </span>
@@ -2145,7 +2145,7 @@ export function UserDashboard() {
                       setCopiedCode(true);
                       setTimeout(() => setCopiedCode(false), 2500);
                     }}
-                    className="rounded-xl bg-primary px-4 py-2 text-xs font-bold font-sans text-primary-foreground hover:bg-[#f3cc68] transition-all flex items-center gap-1.5 shadow-md"
+                    className="rounded-xl bg-primary px-4 py-2 text-xs font-bold font-sans text-primary-foreground hover:bg-[#FFB800] transition-all flex items-center gap-1.5 shadow-md"
                   >
                     {copiedCode ? <Check size={14} /> : <Copy size={14} />}
                     {copiedCode ? 'Copied Code!' : 'Copy Code'}
@@ -2157,13 +2157,13 @@ export function UserDashboard() {
               </div>
 
               {/* Card 2: Referral Link */}
-              <div className="rounded-3xl border border-white/10 bg-gradient-to-b from-[#131b17] to-[#0c110f] p-6 backdrop-blur-2xl shadow-xl relative overflow-hidden space-y-4">
+              <div className="rounded-3xl border border-[#303136] bg-gradient-to-b from-[#1C1D21] to-[#17181C] p-6 backdrop-blur-2xl shadow-xl relative overflow-hidden space-y-4">
                 <div className="absolute top-0 right-0 h-24 w-24 bg-accent/10 blur-2xl pointer-events-none" />
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-sans text-muted-foreground uppercase tracking-wider">My Unique Referral Link</span>
                   <span className="rounded-full bg-accent/20 border border-accent/30 px-3 py-0.5 text-[10px] font-sans text-accent font-bold">AUTO ATTRIBUTION</span>
                 </div>
-                <div className="flex items-center justify-between gap-2 bg-white/5 border border-white/10 rounded-2xl p-2.5">
+                <div className="flex items-center justify-between gap-2 bg-white/5 border border-[#303136] rounded-2xl p-2.5">
                   <input
                     type="text"
                     readOnly
@@ -2202,17 +2202,17 @@ export function UserDashboard() {
 
               if (activeCapAvailable === 0 && hasActiveReferrals) {
                 return (
-                  <div className="rounded-3xl border border-amber-500/40 bg-gradient-to-r from-amber-500/15 via-[#161208] to-amber-500/10 p-6 backdrop-blur-2xl shadow-[0_0_30px_rgba(245,158,11,0.15)] flex flex-col sm:flex-row items-center justify-between gap-4 font-sans text-xs">
+                  <div className="rounded-2xl border border-[#F7A600]/40 bg-[#1C1D21] p-6 shadow-lg flex flex-col sm:flex-row items-center justify-between gap-4 font-sans text-xs">
                     <div className="flex items-center gap-4">
-                      <div className="grid h-12 w-12 flex-shrink-0 place-items-center rounded-2xl bg-amber-500/20 text-amber-400 border border-amber-500/40">
+                      <div className="grid h-12 w-12 flex-shrink-0 place-items-center rounded-2xl bg-[#F7A600]/20 text-[#F7A600] border border-[#F7A600]/40">
                         <AlertCircle size={24} className="animate-pulse" />
                       </div>
                       <div className="space-y-1">
                         <div className="flex items-center gap-2">
-                          <strong className="text-amber-400 text-sm font-sans font-bold uppercase tracking-wider">
+                          <strong className="text-[#F7A600] text-sm font-sans font-bold uppercase tracking-wider">
                             ⚠️ You Missed Referral Income Because of Low/Zero Account Cap!
                           </strong>
-                          <span className="rounded-full bg-amber-500/20 text-amber-400 border border-amber-500/40 px-2.5 py-0.5 text-[10px] font-bold">
+                          <span className="rounded-full bg-[#F7A600]/20 text-[#F7A600] border border-[#F7A600]/40 px-2.5 py-0.5 text-[10px] font-bold">
                             INACTIVE ACCOUNT
                           </span>
                         </div>
@@ -2223,7 +2223,7 @@ export function UserDashboard() {
                     </div>
                     <button
                       onClick={() => setActiveTab('buy')}
-                      className="w-full sm:w-auto flex-shrink-0 rounded-2xl bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 px-6 py-3.5 text-xs font-black font-sans uppercase text-black shadow-[0_0_20px_rgba(245,158,11,0.3)] hover:scale-105 transition-all flex items-center justify-center gap-2"
+                      className="w-full sm:w-auto flex-shrink-0 rounded-2xl bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 px-6 py-3.5 text-xs font-black font-sans uppercase text-black shadow-[0_0_20px_rgba(247,166,0,0.16)] hover:scale-105 transition-all flex items-center justify-center gap-2"
                     >
                       <Zap size={16} /> Activate Package Now
                     </button>
@@ -2235,13 +2235,13 @@ export function UserDashboard() {
 
             {/* TEAM STATISTICS KPI CARDS */}
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 font-sans">
-              <div className="rounded-2xl border border-white/10 bg-[#0c110f] p-5">
+              <div className="rounded-2xl border border-[#303136] bg-[#17181C] p-5">
                 <div className="text-xs text-muted-foreground uppercase">Direct Team Members</div>
                 <div className="mt-2 text-3xl font-black text-foreground">{directTeam.length}</div>
                 <div className="mt-1 text-[10px] text-primary">Direct Sponsored Referrals</div>
               </div>
 
-              <div className="rounded-2xl border border-white/10 bg-[#0c110f] p-5">
+              <div className="rounded-2xl border border-[#303136] bg-[#17181C] p-5">
                 <div className="text-xs text-muted-foreground uppercase">Active Direct Investors</div>
                 <div className="mt-2 text-3xl font-black text-primary">
                   {directTeam.filter(item => {
@@ -2253,19 +2253,19 @@ export function UserDashboard() {
                 <div className="mt-1 text-[10px] text-muted-foreground">Active Package Holders</div>
               </div>
 
-              <div className="rounded-2xl border border-white/10 bg-[#0c110f] p-5">
+              <div className="rounded-2xl border border-[#303136] bg-[#17181C] p-5">
                 <div className="text-xs text-muted-foreground uppercase">Direct Sales Volume</div>
-                <div className="mt-2 text-3xl font-black text-emerald-400">
+                <div className="mt-2 text-3xl font-black text-[#20B26C]">
                   $ {directTeam.reduce((sum, item) => {
                     const u = item.user || item;
                     const inv = u.package_investment !== undefined ? Number(u.package_investment) : (Number(u.wallet_balance) || 0);
                     return sum + inv;
                   }, 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
                 </div>
-                <div className="mt-1 text-[10px] text-emerald-400/80">Total Package Investment</div>
+                <div className="mt-1 text-[10px] text-[#20B26C]/80">Total Package Investment</div>
               </div>
 
-              <div className="rounded-2xl border border-white/10 bg-[#0c110f] p-5">
+              <div className="rounded-2xl border border-[#303136] bg-[#17181C] p-5">
                 <div className="text-xs text-muted-foreground uppercase">Direct Referral Commission</div>
                 <div className="mt-2 text-3xl font-black text-accent">
                   $ {(directTeam.reduce((sum, item) => {
@@ -2281,8 +2281,8 @@ export function UserDashboard() {
             {/* TEAM SECTION CONTENTS: EMPTY STATE OR TEAM TABLE */}
             {directTeam.length === 0 ? (
               /* ATTRACTIVE EMPTY STATE CARD */
-              <div className="rounded-3xl border border-white/10 bg-[#0a0f0d] p-8 sm:p-12 text-center space-y-6 max-w-2xl mx-auto shadow-2xl">
-                <div className="mx-auto grid h-20 w-20 place-items-center rounded-3xl border border-primary/40 bg-primary/10 text-primary shadow-[0_0_30px_rgba(232,185,73,0.2)]">
+              <div className="rounded-3xl border border-[#303136] bg-[#17181C] p-8 sm:p-12 text-center space-y-6 max-w-2xl mx-auto shadow-2xl">
+                <div className="mx-auto grid h-20 w-20 place-items-center rounded-3xl border border-primary/40 bg-primary/10 text-primary shadow-[0_0_30px_rgba(247,166,0,0.2)]">
                   <Users size={36} />
                 </div>
 
@@ -2301,7 +2301,7 @@ export function UserDashboard() {
                       setCopiedLink(true);
                       setTimeout(() => setCopiedLink(false), 2500);
                     }}
-                    className="w-full sm:w-auto rounded-xl bg-primary px-6 py-3 text-xs font-bold font-sans text-primary-foreground hover:bg-[#f3cc68] transition-all flex items-center justify-center gap-2 shadow-lg"
+                    className="w-full sm:w-auto rounded-xl bg-primary px-6 py-3 text-xs font-bold font-sans text-primary-foreground hover:bg-[#FFB800] transition-all flex items-center justify-center gap-2 shadow-lg"
                   >
                     {copiedLink ? <Check size={16} /> : <Copy size={16} />}
                     {copiedLink ? 'Copied Referral Link!' : 'Copy Referral Link'}
@@ -2318,7 +2318,7 @@ export function UserDashboard() {
                         setTimeout(() => setCopiedLink(false), 2500);
                       }
                     }}
-                    className="w-full sm:w-auto rounded-xl border border-white/15 bg-white/5 px-6 py-3 text-xs font-bold font-sans text-foreground hover:bg-white/10 transition-all flex items-center justify-center gap-2"
+                    className="w-full sm:w-auto rounded-xl border border-[#303136] bg-white/5 px-6 py-3 text-xs font-bold font-sans text-foreground hover:bg-white/10 transition-all flex items-center justify-center gap-2"
                   >
                     <Share2 size={16} /> Invite Friends
                   </button>
@@ -2326,8 +2326,8 @@ export function UserDashboard() {
               </div>
             ) : (
               /* PREMIUM DIRECT TEAM MEMBERS TABLE */
-              <div className="rounded-3xl border border-white/10 bg-[#0a0f0d] overflow-hidden shadow-2xl space-y-4">
-                <div className="p-6 border-b border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="rounded-3xl border border-[#303136] bg-[#17181C] overflow-hidden shadow-2xl space-y-4">
+                <div className="p-6 border-b border-[#303136] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>
                     <h3 className="text-base font-bold font-sans text-foreground">My Direct Referred Members ({directTeam.length})</h3>
                     <p className="text-xs font-sans text-muted-foreground">Showing verified direct sponsored user accounts</p>
@@ -2336,7 +2336,7 @@ export function UserDashboard() {
 
                 <div className="overflow-x-auto">
                   <table className="w-full text-left font-sans text-xs">
-                    <thead className="bg-white/5 border-b border-white/10 text-muted-foreground uppercase text-[10px]">
+                    <thead className="bg-white/5 border-b border-[#303136] text-muted-foreground uppercase text-[10px]">
                       <tr>
                         <th className="px-6 py-4">User</th>
                         <th className="px-6 py-4">Referral Code</th>
@@ -2345,7 +2345,7 @@ export function UserDashboard() {
                         <th className="px-6 py-4 text-right">Packages Purchased</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-white/5">
+                    <tbody className="divide-y divide-[#303136]/60">
                       {directTeam.map((item, index) => {
                         const u = item.user || item;
                         const packageInv = Number(u.package_investment !== undefined ? u.package_investment : u.wallet_balance) || 0;
@@ -2379,12 +2379,12 @@ export function UserDashboard() {
                             <td className="px-6 py-4 text-center">
                               <div className="flex flex-col items-center gap-1">
                                 <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
-                                  hasDeposit ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'bg-yellow-500/20 text-yellow-400 border border-yellow-500/30'
+                                  hasDeposit ? 'bg-[#20B26C]/20 text-[#20B26C] border border-[#20B26C]/30' : 'bg-[#F7A600]/20 text-[#F7A600] border border-[#F7A600]/30'
                                 }`}>
                                   {hasDeposit ? 'Active Investor' : 'Registered'}
                                 </span>
                                 {hasDeposit && activeCapAvailable === 0 && (
-                                  <span className="px-2.5 py-0.5 rounded-full text-[9px] font-bold bg-amber-500/20 text-amber-400 border border-amber-500/30 flex items-center gap-1">
+                                  <span className="px-2.5 py-0.5 rounded-full text-[9px] font-bold bg-[#F7A600]/20 text-[#F7A600] border border-[#F7A600]/30 flex items-center gap-1">
                                     ⚠️ Missed 10% Bonus (Low Cap)
                                   </span>
                                 )}
@@ -2395,14 +2395,14 @@ export function UserDashboard() {
                               <div className="flex flex-col items-end gap-1">
                                 <button
                                   onClick={() => handleOpenMemberPackages(u)}
-                                  className="group inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 font-sans text-xs font-bold text-emerald-400 hover:bg-emerald-500/20 hover:border-emerald-500/60 hover:shadow-[0_0_15px_rgba(16,185,129,0.2)] transition-all"
+                                  className="group inline-flex items-center gap-1.5 rounded-xl border border-[#20B26C]/30 bg-[#20B26C]/10 px-3 py-1.5 font-sans text-xs font-bold text-[#20B26C] hover:bg-[#20B26C]/20 hover:border-[#20B26C]/60 hover:shadow-[0_0_15px_rgba(32,178,108,0.2)] transition-all"
                                   title="Click to view detailed packages purchased by this member"
                                 >
                                   <span>$ {packageInv.toLocaleString(undefined, { minimumFractionDigits: 2 })} USDT</span>
-                                  <ExternalLink size={12} className="opacity-70 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all text-emerald-400" />
+                                  <ExternalLink size={12} className="opacity-70 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all text-[#20B26C]" />
                                 </button>
                                 {hasDeposit && activeCapAvailable === 0 && (
-                                  <span className="text-[10px] text-amber-400 font-bold font-sans">
+                                  <span className="text-[10px] text-[#F7A600] font-bold font-sans">
                                     ⚠️ Missed $ {(packageInv * 0.10).toFixed(2)} Bonus
                                   </span>
                                 )}
@@ -2422,19 +2422,19 @@ export function UserDashboard() {
               const refBonusHistory = transactions.filter(isReferralBonusTransaction);
               const totalRefBonusEarned = refBonusHistory.reduce((s, t) => s + Math.abs(Number(t.amount || 0)), 0);
               return (
-                <div className="rounded-3xl border border-emerald-500/25 bg-[#0c120f] p-6 space-y-4">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/10 pb-3">
+                <div className="rounded-3xl border border-[#20B26C]/25 bg-[#1C1D21] p-6 space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#303136] pb-3">
                     <div>
                       <h3 className="text-base font-bold text-foreground flex items-center gap-2">
-                        <Gift size={18} className="text-emerald-400" /> Direct Referral Bonus History
+                        <Gift size={18} className="text-[#20B26C]" /> Direct Referral Bonus History
                       </h3>
                       <p className="text-[11px] text-muted-foreground mt-0.5">
                         Instant direct referral commissions credited to your wallet whenever referred members activate packages.
                       </p>
                     </div>
-                    <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2 text-right">
-                      <span className="text-[10px] uppercase font-bold text-emerald-400 block">Total Bonuses Received</span>
-                      <strong className="text-sm font-black text-emerald-400">${totalRefBonusEarned.toFixed(2)} USDT</strong>
+                    <div className="rounded-xl border border-[#20B26C]/30 bg-[#20B26C]/10 px-3.5 py-2 text-right">
+                      <span className="text-[10px] uppercase font-bold text-[#20B26C] block">Total Bonuses Received</span>
+                      <strong className="text-sm font-black text-[#20B26C]">${totalRefBonusEarned.toFixed(2)} USDT</strong>
                     </div>
                   </div>
 
@@ -2445,13 +2445,13 @@ export function UserDashboard() {
                   ) : (
                     <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
                       {refBonusHistory.map((tx) => (
-                        <div key={tx.id} className="flex items-center justify-between rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-3.5 text-xs">
+                        <div key={tx.id} className="flex items-center justify-between rounded-xl border border-[#20B26C]/20 bg-[#20B26C]/5 p-3.5 text-xs">
                           <div>
                             <strong className="text-foreground block">{tx.title}</strong>
                             <span className="text-[10px] text-muted-foreground">{tx.date}</span>
                           </div>
                           <div className="text-right">
-                            <strong className="text-emerald-400 block">+${Math.abs(Number(tx.amount || 0)).toFixed(2)} USDT</strong>
+                            <strong className="text-[#20B26C] block">+${Math.abs(Number(tx.amount || 0)).toFixed(2)} USDT</strong>
                             <span className="text-[10px] text-accent font-bold uppercase">{tx.status}</span>
                           </div>
                         </div>
@@ -2465,9 +2465,9 @@ export function UserDashboard() {
             {/* REFERRED MEMBER PACKAGES BREAKDOWN MODAL */}
             {selectedTeamMemberModal && (
               <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md animate-fadeIn">
-                <div className="w-full max-w-2xl rounded-3xl border border-primary/40 bg-[#0a0f0d] p-6 sm:p-8 shadow-2xl space-y-6 font-sans text-xs max-h-[90vh] overflow-y-auto">
+                <div className="w-full max-w-2xl rounded-3xl border border-primary/40 bg-[#17181C] p-6 sm:p-8 shadow-2xl space-y-6 font-sans text-xs max-h-[90vh] overflow-y-auto">
                   {/* Modal Header */}
-                  <div className="flex items-center justify-between border-b border-white/10 pb-5">
+                  <div className="flex items-center justify-between border-b border-[#303136] pb-5">
                     <div className="flex items-center gap-3">
                       <div className="grid h-12 w-12 place-items-center rounded-2xl bg-primary/10 border border-primary/40 text-primary font-bold text-lg">
                         {(selectedTeamMemberModal.full_name || selectedTeamMemberModal.email || 'U').charAt(0).toUpperCase()}
@@ -2489,7 +2489,7 @@ export function UserDashboard() {
 
                     <button
                       onClick={() => setSelectedTeamMemberModal(null)}
-                      className="rounded-xl border border-white/10 bg-white/5 p-2 text-muted-foreground hover:text-foreground hover:bg-white/10 transition-all"
+                      className="rounded-xl border border-[#303136] bg-white/5 p-2 text-muted-foreground hover:text-foreground hover:bg-white/10 transition-all"
                     >
                       <X size={18} />
                     </button>
@@ -2497,13 +2497,13 @@ export function UserDashboard() {
 
                   {/* KPI Cards Banner */}
                   <div className="grid grid-cols-2 gap-3">
-                    <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
+                    <div className="rounded-2xl border border-[#303136] bg-white/5 p-4">
                       <span className="text-[10px] text-muted-foreground uppercase block font-semibold">Total Packages Investment</span>
-                      <span className="text-2xl font-black text-emerald-400 mt-1 block">
+                      <span className="text-2xl font-black text-[#20B26C] mt-1 block">
                         $ {(Number(selectedTeamMemberModal.package_investment !== undefined ? selectedTeamMemberModal.package_investment : selectedTeamMemberModal.wallet_balance) || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })} USDT
                       </span>
                     </div>
-                    <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
+                    <div className="rounded-2xl border border-[#303136] bg-white/5 p-4">
                       <span className="text-[10px] text-muted-foreground uppercase block font-semibold font-sans">Active Plans Count</span>
                       <span className="text-2xl font-black text-primary mt-1 block">
                         {memberPackagesList.length} {memberPackagesList.length === 1 ? 'Package' : 'Packages'}
@@ -2521,11 +2521,11 @@ export function UserDashboard() {
                     </div>
 
                     {loadingMemberPackages ? (
-                      <div className="rounded-2xl border border-white/10 bg-white/5 p-8 text-center text-muted-foreground flex items-center justify-center gap-2 font-sans">
+                      <div className="rounded-2xl border border-[#303136] bg-white/5 p-8 text-center text-muted-foreground flex items-center justify-center gap-2 font-sans">
                         <RefreshCw size={16} className="animate-spin text-primary" /> Loading package details...
                       </div>
                     ) : memberPackagesList.length === 0 ? (
-                      <div className="rounded-2xl border border-dashed border-white/15 bg-white/5 p-8 text-center text-muted-foreground space-y-2">
+                      <div className="rounded-2xl border border-dashed border-[#303136] bg-white/5 p-8 text-center text-muted-foreground space-y-2">
                         <Package size={32} className="mx-auto text-muted-foreground/40" />
                         <p className="font-bold text-foreground">No active packages purchased yet</p>
                         <p className="text-[11px]">This team member has registered but has not bought any packages yet.</p>
@@ -2535,13 +2535,13 @@ export function UserDashboard() {
                         {memberPackagesList.map((pkg, idx) => (
                           <div
                             key={pkg.id || idx}
-                            className="rounded-2xl border border-white/10 bg-[#0d1310] p-4 sm:p-5 hover:border-primary/40 transition-all space-y-3 shadow-lg"
+                            className="rounded-2xl border border-[#303136] bg-[#17181C] p-4 sm:p-5 hover:border-primary/40 transition-all space-y-3 shadow-lg"
                           >
                             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/5 pb-3">
                               <div>
                                 <div className="flex items-center gap-2">
                                   <span className="font-bold text-sm text-foreground font-sans">{pkg.name || 'Trading Package'}</span>
-                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#20B26C]/20 text-[#20B26C] border border-[#20B26C]/30">
                                     {pkg.status || 'ACTIVE'}
                                   </span>
                                 </div>
@@ -2551,7 +2551,7 @@ export function UserDashboard() {
                               </div>
 
                               <div className="text-right">
-                                <span className="text-lg font-black text-emerald-400 font-sans">
+                                <span className="text-lg font-black text-[#20B26C] font-sans">
                                   $ {(Number(pkg.amount) || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })} USDT
                                 </span>
                               </div>
@@ -2585,7 +2585,7 @@ export function UserDashboard() {
                     )}
                   </div>
 
-                  <div className="pt-2 text-center border-t border-white/10">
+                  <div className="pt-2 text-center border-t border-[#303136]">
                     <button
                       onClick={() => setSelectedTeamMemberModal(null)}
                       className="w-full rounded-xl bg-white/10 px-4 py-2.5 text-xs font-bold text-foreground hover:bg-white/15 transition-all"
@@ -2612,12 +2612,12 @@ export function UserDashboard() {
             </div>
 
             {/* Status Card */}
-            <div className="rounded-3xl border border-white/10 bg-[#0f1412] p-6 sm:p-8 backdrop-blur-2xl shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+            <div className="rounded-3xl border border-[#303136] bg-[#1C1D21] p-6 sm:p-8 backdrop-blur-2xl shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-6">
               <div className="flex items-center gap-4">
                 <div className={`grid h-14 w-14 place-items-center rounded-2xl border ${
                   kycData.status === 'APPROVED' ? 'border-accent/40 bg-accent/15 text-accent' :
                   kycData.status === 'PENDING' ? 'border-primary/40 bg-primary/15 text-primary' :
-                  'border-white/20 bg-white/5 text-muted-foreground'
+                  'border-[#303136] bg-white/5 text-muted-foreground'
                 }`}>
                   <ShieldCheck size={28} />
                 </div>
@@ -2645,47 +2645,47 @@ export function UserDashboard() {
             )}
 
             {kycFormError && (
-              <div className="rounded-2xl border border-rose-500/40 bg-rose-500/10 p-4 text-xs font-sans text-rose-400 flex items-center gap-2">
+              <div className="rounded-2xl border border-[#F6465D]/40 bg-[#F6465D]/10 p-4 text-xs font-sans text-[#F6465D] flex items-center gap-2">
                 <AlertCircle size={16} /> {kycFormError}
               </div>
             )}
 
             {/* KYC Submission Form */}
-            <form onSubmit={handleKycSubmit} className="rounded-3xl border border-white/10 bg-[#0f1412] p-6 sm:p-8 space-y-6 font-sans text-xs">
-              <h3 className="text-lg font-bold text-foreground border-b border-white/10 pb-3 flex items-center gap-2">
+            <form onSubmit={handleKycSubmit} className="rounded-3xl border border-[#303136] bg-[#1C1D21] p-6 sm:p-8 space-y-6 font-sans text-xs">
+              <h3 className="text-lg font-bold text-foreground border-b border-[#303136] pb-3 flex items-center gap-2">
                 <UserCheck size={18} className="text-primary" /> Identity Information & Document Upload
               </h3>
 
               <div className="grid gap-5 sm:grid-cols-2">
                 <div>
-                  <label className="block text-muted-foreground mb-2">Full Legal Name (as on ID) <span className="text-rose-400">*</span></label>
+                  <label className="block text-muted-foreground mb-2">Full Legal Name (as on ID) <span className="text-[#F6465D]">*</span></label>
                   <input
                     type="text"
                     required
                     value={kycForm.fullName || kycData.fullName}
                     onChange={e => setKycForm({ ...kycForm, fullName: e.target.value })}
                     placeholder="John Doe"
-                    className="w-full rounded-xl border border-white/15 bg-white/[0.03] px-4 py-3 text-foreground outline-none focus:border-primary"
+                    className="w-full rounded-xl border border-[#303136] bg-white/[0.03] px-4 py-3 text-foreground outline-none focus:border-primary"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-muted-foreground mb-2">Date of Birth <span className="text-rose-400">*</span></label>
+                  <label className="block text-muted-foreground mb-2">Date of Birth <span className="text-[#F6465D]">*</span></label>
                   <input
                     type="date"
                     required
                     value={kycForm.dob || kycData.dob}
                     onChange={e => setKycForm({ ...kycForm, dob: e.target.value })}
-                    className="w-full rounded-xl border border-white/15 bg-white/[0.03] px-4 py-3 text-foreground outline-none focus:border-primary"
+                    className="w-full rounded-xl border border-[#303136] bg-white/[0.03] px-4 py-3 text-foreground outline-none focus:border-primary"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-muted-foreground mb-2">Country of Residence <span className="text-rose-400">*</span></label>
+                  <label className="block text-muted-foreground mb-2">Country of Residence <span className="text-[#F6465D]">*</span></label>
                   <select
                     value={kycForm.country || kycData.country}
                     onChange={e => setKycForm({ ...kycForm, country: e.target.value })}
-                    className="w-full rounded-xl border border-white/15 bg-[#121815] px-4 py-3 text-foreground outline-none focus:border-primary"
+                    className="w-full rounded-xl border border-[#303136] bg-[#1C1D21] px-4 py-3 text-foreground outline-none focus:border-primary"
                   >
                     <option value="United Arab Emirates">United Arab Emirates</option>
                     <option value="United States">United States</option>
@@ -2697,11 +2697,11 @@ export function UserDashboard() {
                 </div>
 
                 <div>
-                  <label className="block text-muted-foreground mb-2">Identification Document Type <span className="text-rose-400">*</span></label>
+                  <label className="block text-muted-foreground mb-2">Identification Document Type <span className="text-[#F6465D]">*</span></label>
                   <select
                     value={kycForm.idType || kycData.idType}
                     onChange={e => setKycForm({ ...kycForm, idType: e.target.value as any })}
-                    className="w-full rounded-xl border border-white/15 bg-[#121815] px-4 py-3 text-foreground outline-none focus:border-primary"
+                    className="w-full rounded-xl border border-[#303136] bg-[#1C1D21] px-4 py-3 text-foreground outline-none focus:border-primary"
                   >
                     <option value="PASSPORT">Passport</option>
                     <option value="NATIONAL_ID">National Identity Card</option>
@@ -2710,14 +2710,14 @@ export function UserDashboard() {
                 </div>
 
                 <div className="sm:col-span-2">
-                  <label className="block text-muted-foreground mb-2">Document Serial / Identification Number <span className="text-rose-400">*</span></label>
+                  <label className="block text-muted-foreground mb-2">Document Serial / Identification Number <span className="text-[#F6465D]">*</span></label>
                   <input
                     type="text"
                     required
                     value={kycForm.idNumber || kycData.idNumber}
                     onChange={e => setKycForm({ ...kycForm, idNumber: e.target.value })}
                     placeholder="e.g. N984102948"
-                    className="w-full rounded-xl border border-white/15 bg-white/[0.03] px-4 py-3 text-foreground outline-none focus:border-primary"
+                    className="w-full rounded-xl border border-[#303136] bg-white/[0.03] px-4 py-3 text-foreground outline-none focus:border-primary"
                   />
                 </div>
               </div>
@@ -2725,7 +2725,7 @@ export function UserDashboard() {
               {/* Upload Options: Live Camera Capture OR File Upload */}
               <div>
                 <label className="block text-muted-foreground mb-2 flex items-center justify-between">
-                  <span>Upload or Take Photo of Document (PNG, JPG, PDF) <span className="text-rose-400 font-bold">*MANDATORY</span></span>
+                  <span>Upload or Take Photo of Document (PNG, JPG, PDF) <span className="text-[#F6465D] font-bold">*MANDATORY</span></span>
                   {kycDocFileName && <span className="text-accent font-bold">✓ {kycDocFileName} Attached</span>}
                 </label>
 
@@ -2739,7 +2739,7 @@ export function UserDashboard() {
                     <Camera size={18} /> 📷 Open Live Camera Capture
                   </button>
 
-                  <label className="rounded-2xl border border-white/20 bg-white/5 p-4 font-sans text-xs font-bold text-foreground hover:bg-white/10 hover:border-white/30 transition-all flex items-center justify-center gap-2 cursor-pointer shadow-sm relative overflow-hidden">
+                  <label className="rounded-2xl border border-[#303136] bg-white/5 p-4 font-sans text-xs font-bold text-foreground hover:bg-white/10 hover:border-white/30 transition-all flex items-center justify-center gap-2 cursor-pointer shadow-sm relative overflow-hidden">
                     <UploadCloud size={18} className="text-accent" /> 📁 Choose Photo / File
                     <input
                       type="file"
@@ -2780,7 +2780,7 @@ export function UserDashboard() {
 
               <button
                 type="submit"
-                className="w-full rounded-xl bg-gradient-to-r from-primary via-[#f5c542] to-primary py-4 font-sans text-xs font-black uppercase text-primary-foreground shadow-[0_0_25px_rgba(232,185,73,0.35)] transition-all hover:scale-[1.01]"
+                className="w-full rounded-xl bg-[#F7A600] hover:bg-[#FFB800] py-4 font-sans text-xs font-black uppercase text-primary-foreground shadow-[0_0_25px_rgba(247,166,0,0.22)] transition-all hover:scale-[1.01]"
               >
                 Submit Identity Verification Request
               </button>
@@ -2791,8 +2791,8 @@ export function UserDashboard() {
         {/* LIVE CAMERA CAPTURE MODAL */}
         {showCameraModal && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-md font-sans">
-            <div className="w-full max-w-lg rounded-3xl border border-white/15 bg-[#0c100e] p-6 shadow-2xl space-y-5 text-center relative">
-              <div className="flex items-center justify-between border-b border-white/10 pb-3">
+            <div className="w-full max-w-lg rounded-3xl border border-[#303136] bg-[#1C1D21] p-6 shadow-2xl space-y-5 text-center relative">
+              <div className="flex items-center justify-between border-b border-[#303136] pb-3">
                 <h3 className="text-base font-bold text-foreground font-sans flex items-center gap-2">
                   <Camera size={18} className="text-primary animate-pulse" /> Live Document Camera Capture
                 </h3>
@@ -2801,7 +2801,7 @@ export function UserDashboard() {
                 </button>
               </div>
 
-              <div className="relative rounded-2xl overflow-hidden bg-black border border-white/10 aspect-video flex items-center justify-center shadow-inner">
+              <div className="relative rounded-2xl overflow-hidden bg-black border border-[#303136] aspect-video flex items-center justify-center shadow-inner">
                 <video
                   ref={videoRef}
                   autoPlay
@@ -2821,14 +2821,14 @@ export function UserDashboard() {
                 <button
                   type="button"
                   onClick={stopLiveCamera}
-                  className="w-1/2 rounded-xl border border-white/15 bg-white/5 py-3 font-bold text-muted-foreground hover:text-foreground"
+                  className="w-1/2 rounded-xl border border-[#303136] bg-white/5 py-3 font-bold text-muted-foreground hover:text-foreground"
                 >
                   Cancel
                 </button>
                 <button
                   type="button"
                   onClick={captureLivePhoto}
-                  className="w-1/2 rounded-xl bg-gradient-to-r from-primary via-[#f5c542] to-primary py-3 font-black uppercase text-primary-foreground shadow-[0_0_20px_rgba(232,185,73,0.35)] flex items-center justify-center gap-2 hover:scale-105 transition-all"
+                  className="w-1/2 rounded-xl bg-[#F7A600] hover:bg-[#FFB800] py-3 font-black uppercase text-primary-foreground shadow-[0_0_20px_rgba(247,166,0,0.22)] flex items-center justify-center gap-2 hover:scale-105 transition-all"
                 >
                   <Camera size={16} /> Snap Photo 📸
                 </button>
@@ -2856,12 +2856,12 @@ export function UserDashboard() {
             )}
 
             {withdrawError && (
-              <div className="rounded-2xl border border-rose-500/40 bg-rose-500/15 p-4 text-xs text-rose-400 flex items-center gap-2 shadow-md">
+              <div className="rounded-2xl border border-[#F6465D]/40 bg-[#F6465D]/15 p-4 text-xs text-[#F6465D] flex items-center gap-2 shadow-md">
                 <AlertCircle size={16} /> {withdrawError}
               </div>
             )}
 
-            <div className="rounded-3xl border border-white/10 bg-[#0f1412] p-6 sm:p-8 backdrop-blur-2xl shadow-xl space-y-6">
+            <div className="rounded-3xl border border-[#303136] bg-[#1C1D21] p-6 sm:p-8 backdrop-blur-2xl shadow-xl space-y-6">
               {/* Balance Box */}
               <div className="rounded-2xl border border-primary/30 bg-primary/10 p-5 flex items-center justify-between">
                 <div>
@@ -2906,7 +2906,7 @@ export function UserDashboard() {
                       value={withdrawAmount}
                       onChange={e => setWithdrawAmount(e.target.value)}
                       placeholder="Minimum 15.00 USDT"
-                      className="w-full rounded-xl border border-white/15 bg-white/[0.03] pl-4 pr-16 py-3.5 text-foreground text-sm font-bold outline-none focus:border-primary"
+                      className="w-full rounded-xl border border-[#303136] bg-white/[0.03] pl-4 pr-16 py-3.5 text-foreground text-sm font-bold outline-none focus:border-primary"
                     />
                     <button
                       type="button"
@@ -2929,7 +2929,7 @@ export function UserDashboard() {
                     value={withdrawWallet}
                     onChange={e => setWithdrawWallet(e.target.value)}
                     placeholder="Enter your USDT BEP20 wallet address (e.g. 0x...)..."
-                    className="w-full rounded-xl border border-white/15 bg-white/[0.03] px-4 py-3.5 text-foreground text-xs font-sans outline-none focus:border-primary"
+                    className="w-full rounded-xl border border-[#303136] bg-white/[0.03] px-4 py-3.5 text-foreground text-xs font-sans outline-none focus:border-primary"
                   />
                 </div>
 
@@ -2943,7 +2943,7 @@ export function UserDashboard() {
                     <span>Network Gas Fee (BNB Chain):</span>
                     <span className="text-foreground">$1.00 USDT</span>
                   </div>
-                  <div className="flex justify-between border-t border-white/10 pt-2 font-bold text-foreground">
+                  <div className="flex justify-between border-t border-[#303136] pt-2 font-bold text-foreground">
                     <span>Net Amount to Receive:</span>
                     <span className="text-primary text-sm">${Math.max(0, parseFloat(withdrawAmount || '0') - 1).toFixed(2)} USDT</span>
                   </div>
@@ -2952,7 +2952,7 @@ export function UserDashboard() {
                 <button
                   type="submit"
                   disabled={isSubmittingWithdraw}
-                  className="w-full rounded-xl bg-gradient-to-r from-primary via-[#f5c542] to-primary py-4 text-xs font-black uppercase text-primary-foreground shadow-[0_0_25px_rgba(232,185,73,0.35)] hover:scale-[1.01] transition-all disabled:opacity-50"
+                  className="w-full rounded-xl bg-[#F7A600] hover:bg-[#FFB800] py-4 text-xs font-black uppercase text-primary-foreground shadow-[0_0_25px_rgba(247,166,0,0.22)] hover:scale-[1.01] transition-all disabled:opacity-50"
                 >
                   {isSubmittingWithdraw ? 'Submitting Request...' : 'Submit BEP20 Withdrawal Request'}
                 </button>
@@ -3016,9 +3016,9 @@ export function UserDashboard() {
                   <span className="text-[10px] uppercase font-bold text-muted-foreground block">Daily ROI Received</span>
                   <strong className="mt-1 block text-lg font-black text-accent">${totalRoi.toFixed(2)} USDT</strong>
                 </div>
-                <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-4">
+                <div className="rounded-2xl border border-[#20B26C]/30 bg-[#20B26C]/5 p-4">
                   <span className="text-[10px] uppercase font-bold text-muted-foreground block">Direct Referral Bonuses</span>
-                  <strong className="mt-1 block text-lg font-black text-emerald-400">${totalRefBonus.toFixed(2)} USDT</strong>
+                  <strong className="mt-1 block text-lg font-black text-[#20B26C]">${totalRefBonus.toFixed(2)} USDT</strong>
                 </div>
               </div>
 
@@ -3038,7 +3038,7 @@ export function UserDashboard() {
                     className={`rounded-xl px-3.5 py-2 text-[11px] font-bold transition-all border ${
                       txCategoryFilter === pill.id
                         ? 'border-primary bg-primary text-primary-foreground'
-                        : 'border-white/10 bg-white/[0.03] text-muted-foreground hover:text-foreground hover:border-white/25'
+                        : 'border-[#303136] bg-white/[0.03] text-muted-foreground hover:text-foreground hover:border-white/25'
                     }`}
                   >
                     {pill.label}
@@ -3046,10 +3046,10 @@ export function UserDashboard() {
                 ))}
               </div>
 
-              <div className="rounded-3xl border border-white/10 bg-[#0f1412] p-6 backdrop-blur-2xl shadow-xl overflow-x-auto">
+              <div className="rounded-3xl border border-[#303136] bg-[#1C1D21] p-6 backdrop-blur-2xl shadow-xl overflow-x-auto">
                 <table className="w-full text-left">
                   <thead>
-                    <tr className="border-b border-white/10 text-muted-foreground text-[11px] uppercase">
+                    <tr className="border-b border-[#303136] text-muted-foreground text-[11px] uppercase">
                       <th className="pb-3 px-4">Tx ID</th>
                       <th className="pb-3 px-4">Date &amp; Time (UTC)</th>
                       <th className="pb-3 px-4">Type</th>
@@ -3058,7 +3058,7 @@ export function UserDashboard() {
                       <th className="pb-3 px-4">Status</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-white/5">
+                  <tbody className="divide-y divide-[#303136]/60">
                     {visibleTxs.length === 0 ? (
                       <tr>
                         <td colSpan={6} className="py-10 text-center text-muted-foreground">
@@ -3073,7 +3073,7 @@ export function UserDashboard() {
                           <td className="py-4 px-4">
                             <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold uppercase ${
                               isRoiTransaction(tx) ? 'bg-accent/15 text-accent border border-accent/30' :
-                              isReferralBonusTransaction(tx) ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40' :
+                              isReferralBonusTransaction(tx) ? 'bg-[#20B26C]/20 text-[#20B26C] border border-[#20B26C]/40' :
                               tx.type === 'DEPOSIT' ? 'bg-primary/15 text-primary border border-primary/30' :
                               tx.type === 'PACKAGE_PURCHASE' ? 'bg-blue-500/15 text-blue-400 border border-blue-500/30' :
                               'bg-orange-500/15 text-orange-400 border border-orange-500/30'
@@ -3105,8 +3105,8 @@ export function UserDashboard() {
       {/* BUY PACKAGE CONFIRMATION MODAL */}
       {selectedPlanForBuy && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md">
-          <div className="w-full max-w-lg rounded-3xl border border-primary/50 bg-[#0d1210] p-6 sm:p-8 shadow-[0_0_50px_rgba(232,185,73,0.3)] font-sans text-xs relative overflow-hidden">
-            <div className="flex items-center justify-between border-b border-white/10 pb-4">
+          <div className="w-full max-w-lg rounded-3xl border border-primary/50 bg-[#17181C] p-6 sm:p-8 shadow-[0_0_50px_rgba(247,166,0,0.16)] font-sans text-xs relative overflow-hidden">
+            <div className="flex items-center justify-between border-b border-[#303136] pb-4">
               <div>
                 <span className="text-[10px] uppercase text-primary font-bold">PACKAGE ACTIVATION</span>
                 <h3 className="text-xl font-black text-foreground font-sans">{selectedPlanForBuy.name} Arbitrage Plan</h3>
@@ -3128,8 +3128,8 @@ export function UserDashboard() {
             ) : (
               <div className="mt-6 space-y-5">
                 {/* FIXED PLAN SPECIFICATIONS & DETAILS */}
-                <div className="rounded-2xl border border-primary/30 bg-gradient-to-b from-[#141b18] to-[#0a0f0d] p-5 space-y-3 font-sans text-xs shadow-inner">
-                  <div className="flex justify-between items-center border-b border-white/10 pb-2.5">
+                <div className="rounded-2xl border border-primary/30 bg-gradient-to-b from-[#1C1D21] to-[#17181C] p-5 space-y-3 font-sans text-xs shadow-inner">
+                  <div className="flex justify-between items-center border-b border-[#303136] pb-2.5">
                     <span className="text-muted-foreground">Investment Capital (Fixed)</span>
                     <strong className="text-primary text-base font-black">${(selectedPlanForBuy.min || selectedPlanForBuy.price || 100).toLocaleString()}.00 USDT</strong>
                   </div>
@@ -3188,18 +3188,18 @@ export function UserDashboard() {
                         }
                       }}
                       placeholder="ENTER PROMO CODE (e.g. CRYPTOEXPODUBAI)"
-                      className="flex-1 rounded-xl border border-white/20 bg-black/60 px-3.5 py-2.5 text-xs text-foreground font-sans uppercase tracking-wider outline-none focus:border-primary focus:ring-1 focus:ring-primary placeholder:text-muted-foreground/60"
+                      className="flex-1 rounded-xl border border-[#303136] bg-black/60 px-3.5 py-2.5 text-xs text-foreground font-sans uppercase tracking-wider outline-none focus:border-primary focus:ring-1 focus:ring-primary placeholder:text-muted-foreground/60"
                     />
                     <button
                       type="button"
                       onClick={handleApplyPromoCode}
-                      className="rounded-xl bg-gradient-to-r from-primary via-[#f5c542] to-primary px-4 py-2.5 text-xs font-black text-primary-foreground uppercase font-sans shadow-md hover:scale-[1.03] transition-all"
+                      className="rounded-xl bg-[#F7A600] hover:bg-[#FFB800] px-4 py-2.5 text-xs font-black text-primary-foreground uppercase font-sans shadow-md hover:scale-[1.03] transition-all"
                     >
                       Apply
                     </button>
                   </div>
                   {promoError && (
-                    <p className="text-[11px] text-rose-400 font-sans flex items-center gap-1 mt-1">
+                    <p className="text-[11px] text-[#F6465D] font-sans flex items-center gap-1 mt-1">
                       <AlertCircle size={13} className="flex-shrink-0" /> {promoError}
                     </p>
                   )}
@@ -3219,7 +3219,7 @@ export function UserDashboard() {
                       className={`rounded-xl border p-3 text-left transition-all ${
                         paymentMethod === 'WALLET'
                           ? 'border-primary bg-primary/20 text-primary'
-                          : 'border-white/10 bg-white/[0.02] text-muted-foreground'
+                          : 'border-[#303136] bg-white/[0.02] text-muted-foreground'
                       }`}
                     >
                       <strong className="block text-foreground">Wallet Balance</strong>
@@ -3231,7 +3231,7 @@ export function UserDashboard() {
                       className={`rounded-xl border p-3 text-left transition-all ${
                         paymentMethod === 'USDT_BEP20'
                           ? 'border-primary bg-primary/20 text-primary'
-                          : 'border-white/10 bg-white/[0.02] text-muted-foreground'
+                          : 'border-[#303136] bg-white/[0.02] text-muted-foreground'
                       }`}
                     >
                       <strong className="block text-foreground">USDT BEP20</strong>
@@ -3247,7 +3247,7 @@ export function UserDashboard() {
                         <Zap size={14} /> Official BEP20 Deposit Address (BNB Smart Chain)
                       </span>
                     </div>
-                    <div className="flex items-center justify-between rounded-xl border border-white/10 bg-black/40 px-3 py-2 font-sans text-[11px] text-foreground">
+                    <div className="flex items-center justify-between rounded-xl border border-[#303136] bg-black/40 px-3 py-2 font-sans text-[11px] text-foreground">
                       <span className="truncate mr-2 font-bold">{DEFAULT_DEPOSIT_WALLET}</span>
                       <button
                         type="button"
@@ -3268,12 +3268,12 @@ export function UserDashboard() {
                         value={bep20TxHash}
                         onChange={e => setBep20TxHash(e.target.value)}
                         placeholder="0x..."
-                        className="w-full rounded-xl border border-white/20 bg-white/[0.04] px-3.5 py-2.5 text-xs text-foreground font-sans outline-none focus:border-primary"
+                        className="w-full rounded-xl border border-[#303136] bg-white/[0.04] px-3.5 py-2.5 text-xs text-foreground font-sans outline-none focus:border-primary"
                       />
                     </div>
 
                     {bep20VerifyError && (
-                      <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-[11px] text-rose-400 font-sans flex items-center gap-2">
+                      <div className="rounded-xl border border-[#F6465D]/40 bg-[#F6465D]/10 p-3 text-[11px] text-[#F6465D] font-sans flex items-center gap-2">
                         <AlertCircle size={14} className="flex-shrink-0" /> {bep20VerifyError}
                       </div>
                     )}
@@ -3288,7 +3288,7 @@ export function UserDashboard() {
                       type="button"
                       disabled={isVerifyingBep20}
                       onClick={handleVerifyBep20Payment}
-                      className="w-full rounded-xl bg-gradient-to-r from-accent via-primary to-accent py-3 font-sans text-xs font-black uppercase text-primary-foreground shadow-[0_0_20px_rgba(232,185,73,0.3)] hover:scale-[1.01] transition-all flex items-center justify-center gap-2"
+                      className="w-full rounded-xl bg-gradient-to-r from-accent via-primary to-accent py-3 font-sans text-xs font-black uppercase text-primary-foreground shadow-[0_0_20px_rgba(247,166,0,0.16)] hover:scale-[1.01] transition-all flex items-center justify-center gap-2"
                     >
                       {isVerifyingBep20 ? (
                         <>
@@ -3307,14 +3307,14 @@ export function UserDashboard() {
                   <button
                     type="button"
                     onClick={() => setSelectedPlanForBuy(null)}
-                    className="w-1/2 rounded-xl border border-white/20 bg-white/5 py-3 font-bold text-muted-foreground hover:bg-white/10"
+                    className="w-1/2 rounded-xl border border-[#303136] bg-white/5 py-3 font-bold text-muted-foreground hover:bg-white/10"
                   >
                     Cancel
                   </button>
                   <button
                     type="button"
                     onClick={handleConfirmPurchase}
-                    className="w-1/2 rounded-xl bg-gradient-to-r from-primary via-[#f5c542] to-primary py-3 font-black uppercase text-primary-foreground shadow-[0_0_20px_rgba(232,185,73,0.4)] hover:scale-[1.02]"
+                    className="w-1/2 rounded-xl bg-[#F7A600] hover:bg-[#FFB800] py-3 font-black uppercase text-primary-foreground shadow-[0_0_20px_rgba(247,166,0,0.22)] hover:scale-[1.02]"
                   >
                     Confirm & Activate
                   </button>
@@ -3327,7 +3327,7 @@ export function UserDashboard() {
 
       {/* DAILY ROI ACCRUAL FLOATING TOAST NOTIFICATION */}
       {roiAccrualToast && (
-        <div className="fixed bottom-6 right-6 z-50 rounded-2xl border border-accent/50 bg-[#0a1410] px-5 py-4 text-xs font-sans text-accent shadow-2xl flex items-center gap-3">
+        <div className="fixed bottom-6 right-6 z-50 rounded-xl border border-[#20B26C]/50 bg-[#1C1D21] px-5 py-4 text-xs font-sans text-[#20B26C] shadow-xl flex items-center gap-3">
           <Zap size={20} className="text-accent animate-pulse" />
           <span className="font-bold text-sm text-foreground">{roiAccrualToast}</span>
         </div>

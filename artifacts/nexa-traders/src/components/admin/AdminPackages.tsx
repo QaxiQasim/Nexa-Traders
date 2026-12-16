@@ -80,7 +80,7 @@ export function AdminPackages({ packages, onRefreshData }: AdminPackagesProps) {
   return (
     <div className="space-y-6 font-sans text-xs">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#303136] pb-6">
         <div>
           <h2 className="text-2xl font-black font-sans tracking-tight text-foreground flex items-center gap-2">
             <Package className="text-purple-400" size={24} /> Quantitative Package Sales & Manual ROI Control
@@ -92,7 +92,7 @@ export function AdminPackages({ packages, onRefreshData }: AdminPackagesProps) {
         {onRefreshData && (
           <button
             onClick={onRefreshData}
-            className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-xs font-semibold text-foreground hover:bg-white/10 transition-all self-start sm:self-auto"
+            className="inline-flex items-center gap-2 rounded-xl border border-[#303136] bg-white/5 px-4 py-2 text-xs font-semibold text-foreground hover:bg-white/10 transition-all self-start sm:self-auto"
           >
             <RefreshCw size={14} /> Refresh Packages Data
           </button>
@@ -122,7 +122,7 @@ export function AdminPackages({ packages, onRefreshData }: AdminPackagesProps) {
       {/* Tier Sales Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         {tierStats.map(tier => (
-          <div key={tier.name} className="rounded-2xl border border-white/10 bg-[#0c100e] p-4 text-center space-y-1 hover:border-primary/50 transition-all">
+          <div key={tier.name} className="rounded-2xl border border-[#303136] bg-[#1C1D21] p-4 text-center space-y-1 hover:border-primary/50 transition-all">
             <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest">{tier.name} Tier</span>
             <strong className="text-xl font-black text-foreground font-sans block">${tier.vol.toLocaleString()}</strong>
             <span className="text-[10px] text-primary font-bold block">{tier.count} User Purchases</span>
@@ -142,15 +142,15 @@ export function AdminPackages({ packages, onRefreshData }: AdminPackagesProps) {
               value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
               placeholder="Filter by package ID or email..."
-              className="w-full rounded-xl border border-white/10 bg-white/5 py-2 pl-9 pr-3 text-xs outline-none focus:border-primary font-sans"
+              className="w-full rounded-xl border border-[#303136] bg-white/5 py-2 pl-9 pr-3 text-xs outline-none focus:border-primary font-sans"
             />
           </div>
         </div>
 
-        <div className="rounded-3xl border border-white/10 bg-[#0c100e] p-6 backdrop-blur-2xl shadow-xl overflow-x-auto">
+        <div className="rounded-3xl border border-[#303136] bg-[#1C1D21] p-6 backdrop-blur-2xl shadow-xl overflow-x-auto">
           <table className="w-full text-left">
             <thead>
-              <tr className="border-b border-white/10 text-muted-foreground text-[11px] uppercase">
+              <tr className="border-b border-[#303136] text-muted-foreground text-[11px] uppercase">
                 <th className="pb-3 px-4">Package ID</th>
                 <th className="pb-3 px-4">User Email</th>
                 <th className="pb-3 px-4">Tier Name</th>
@@ -161,7 +161,7 @@ export function AdminPackages({ packages, onRefreshData }: AdminPackagesProps) {
                 <th className="pb-3 px-4 text-right">Manual Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/5">
+            <tbody className="divide-y divide-[#303136]/60">
               {filteredPackages.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="py-6 text-center text-muted-foreground">No package subscription records match search.</td>
@@ -178,7 +178,7 @@ export function AdminPackages({ packages, onRefreshData }: AdminPackagesProps) {
                     <td className="py-3.5 px-4">
                       <span className={`rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase ${
                         pkg.status === 'COMPLETED'
-                          ? 'bg-muted/30 text-muted-foreground border-white/10'
+                          ? 'bg-muted/30 text-muted-foreground border-[#303136]'
                           : 'bg-accent/15 text-accent border-accent/30'
                       }`}>
                         {pkg.status || 'ACTIVE'}
@@ -204,7 +204,7 @@ export function AdminPackages({ packages, onRefreshData }: AdminPackagesProps) {
       {/* MANUAL DAILY ROI MODAL */}
       {selectedPkgForRoi && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4">
-          <div className="w-full max-w-lg rounded-3xl border border-primary/40 bg-[#0d1310] p-6 sm:p-8 shadow-2xl space-y-6 relative font-sans">
+          <div className="w-full max-w-lg rounded-3xl border border-primary/40 bg-[#17181C] p-6 sm:p-8 shadow-2xl space-y-6 relative font-sans">
             <button
               onClick={() => setSelectedPkgForRoi(null)}
               className="absolute right-5 top-5 rounded-full p-2 text-muted-foreground hover:bg-white/10 hover:text-foreground"
@@ -212,7 +212,7 @@ export function AdminPackages({ packages, onRefreshData }: AdminPackagesProps) {
               <X size={18} />
             </button>
 
-            <div className="flex items-center gap-3 border-b border-white/10 pb-4">
+            <div className="flex items-center gap-3 border-b border-[#303136] pb-4">
               <div className="grid h-10 w-10 place-items-center rounded-2xl border border-accent/30 bg-accent/15 text-accent">
                 <Coins size={20} />
               </div>
@@ -224,7 +224,7 @@ export function AdminPackages({ packages, onRefreshData }: AdminPackagesProps) {
               </div>
             </div>
 
-            <div className="space-y-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-xs">
+            <div className="space-y-3 rounded-2xl border border-[#303136] bg-white/[0.03] p-4 text-xs">
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Target User:</span>
                 <strong className="text-foreground">{selectedPkgForRoi.user_email || selectedPkgForRoi.email}</strong>
@@ -237,7 +237,7 @@ export function AdminPackages({ packages, onRefreshData }: AdminPackagesProps) {
                 <span className="text-muted-foreground">Standard 1-Day ROI Rate:</span>
                 <strong className="text-accent">${Number(selectedPkgForRoi.daily_roi || selectedPkgForRoi.dailyRoi || (selectedPkgForRoi.amount * 0.013)).toFixed(2)} USDT</strong>
               </div>
-              <div className="flex justify-between border-t border-white/10 pt-2">
+              <div className="flex justify-between border-t border-[#303136] pt-2">
                 <span className="text-muted-foreground">Current Earned ROI:</span>
                 <span className="text-foreground">${Number(selectedPkgForRoi.earned_roi || selectedPkgForRoi.earnedRoi || 0).toFixed(2)} / ${(Number(selectedPkgForRoi.total_roi_cap || selectedPkgForRoi.totalRoiCap || (selectedPkgForRoi.amount * 1.85))).toFixed(2)} USDT</span>
               </div>
@@ -255,7 +255,7 @@ export function AdminPackages({ packages, onRefreshData }: AdminPackagesProps) {
                   value={roiCreditAmount}
                   onChange={e => setRoiCreditAmount(e.target.value)}
                   placeholder="0.00"
-                  className="w-full rounded-2xl border border-white/15 bg-white/5 py-3 pl-8 pr-4 text-sm font-bold text-foreground outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+                  className="w-full rounded-2xl border border-[#303136] bg-white/5 py-3 pl-8 pr-4 text-sm font-bold text-foreground outline-none focus:border-primary focus:ring-1 focus:ring-primary"
                 />
               </div>
               <p className="text-[11px] text-muted-foreground">
@@ -267,7 +267,7 @@ export function AdminPackages({ packages, onRefreshData }: AdminPackagesProps) {
               <div className={`rounded-xl border p-3 text-xs flex items-center gap-2 ${
                 statusMessage.type === 'success'
                   ? 'border-accent/40 bg-accent/10 text-accent'
-                  : 'border-rose-500/40 bg-rose-500/10 text-rose-400'
+                  : 'border-[#F6465D]/40 bg-[#F6465D]/10 text-[#F6465D]'
               }`}>
                 {statusMessage.type === 'success' ? <CheckCircle2 size={16} /> : <AlertCircle size={16} />}
                 <span>{statusMessage.text}</span>
@@ -277,14 +277,14 @@ export function AdminPackages({ packages, onRefreshData }: AdminPackagesProps) {
             <div className="flex gap-3 pt-2">
               <button
                 onClick={() => setSelectedPkgForRoi(null)}
-                className="flex-1 rounded-2xl border border-white/15 bg-white/5 py-3 text-xs font-semibold text-foreground hover:bg-white/10 transition-all"
+                className="flex-1 rounded-2xl border border-[#303136] bg-white/5 py-3 text-xs font-semibold text-foreground hover:bg-white/10 transition-all"
               >
                 Cancel
               </button>
               <button
                 onClick={handleConfirmRoiCredit}
                 disabled={isCrediting}
-                className="flex-1 rounded-2xl bg-gradient-to-r from-primary via-[#f5c542] to-primary py-3 text-xs font-bold text-primary-foreground hover:brightness-110 transition-all disabled:opacity-50 flex items-center justify-center gap-2 shadow-lg shadow-primary/20"
+                className="flex-1 rounded-2xl bg-[#F7A600] hover:bg-[#FFB800] py-3 text-xs font-bold text-primary-foreground hover:brightness-110 transition-all disabled:opacity-50 flex items-center justify-center gap-2 shadow-lg shadow-primary/20"
               >
                 {isCrediting ? (
                   <>
