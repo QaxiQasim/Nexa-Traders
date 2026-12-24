@@ -592,9 +592,9 @@ export function AboutPage() {
               {/* Mobile Screen Header with Official Logo */}
               <div className="mt-2 rounded-xl border border-[#20B26C]/30 bg-gradient-to-b from-emerald-500/15 via-white/[0.02] to-transparent p-3 backdrop-blur-xl text-center relative z-20 shadow-[0_0_15px_rgba(32,178,108,0.1)]">
                 <img
-                  src="/logo.png"
+                  src="/logo.png?v=2"
                   alt="Nexa Trades Logo"
-                  className="h-8 w-auto object-contain mx-auto drop-shadow-[0_0_12px_rgba(247,166,0,0.22)]"
+                  className="h-8 w-auto max-w-[140px] object-contain mx-auto drop-shadow-[0_0_12px_rgba(247,166,0,0.22)]"
                 />
                 <div className="mt-1.5 inline-flex items-center gap-1 font-sans text-[9px] text-[#20B26C] font-bold uppercase tracking-widest">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
@@ -660,9 +660,9 @@ export function AboutPage() {
               {/* Mobile Screen Header with Official Logo */}
               <div className="mt-2 rounded-xl border border-primary/30 bg-gradient-to-b from-primary/15 via-white/[0.02] to-transparent p-3 backdrop-blur-xl text-center relative z-20 shadow-[0_0_15px_rgba(247,166,0,0.1)]">
                 <img
-                  src="/logo.png"
+                  src="/logo.png?v=2"
                   alt="Nexa Trades Logo"
-                  className="h-8 w-auto object-contain mx-auto drop-shadow-[0_0_12px_rgba(247,166,0,0.22)]"
+                  className="h-8 w-auto max-w-[140px] object-contain mx-auto drop-shadow-[0_0_12px_rgba(247,166,0,0.22)]"
                 />
                 <div className="mt-1.5 inline-flex items-center gap-1 font-sans text-[9px] text-primary font-bold uppercase tracking-widest">
                   <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />

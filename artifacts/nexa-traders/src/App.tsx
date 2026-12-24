@@ -78,11 +78,11 @@ function Reveal({ children, className = '', delay = 0 }: { children: ReactNode; 
 
 function Logo({ compact = false, className = '' }: { compact?: boolean; className?: string }) {
   return (
-    <Link href="/" className={`inline-flex items-center gap-2 transition-opacity hover:opacity-95 ${className}`} data-testid="link-logo">
+    <Link href="/" className={`inline-flex items-center shrink-0 transition-opacity hover:opacity-95 ${className}`} data-testid="link-logo">
       <img
-        src="/logo.png"
+        src="/logo.png?v=2"
         alt="Nexa Trades Logo"
-        className={compact ? 'h-9 w-auto object-contain' : 'h-11 sm:h-12 w-auto object-contain'}
+        className={compact ? 'h-9 sm:h-10 w-auto max-w-[165px] object-contain' : 'h-9 sm:h-11 w-auto max-w-[155px] sm:max-w-[190px] object-contain'}
       />
     </Link>
   );
