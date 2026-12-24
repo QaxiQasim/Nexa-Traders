@@ -197,29 +197,25 @@ export function formatRelativeTime(executedAt: number, nowMs: number): string {
   return `${diffDay}d ago`;
 }
 
+const UTC_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
+
 export function formatClockTime(executedAt: number): string {
-  const utcTime = new Date(executedAt).toLocaleTimeString('en-GB', {
-    timeZone: 'UTC',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: false,
-  });
-  return `${utcTime} UTC`;
+  const d = new Date(executedAt);
+  const hh = String(d.getUTCHours()).padStart(2, '0');
+  const mm = String(d.getUTCMinutes()).padStart(2, '0');
+  const ss = String(d.getUTCSeconds()).padStart(2, '0');
+  return `${hh}:${mm}:${ss} UTC`;
 }
 
 export function formatFullDateTime(executedAt: number): string {
-  const utcDateTime = new Date(executedAt).toLocaleString('en-US', {
-    timeZone: 'UTC',
-    month: 'short',
-    day: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: false,
-  });
-  return `${utcDateTime} UTC`;
+  const d = new Date(executedAt);
+  const mon = UTC_MONTHS[d.getUTCMonth()];
+  const dd = String(d.getUTCDate()).padStart(2, '0');
+  const yyyy = d.getUTCFullYear();
+  const hh = String(d.getUTCHours()).padStart(2, '0');
+  const mm = String(d.getUTCMinutes()).padStart(2, '0');
+  const ss = String(d.getUTCSeconds()).padStart(2, '0');
+  return `${mon} ${dd}, ${yyyy}, ${hh}:${mm}:${ss} UTC`;
 }
 
 export function computeContinuousKpis(trades: LiveArbitrageTrade[], nowMs: number) {

@@ -2976,30 +2976,10 @@ function TradesPage() {
     });
   }, [autoStream]);
 
-  // Lock client clock offset to exact global UTC server time via Binance API
+  // Unified Real-Time Market Feed & Global UTC Clock Sync (Same-Origin /api/market-feed with Multi-Exchange Fallback)
+  // Ensures Desktop, iOS, and Android mobile networks always receive identical live prices & UTC timestamps.
   useEffect(() => {
     let cancelled = false;
-    fetch('https://api.binance.com/api/v3/time')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (!cancelled && data && typeof data.serverTime === 'number') {
-          const offset = data.serverTime - Date.now();
-          utcOffsetRef.current = offset;
-          const syncedNow = Date.now() + offset;
-          setNowMs(syncedNow);
-          setTradeStream(buildContinuousTradeWindow(syncedNow, livePricesRef.current, TRADE_BUFFER_SIZE));
-        }
-      })
-      .catch(() => {
-        // Fallback to local system UTC clock
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  // Immediate Real-Time API Fetcher for Binance Public Spot Tickers (Prices + 24h Stats + Rolling Sparkline)
-  useEffect(() => {
     const symbolToPair: Record<string, string> = {
       BTCUSDT: 'BTC/USDT',
       ETHUSDT: 'ETH/USDT',
@@ -3023,100 +3003,157 @@ function TradesPage() {
       return points;
     };
 
-    const fetchLivePrices = async () => {
-      try {
-        const res = await fetch(`https://api.binance.com/api/v3/ticker/24hr?symbols=${symbolsParam}`);
-        if (res.ok) {
-          const data = await res.json();
-          const prevPrices = livePricesRef.current;
-          const pricesMap: Record<string, number> = { ...prevPrices };
-          const incomingMeta: Record<string, { price: number; changePct?: number; high?: number; low?: number; dir: 'up' | 'down' | 'flat' }> = {};
+    const applyMarketSnapshot = (
+      incomingPrices: Record<string, number>,
+      incomingMetaRaw: Record<string, { changePct?: number; high?: number; low?: number }>,
+      serverTime?: number
+    ) => {
+      if (cancelled) return;
 
-          if (Array.isArray(data)) {
-            data.forEach((item: { symbol: string; lastPrice: string; priceChangePercent: string; highPrice: string; lowPrice: string }) => {
-              const pairKey = symbolToPair[item.symbol];
-              if (pairKey) {
-                const px = parseFloat(item.lastPrice);
-                const chg = parseFloat(item.priceChangePercent);
-                const hi = parseFloat(item.highPrice);
-                const lo = parseFloat(item.lowPrice);
-                if (!Number.isNaN(px) && px > 0) {
-                  const prevPx = prevPrices[pairKey];
-                  const dir: 'up' | 'down' | 'flat' =
-                    prevPx && px > prevPx ? 'up' : prevPx && px < prevPx ? 'down' : 'flat';
-                  pricesMap[pairKey] = px;
-                  incomingMeta[pairKey] = {
-                    price: px,
-                    changePct: Number.isNaN(chg) ? undefined : chg,
-                    high: Number.isNaN(hi) ? undefined : hi,
-                    low: Number.isNaN(lo) ? undefined : lo,
-                    dir,
-                  };
-                }
-              }
-            });
-          }
-
-          livePricesRef.current = pricesMap;
-          setLiveMarketPrices(pricesMap);
-          setLiveMarketMeta((prev) => {
-            const next = { ...prev };
-            for (const [pairKey, info] of Object.entries(incomingMeta)) {
-              const existingHist = prev[pairKey]?.history;
-              const updatedHist =
-                existingHist && existingHist.length > 0
-                  ? [...existingHist.slice(-17), info.price]
-                  : buildSeedHistory(info.price, info.changePct || 0);
-              next[pairKey] = {
-                changePct: info.changePct,
-                high: info.high,
-                low: info.low,
-                dir: info.dir,
-                history: updatedHist,
-              };
-            }
-            return next;
-          });
-
-          if (!hasAnchoredBinanceRef.current) {
-            hasAnchoredBinanceRef.current = true;
-            setTradeStream(buildContinuousTradeWindow(Date.now() + utcOffsetRef.current, pricesMap, TRADE_BUFFER_SIZE));
-          }
-          return;
+      let clockChangedSignificantly = false;
+      if (typeof serverTime === 'number' && Number.isFinite(serverTime) && serverTime > 1700000000000) {
+        const nextOffset = serverTime - Date.now();
+        if (Math.abs(nextOffset - utcOffsetRef.current) > 1500) {
+          clockChangedSignificantly = true;
         }
-      } catch {
-        // Fall through to lightweight price endpoint
+        utcOffsetRef.current = nextOffset;
       }
 
+      const prevPrices = livePricesRef.current;
+      const pricesMap: Record<string, number> = { ...prevPrices };
+      const incomingMeta: Record<string, { price: number; changePct?: number; high?: number; low?: number; dir: 'up' | 'down' | 'flat' }> = {};
+
+      for (const [pairKey, px] of Object.entries(incomingPrices)) {
+        if (typeof px === 'number' && Number.isFinite(px) && px > 0) {
+          const prevPx = prevPrices[pairKey];
+          const dir: 'up' | 'down' | 'flat' =
+            prevPx && px > prevPx ? 'up' : prevPx && px < prevPx ? 'down' : 'flat';
+          pricesMap[pairKey] = px;
+          const m = incomingMetaRaw[pairKey] || {};
+          incomingMeta[pairKey] = {
+            price: px,
+            changePct: m.changePct,
+            high: m.high,
+            low: m.low,
+            dir,
+          };
+        }
+      }
+
+      livePricesRef.current = pricesMap;
+      setLiveMarketPrices(pricesMap);
+      setLiveMarketMeta((prev) => {
+        const next = { ...prev };
+        for (const [pairKey, info] of Object.entries(incomingMeta)) {
+          const existingHist = prev[pairKey]?.history;
+          const updatedHist =
+            existingHist && existingHist.length > 0
+              ? [...existingHist.slice(-17), info.price]
+              : buildSeedHistory(info.price, info.changePct || 0);
+          next[pairKey] = {
+            changePct: info.changePct,
+            high: info.high,
+            low: info.low,
+            dir: info.dir,
+            history: updatedHist,
+          };
+        }
+        return next;
+      });
+
+      const syncedNow = Date.now() + utcOffsetRef.current;
+      setNowMs(syncedNow);
+
+      if (!hasAnchoredBinanceRef.current || clockChangedSignificantly) {
+        hasAnchoredBinanceRef.current = true;
+        setTradeStream(buildContinuousTradeWindow(syncedNow, pricesMap, TRADE_BUFFER_SIZE));
+      }
+    };
+
+    const parseBinance24hrPayload = (data: unknown) => {
+      if (!Array.isArray(data)) return null;
+      const prices: Record<string, number> = {};
+      const meta: Record<string, { changePct?: number; high?: number; low?: number }> = {};
+      data.forEach((item: { symbol: string; lastPrice: string; priceChangePercent: string; highPrice: string; lowPrice: string }) => {
+        const pairKey = symbolToPair[item.symbol];
+        if (!pairKey) return;
+        const px = parseFloat(item.lastPrice);
+        const chg = parseFloat(item.priceChangePercent);
+        const hi = parseFloat(item.highPrice);
+        const lo = parseFloat(item.lowPrice);
+        if (!Number.isNaN(px) && px > 0) {
+          prices[pairKey] = px;
+          meta[pairKey] = {
+            changePct: Number.isNaN(chg) ? undefined : chg,
+            high: Number.isNaN(hi) ? undefined : hi,
+            low: Number.isNaN(lo) ? undefined : lo,
+          };
+        }
+      });
+      return Object.keys(prices).length > 0 ? { prices, meta } : null;
+    };
+
+    const fetchLivePrices = async () => {
+      // 1. Primary: Same-Origin Vercel API proxy (never blocked on mobile cellular/regional networks)
       try {
-        const res = await fetch('https://api.binance.com/api/v3/ticker/price');
+        const res = await fetch('/api/market-feed', { cache: 'no-store' });
         if (res.ok) {
           const data = await res.json();
-          const prevPrices = livePricesRef.current;
-          const pricesMap: Record<string, number> = { ...prevPrices };
-          data.forEach((item: { symbol: string; price: string }) => {
-            const pairKey = symbolToPair[item.symbol];
-            if (pairKey) pricesMap[pairKey] = parseFloat(item.price);
-          });
-          livePricesRef.current = pricesMap;
-          setLiveMarketPrices(pricesMap);
-
-          if (!hasAnchoredBinanceRef.current) {
-            hasAnchoredBinanceRef.current = true;
-            setTradeStream(buildContinuousTradeWindow(Date.now() + utcOffsetRef.current, pricesMap, TRADE_BUFFER_SIZE));
+          if (data && data.ok && data.prices && Object.keys(data.prices).length > 0) {
+            applyMarketSnapshot(data.prices, data.meta || {}, data.serverTime);
+            return;
           }
         }
       } catch {
-        // Keep current prices silently
+        // Fall through to direct public exchange mirrors
+      }
+
+      // 2. Fallback 1: Binance global CDN mirror (works without regional blocks)
+      for (const baseUrl of ['https://data-api.binance.vision', 'https://api.binance.com']) {
+        try {
+          const [tickerRes, timeRes] = await Promise.all([
+            fetch(`${baseUrl}/api/v3/ticker/24hr?symbols=${symbolsParam}`),
+            fetch(`${baseUrl}/api/v3/time`).catch(() => null),
+          ]);
+          if (tickerRes.ok) {
+            const parsed = parseBinance24hrPayload(await tickerRes.json());
+            const timeJson = timeRes && timeRes.ok ? await timeRes.json().catch(() => null) : null;
+            if (parsed) {
+              applyMarketSnapshot(parsed.prices, parsed.meta, timeJson?.serverTime);
+              return;
+            }
+          }
+        } catch {
+          // Try next upstream mirror
+        }
       }
     };
 
     fetchLivePrices();
     const interval = setInterval(fetchLivePrices, 2500);
-    return () => clearInterval(interval);
+
+    // Re-sync live prices & UTC clock immediately whenever mobile browser wakes from background
+    const handleWakeSync = () => {
+      if (document.visibilityState === 'visible') {
+        fetchLivePrices();
+      }
+    };
+    document.addEventListener('visibilitychange', handleWakeSync);
+    window.addEventListener('focus', handleWakeSync);
+    window.addEventListener('pageshow', handleWakeSync);
+    window.addEventListener('online', fetchLivePrices);
+
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', handleWakeSync);
+      window.removeEventListener('focus', handleWakeSync);
+      window.removeEventListener('pageshow', handleWakeSync);
+      window.removeEventListener('online', fetchLivePrices);
+    };
   }, []);
 
-  // Continuous 24/7 Wall-Clock Sync Loop + Instant Catch-Up on Tab Focus / Wake
+  // Continuous 24/7 Wall-Clock Sync Loop + Instant Catch-Up on Tab Focus / Mobile Wake
   useEffect(() => {
     syncStreamToNow();
     const tickInterval = setInterval(() => {
@@ -3131,11 +3168,13 @@ function TradesPage() {
 
     document.addEventListener('visibilitychange', handleVisibilityOrFocus);
     window.addEventListener('focus', handleVisibilityOrFocus);
+    window.addEventListener('pageshow', handleVisibilityOrFocus);
 
     return () => {
       clearInterval(tickInterval);
       document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
       window.removeEventListener('focus', handleVisibilityOrFocus);
+      window.removeEventListener('pageshow', handleVisibilityOrFocus);
     };
   }, [syncStreamToNow]);
 
@@ -3182,8 +3221,8 @@ function TradesPage() {
                   Filter: {selectedPair} ×
                 </button>
               )}
-              <span className="tabular-nums">
-                {new Date(nowMs).toUTCString().slice(17, 25)} UTC
+              <span className="tabular-nums text-white/90 font-semibold">
+                {formatClockTime(nowMs)}
               </span>
             </div>
           </div>
@@ -3307,20 +3346,20 @@ function TradesPage() {
                   </div>
 
                   {/* Bottom Row: Classic 24h Range Bar */}
-                  <div className="mt-3 border-t border-white/[0.06] pt-2">
-                    <div className="flex items-center justify-between font-mono text-[9px] text-muted-foreground">
-                      <span>24h Range</span>
-                      <span className="tabular-nums">
+                  <div className="mt-2.5 sm:mt-3 border-t border-[#303136]/70 pt-2">
+                    <div className="flex items-center justify-between gap-1 font-mono text-[9px] text-[#92959F]">
+                      <span className="shrink-0">24h</span>
+                      <span className="tabular-nums truncate text-right">
                         {hasRange ? `${formatTradePrice(meta!.low!)} – ${formatTradePrice(meta!.high!)}` : 'Live Desk'}
                       </span>
                     </div>
-                    <div className="relative mt-1.5 h-1 w-full rounded-full bg-white/[0.08]">
+                    <div className="relative mt-1.5 h-1 w-full rounded-full bg-[#303136]">
                       <div
-                        className="h-full rounded-full bg-primary/70 transition-all duration-500"
+                        className="h-full rounded-full bg-[#F7A600] transition-all duration-500"
                         style={{ width: `${rangePct}%` }}
                       />
                       <span
-                        className="absolute top-1/2 h-2 w-2 -translate-y-1/2 rounded-full border border-[#17181C] bg-primary transition-all duration-500"
+                        className="absolute top-1/2 h-2 w-2 -translate-y-1/2 rounded-full border border-[#17181C] bg-[#F7A600] transition-all duration-500"
                         style={{ left: `calc(${rangePct}% - 4px)` }}
                       />
                     </div>
@@ -3376,62 +3415,95 @@ function TradesPage() {
 
         {/* Live Trades Table (Desktop) + Clean Stacked Cards (Mobile) */}
         <div className="mt-5 sm:mt-6 overflow-hidden rounded-2xl border border-border bg-card/70 shadow-2xl">
-          {/* Mobile Trade Cards View (Zero Horizontal Scroll) */}
-          <div className="divide-y divide-border/60 md:hidden">
+          {/* Mobile Trade Cards View (100% Web-Parity Data, Zero Overlap) */}
+          <div className="divide-y divide-[#303136]/80 md:hidden">
             {paginatedTrades.map((t, idx) => (
               <button
                 key={t.id}
                 type="button"
                 onClick={() => setSelectedTrade(t)}
-                className="w-full p-3.5 text-left transition active:bg-primary/10 hover:bg-primary/5"
+                className="w-full p-3.5 text-left transition-colors duration-200 active:bg-[#24262B] hover:bg-[#24262B]/60"
                 data-testid={`card-trade-${t.id}`}
               >
-                {/* Row 1: Trade ID + Pair + Spread + Profit */}
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 min-w-0">
-                    {idx === 0 && currentPage === 1 && <span className="h-2 w-2 shrink-0 rounded-full bg-accent animate-pulse-signal" />}
-                    <span className="font-mono text-xs font-bold text-foreground truncate">{t.id}</span>
-                    <span className="rounded bg-white/[0.06] px-1.5 py-0.5 font-sans text-[10px] font-bold text-foreground/90">
-                      {t.pair}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <span className="inline-flex items-center gap-0.5 rounded bg-accent/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-accent">
-                      <ArrowUpRight size={10} /> {t.spread}
-                    </span>
-                    <span className="font-mono text-xs font-bold text-primary tabular-nums">{t.profit}</span>
-                  </div>
-                </div>
-
-                {/* Row 2: Buy Exchange -> Sell Exchange */}
-                <div className="mt-2.5 grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-xl border border-white/[0.06] bg-[#0D0E10] px-2.5 py-2">
-                  <div className="flex items-center gap-1.5 min-w-0">
-                    <ExchangeLogoIcon name={t.buyEx} />
-                    <div className="min-w-0">
-                      <span className="block truncate text-[11px] font-bold text-foreground">{t.buyEx}</span>
-                      <span className="block font-mono text-[10px] text-muted-foreground tabular-nums">{t.buyPrice}</span>
+                {/* Row 1: Trade ID + Pair + UTC Time + Completed Status (Matches Desktop Col 1, 2 & 9) */}
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      {idx === 0 && currentPage === 1 && (
+                        <span className="h-2 w-2 shrink-0 rounded-full bg-[#20B26C] animate-pulse-signal" />
+                      )}
+                      <span className="font-mono text-xs font-bold text-white">{t.id}</span>
+                      <span className="rounded bg-[#24262B] border border-[#303136] px-1.5 py-0.5 font-sans text-[10px] font-bold text-white">
+                        {t.pair}
+                      </span>
+                    </div>
+                    <div className="mt-1 font-mono text-[11px] text-[#A6A8B0] tabular-nums">
+                      {formatClockTime(t.executedAt)} · {formatRelativeTime(t.executedAt, nowMs)}
                     </div>
                   </div>
-                  <ArrowRight size={12} className="text-primary shrink-0" />
-                  <div className="flex items-center justify-end gap-1.5 min-w-0 text-right">
-                    <div className="min-w-0">
-                      <span className="block truncate text-[11px] font-bold text-foreground">{t.sellEx}</span>
-                      <span className="block font-mono text-[10px] text-muted-foreground tabular-nums">{t.sellPrice}</span>
-                    </div>
-                    <ExchangeLogoIcon name={t.sellEx} />
-                  </div>
-                </div>
-
-                {/* Row 3: Time + Capital + Speed + Completed */}
-                <div className="mt-2 flex items-center justify-between gap-2 text-[10px] text-muted-foreground">
-                  <span className="font-mono tabular-nums">
-                    {formatClockTime(t.executedAt)} · {formatRelativeTime(t.executedAt, nowMs)}
+                  <span className="shrink-0 inline-flex items-center gap-1 rounded-full border border-[#20B26C]/35 bg-[#20B26C]/12 px-2 py-0.5 font-sans text-[10px] font-semibold text-[#20B26C]">
+                    <Check size={10} /> Completed
                   </span>
-                  <div className="flex items-center gap-2 font-mono tabular-nums">
-                    <span className="text-foreground/80">{t.amount}</span>
-                    <span>{t.ping}</span>
-                    <span className="inline-flex items-center gap-0.5 text-accent font-sans font-semibold">
-                      <Check size={10} /> Done
+                </div>
+
+                {/* Row 2: Buy Exchange -> Sell Exchange with Exact Live Prices (Matches Desktop Col 3 & 4) */}
+                <div className="mt-2.5 grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-xl border border-[#303136] bg-[#17181C] px-2.5 py-2">
+                  <div className="min-w-0">
+                    <span className="block font-sans text-[9px] font-semibold uppercase tracking-wider text-[#92959F]">
+                      Buy Exchange
+                    </span>
+                    <div className="mt-1 flex items-center gap-1.5 min-w-0">
+                      <ExchangeLogoIcon name={t.buyEx} />
+                      <div className="min-w-0">
+                        <span className="block truncate text-[11px] font-bold text-white leading-tight">{t.buyEx}</span>
+                        <span className="block font-mono text-[11px] font-semibold text-[#A6A8B0] tabular-nums leading-tight mt-0.5">
+                          {t.buyPrice}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                  <ArrowRight size={13} className="text-[#F7A600] shrink-0" />
+                  <div className="min-w-0 text-right">
+                    <span className="block font-sans text-[9px] font-semibold uppercase tracking-wider text-[#92959F]">
+                      Sell Exchange
+                    </span>
+                    <div className="mt-1 flex items-center justify-end gap-1.5 min-w-0">
+                      <div className="min-w-0">
+                        <span className="block truncate text-[11px] font-bold text-white leading-tight">{t.sellEx}</span>
+                        <span className="block font-mono text-[11px] font-semibold text-[#A6A8B0] tabular-nums leading-tight mt-0.5">
+                          {t.sellPrice}
+                        </span>
+                      </div>
+                      <ExchangeLogoIcon name={t.sellEx} />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Row 3: 4-Column Metrics Bar (Matches Desktop Col 5, 6, 7 & 8) */}
+                <div className="mt-2.5 grid grid-cols-4 gap-1.5 rounded-lg border border-[#303136]/70 bg-[#0D0E10] px-2 py-2 text-center">
+                  <div>
+                    <span className="block font-sans text-[9px] uppercase tracking-wider text-[#92959F]">Spread</span>
+                    <span className="mt-0.5 inline-flex items-center justify-center gap-0.5 font-mono text-[11px] font-bold text-[#20B26C] tabular-nums">
+                      <ArrowUpRight size={10} />
+                      {t.spread}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="block font-sans text-[9px] uppercase tracking-wider text-[#92959F]">Capital</span>
+                    <span className="mt-0.5 block font-mono text-[11px] font-semibold text-white tabular-nums">
+                      {t.amount}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="block font-sans text-[9px] uppercase tracking-wider text-[#92959F]">Net Profit</span>
+                    <span className="mt-0.5 block font-mono text-[11px] font-bold text-[#F7A600] tabular-nums">
+                      {t.profit}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="block font-sans text-[9px] uppercase tracking-wider text-[#92959F]">Speed</span>
+                    <span className="mt-0.5 block font-mono text-[11px] font-medium text-[#A6A8B0] tabular-nums">
+                      {t.ping}
                     </span>
                   </div>
                 </div>
