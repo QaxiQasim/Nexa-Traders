@@ -1421,7 +1421,7 @@ function PackagesPage() {
       actionLabel: 'Explore live feed',
       actionTarget: '/trades',
       visual: 'spot' as const,
-      image: '/solution-spot-marketplace.jpg',
+      image: '/solution-spot-marketplace.png',
       imageAlt: '3D Multi-Exchange Spot Order-Book & Liquidity Hub',
       icon: Network,
     },
@@ -1771,10 +1771,12 @@ function PackagesPage() {
 
                       {/* Bespoke Studio 3D Dark-Gold Visual (Seamlessly Blended) */}
                       <div
-                        className={`relative flex shrink-0 items-center justify-center overflow-hidden ${
+                        className={`relative flex shrink-0 items-center justify-center ${
+                          sol.image.endsWith('.png') ? 'overflow-visible p-1' : 'overflow-hidden'
+                        } ${
                           isPanoramic
                             ? 'w-full md:w-[390px] lg:w-[460px] aspect-[16/10]'
-                            : 'w-[215px] sm:w-[220px] md:w-[235px] mx-auto sm:mx-0 aspect-square'
+                            : 'w-[220px] sm:w-[225px] md:w-[242px] mx-auto sm:mx-0 aspect-square'
                         }`}
                       >
                         <img
@@ -1782,7 +1784,11 @@ function PackagesPage() {
                           alt={sol.imageAlt}
                           loading="lazy"
                           decoding="async"
-                          className="h-full w-full object-contain mix-blend-lighten [mask-image:radial-gradient(ellipse_78%_78%_at_center,black_60%,transparent_100%)] [-webkit-mask-image:radial-gradient(ellipse_78%_78%_at_center,black_60%,transparent_100%)] transition-transform duration-500 ease-out group-hover:scale-[1.045] select-none pointer-events-none"
+                          className={
+                            sol.image.endsWith('.png')
+                              ? 'h-full w-full object-contain drop-shadow-[0_14px_26px_rgba(0,0,0,0.65)] transition-transform duration-500 ease-out group-hover:scale-[1.055] select-none pointer-events-none'
+                              : 'h-full w-full object-contain mix-blend-lighten [mask-image:radial-gradient(ellipse_78%_78%_at_center,black_60%,transparent_100%)] [-webkit-mask-image:radial-gradient(ellipse_78%_78%_at_center,black_60%,transparent_100%)] transition-transform duration-500 ease-out group-hover:scale-[1.045] select-none pointer-events-none'
+                          }
                         />
                       </div>
                     </div>
