@@ -1438,11 +1438,48 @@ function PackagesPage() {
   ];
 
   const transactionFlowSteps = [
-    { step: '01', title: 'Connect Wallet', desc: 'Link your Web3 wallet securely' },
-    { step: '02', title: 'Complete KYC', desc: 'Quick identity verification' },
-    { step: '03', title: 'Choose Subscription', desc: 'Select from Spark to Supreme' },
-    { step: '04', title: 'Deposit USDT', desc: 'Fund via USDT (BEP20 / BSC)' },
-    { step: '05', title: 'Trading & Daily Credit', desc: 'Automated daily ROI yield' },
+    {
+      step: '01',
+      title: 'Create Account',
+      desc: 'Register your Nexa account',
+      image: '/flow-step-01.png',
+      target: '/register',
+    },
+    {
+      step: '02',
+      title: 'Choose Subscription',
+      desc: 'Select your preferred plan',
+      image: '/flow-step-02.png',
+      target: '#package-cards',
+    },
+    {
+      step: '03',
+      title: 'Deposit Amount',
+      desc: 'Fund your wallet with USDT',
+      image: '/flow-step-03.png',
+      target: '/dashboard',
+    },
+    {
+      step: '04',
+      title: 'Purchase Subscription',
+      desc: 'Activate your selected plan',
+      image: '/flow-step-04.png',
+      target: '#package-cards',
+    },
+    {
+      step: '05',
+      title: 'Complete KYC',
+      desc: 'Verify your identity',
+      image: '/flow-step-05.png',
+      target: '/dashboard',
+    },
+    {
+      step: '06',
+      title: 'Trading & Daily ROI Credit',
+      desc: 'Trading rewards, subject to conditions',
+      image: '/flow-step-06.png',
+      target: '/trades',
+    },
   ];
 
   return (
@@ -1783,34 +1820,79 @@ function PackagesPage() {
       </section>
 
       {/* 7. TRANSACTION FLOW */}
-      <section className="relative overflow-hidden border-t border-[#303136] bg-[#0D0E10] py-24 lg:py-32">
-        <div className="mx-auto max-w-[1500px] px-5 lg:px-8">
+      <section className="relative overflow-hidden border-t border-[#303136] bg-[#0D0E10] py-20 sm:py-24 lg:py-28 font-sans">
+        <div className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[960px] h-[340px] bg-[#F7A600]/[0.045] blur-[150px] rounded-full" />
+
+        <div className="relative z-10 mx-auto max-w-[1360px] px-4 sm:px-6 lg:px-8">
           <Reveal>
-            <div className="text-center max-w-2xl mx-auto mb-16">
-              <h2 className="text-3xl font-extrabold tracking-tight text-foreground sm:text-5xl">
+            <div className="text-center max-w-2xl mx-auto mb-12 sm:mb-16">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#F7A600]/85">
+                How It Works
+              </p>
+              <h2 className="mt-2.5 text-3xl font-extrabold tracking-tight text-white sm:text-4xl lg:text-5xl">
                 Transaction Flow
               </h2>
             </div>
           </Reveal>
 
-          {/* 5-Step Process */}
-          <div className="relative mt-8 max-w-6xl mx-auto">
-            {/* Connecting Line */}
-            <div className="hidden lg:block absolute top-1/2 left-10 right-10 h-0.5 bg-gradient-to-r from-primary/20 via-primary to-accent -translate-y-1/2 z-0" />
+          {/* 6-Step Interactive 3D Flow */}
+          <div className="relative grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 sm:gap-5 lg:gap-7 items-stretch">
+            {transactionFlowSteps.map((s, idx) => {
+              const handleStepClick = () => {
+                if (s.target.startsWith('#')) {
+                  document.getElementById(s.target.slice(1))?.scrollIntoView({ behavior: 'smooth' });
+                } else {
+                  setLocation(s.target);
+                }
+              };
 
-            <div className="relative z-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-5 font-sans">
-              {transactionFlowSteps.map((s) => (
-                <Reveal key={s.step}>
-                  <div className="rounded-xl border border-[#303136] bg-[#1C1D21] p-6 text-center shadow-md hover:border-[#F7A600]/50 transition-colors duration-200">
-                    <div className="mx-auto grid h-10 w-10 place-items-center rounded-full border border-primary bg-primary/20 text-xs font-black text-primary shadow-[0_0_15px_rgba(247,166,0,0.16)]">
+              return (
+                <Reveal key={s.step} className="relative h-full">
+                  <button
+                    type="button"
+                    onClick={handleStepClick}
+                    className="group relative flex h-full w-full flex-col items-center rounded-2xl border border-[#2E3036] bg-gradient-to-b from-[#1D1E21] via-[#16171A] to-[#111215] px-4 pt-4 pb-6 text-center shadow-[0_12px_32px_rgba(0,0,0,0.45)] transition-all duration-300 hover:-translate-y-1 hover:border-[#F7A600]/65 hover:shadow-[0_14px_36px_rgba(247,166,0,0.14)] overflow-hidden"
+                  >
+                    {/* Top Specular Hairline */}
+                    <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent group-hover:via-[#F7A600]/65 transition-colors duration-300" />
+
+                    {/* Bespoke 3D Glossy Step Icon */}
+                    <div className="relative flex h-24 sm:h-28 w-full items-center justify-center">
+                      <img
+                        src={s.image}
+                        alt={s.title}
+                        loading="lazy"
+                        decoding="async"
+                        className="h-full w-full max-w-[148px] object-contain [mask-image:radial-gradient(ellipse_88%_86%_at_center,black_66%,transparent_100%)] [-webkit-mask-image:radial-gradient(ellipse_88%_86%_at_center,black_66%,transparent_100%)] transition-transform duration-300 group-hover:scale-[1.07] select-none pointer-events-none"
+                      />
+                    </div>
+
+                    {/* Solid Orange Step Badge */}
+                    <div className="mt-2 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#F7A600] text-xs font-extrabold text-[#0D0E10] shadow-[0_0_16px_rgba(247,166,0,0.35)] transition-transform duration-300 group-hover:scale-105">
                       {s.step}
                     </div>
-                    <h3 className="mt-4 font-extrabold text-foreground text-sm tracking-wider">{s.title}</h3>
-                    <p className="mt-2 text-[11px] text-muted-foreground leading-relaxed">{s.desc}</p>
-                  </div>
+
+                    {/* Title & Subtitle */}
+                    <h3 className="mt-3.5 text-[14px] sm:text-[15px] font-bold text-white leading-snug tracking-tight">
+                      {s.title}
+                    </h3>
+                    <p className="mt-1.5 text-[11px] sm:text-xs text-[#A6A8B0] leading-relaxed">
+                      {s.desc}
+                    </p>
+                  </button>
+
+                  {/* Connecting Orange Arrow Between Adjacent Cards (Desktop) */}
+                  {idx < transactionFlowSteps.length - 1 && (
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none hidden lg:flex items-center justify-center absolute -right-[23px] top-1/2 -translate-y-1/2 z-20 text-[#F7A600]"
+                    >
+                      <ArrowRight size={18} strokeWidth={2.5} />
+                    </div>
+                  )}
                 </Reveal>
-              ))}
-            </div>
+              );
+            })}
           </div>
         </div>
       </section>
