@@ -592,7 +592,7 @@ export function AboutPage() {
               {/* Mobile Screen Header with Official Logo */}
               <div className="mt-2 rounded-xl border border-[#20B26C]/30 bg-gradient-to-b from-emerald-500/15 via-white/[0.02] to-transparent p-3 backdrop-blur-xl text-center relative z-20 shadow-[0_0_15px_rgba(32,178,108,0.1)]">
                 <img
-                  src="/logo.png?v=3"
+                  src="/logo.png?v=4"
                   alt="Nexa Trades Logo"
                   className="h-8 w-auto max-w-[140px] object-contain mx-auto drop-shadow-[0_0_12px_rgba(247,166,0,0.22)]"
                 />
@@ -660,7 +660,7 @@ export function AboutPage() {
               {/* Mobile Screen Header with Official Logo */}
               <div className="mt-2 rounded-xl border border-primary/30 bg-gradient-to-b from-primary/15 via-white/[0.02] to-transparent p-3 backdrop-blur-xl text-center relative z-20 shadow-[0_0_15px_rgba(247,166,0,0.1)]">
                 <img
-                  src="/logo.png?v=3"
+                  src="/logo.png?v=4"
                   alt="Nexa Trades Logo"
                   className="h-8 w-auto max-w-[140px] object-contain mx-auto drop-shadow-[0_0_12px_rgba(247,166,0,0.22)]"
                 />

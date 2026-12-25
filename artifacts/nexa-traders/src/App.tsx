@@ -80,7 +80,7 @@ function Logo({ compact = false, className = '' }: { compact?: boolean; classNam
   return (
     <Link href="/" className={`inline-flex items-center shrink-0 transition-opacity hover:opacity-95 ${className}`} data-testid="link-logo">
       <img
-        src="/logo.png?v=3"
+        src="/logo.png?v=4"
         alt="Nexa Trades Logo"
         className={compact ? 'h-9 sm:h-10 w-auto max-w-[165px] object-contain' : 'h-9 sm:h-11 w-auto max-w-[155px] sm:max-w-[190px] object-contain'}
       />
