@@ -1435,7 +1435,7 @@ function PackagesPage() {
       actionLabel: 'View live executions',
       actionTarget: '/trades',
       visual: 'bot' as const,
-      image: '/solution-arbitrage-bot.jpg',
+      image: '/solution-arbitrage-bot.png',
       imageAlt: '3D Autonomous Arbitrage Bot Spread Execution Core',
       icon: Cpu,
     },
