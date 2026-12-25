@@ -152,7 +152,7 @@ export function AdminLayout() {
         <div className="p-6 space-y-6 overflow-y-auto">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <img src="/logo.png?v=2" alt="Nexa Trades Logo" className="h-8 w-auto max-w-[112px] object-contain shrink-0 drop-shadow-[0_0_12px_rgba(247,166,0,0.22)]" />
+              <img src="/logo.png?v=3" alt="Nexa Trades Logo" className="h-8 w-auto max-w-[112px] object-contain shrink-0 drop-shadow-[0_0_12px_rgba(247,166,0,0.22)]" />
               <div>
                 <span className="text-[10px] font-sans font-black text-primary uppercase tracking-widest block">ADMIN PORTAL</span>
                 <span className="text-xs font-bold text-foreground font-sans">Control Center</span>

@@ -47,7 +47,7 @@ export function AdminLoginPage() {
             <ShieldCheck size={14} /> SECURE INSTITUTIONAL PORTAL
           </div>
           <div className="flex justify-center mb-4">
-            <img src="/logo.png?v=2" alt="Nexa Trades Logo" className="h-11 w-auto max-w-[190px] object-contain" />
+            <img src="/logo.png?v=3" alt="Nexa Trades Logo" className="h-11 w-auto max-w-[190px] object-contain" />
           </div>
           <h1 className="text-2xl font-black tracking-tight font-sans text-foreground">
             Nexa Trader Control Center
