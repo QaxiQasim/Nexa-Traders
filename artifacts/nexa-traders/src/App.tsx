@@ -1449,7 +1449,7 @@ function PackagesPage() {
       actionLabel: 'Choose a plan',
       actionTarget: '#package-cards',
       visual: 'futures' as const,
-      image: '/solution-ai-futures.jpg',
+      image: '/solution-ai-futures.png',
       imageAlt: '3D AI Perpetual Futures Prediction Chart with MarginOn Shield',
       icon: BrainCircuit,
     },
