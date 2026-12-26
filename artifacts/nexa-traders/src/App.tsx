@@ -1062,49 +1062,77 @@ function WhatIsCryptoArbitrageSection() {
               <div
                 onMouseEnter={() => setHoveredTarget('engine')}
                 onMouseLeave={() => setHoveredTarget(null)}
-                className={`relative flex flex-col items-center justify-center rounded-xl border p-6 text-center transition-all duration-300 ${
+                className={`relative flex flex-col items-center justify-center rounded-2xl border px-4 py-6 sm:px-5 sm:py-6 text-center transition-all duration-300 ${
                   activeStep === 1 || hoveredTarget === 'engine'
-                    ? 'border-primary bg-primary/10 shadow-[0_0_35px_rgba(247,166,0,0.22)] ring-1 ring-primary/50'
-                    : 'border-border/80 bg-card/60 hover:border-primary/50'
+                    ? 'border-[#F7A600]/80 bg-[#111215] shadow-[0_0_40px_rgba(247,166,0,0.22)] ring-1 ring-[#F7A600]/40'
+                    : 'border-[#2A2C32] bg-[#111215] hover:border-[#F7A600]/55'
                 }`}
               >
-                <div className="relative grid h-24 w-24 place-items-center rounded-full border-2 border-[#F7A600]/60 bg-[#1C1D21] shadow-[0_0_20px_rgba(247,166,0,0.14)]">
-                  <div className="absolute inset-0 rounded-full border border-primary/40 animate-spin-slow stroke-dasharray-4" />
-                  <div className="text-center font-sans text-[10px] font-black uppercase tracking-widest text-primary leading-tight">
-                    ARBITRAGE<br /><span className="text-foreground">ENGINE</span>
-                  </div>
+                {/* Ambient Core Radial Glow */}
+                <div className="pointer-events-none absolute top-6 left-1/2 -translate-x-1/2 h-36 w-56 rounded-full bg-[#F7A600]/12 blur-[55px]" />
+
+                {/* 3D Metallic Arbitrage Engine Reactor Core & Circuit Traces */}
+                <div className="relative z-10 w-full max-w-[330px] mx-auto">
+                  <img
+                    src="/arbitrage-engine-core.png"
+                    alt="Arbitrage Engine Core"
+                    loading="lazy"
+                    decoding="async"
+                    className={`w-full h-auto object-contain mix-blend-lighten [mask-image:radial-gradient(ellipse_92%_90%_at_center,black_66%,transparent_100%)] [-webkit-mask-image:radial-gradient(ellipse_92%_90%_at_center,black_66%,transparent_100%)] select-none pointer-events-none transition-opacity duration-500 ${
+                      status === 'scanning' ? 'opacity-80 animate-pulse' : 'opacity-100'
+                    }`}
+                  />
                 </div>
 
-                <div className="mt-4 font-sans text-xs font-bold tracking-wider uppercase">
+                {/* Status Indicator */}
+                <div className="relative z-10 mt-2 font-sans text-xs sm:text-[13px] font-extrabold tracking-[0.1em] uppercase">
                   {status === 'scanning' ? (
-                    <span className="inline-flex items-center gap-2 text-muted-foreground animate-pulse">
-                      <span className="h-1.5 w-1.5 rounded-full bg-primary animate-ping" />
+                    <span className="inline-flex items-center gap-2 text-[#A6A8B0] animate-pulse">
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#F7A600] animate-ping" />
                       SCANNING MARKETS...
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-2 text-primary font-extrabold animate-bounce">
-                      <Zap size={14} className="text-primary fill-primary" />
+                    <span className="inline-flex items-center gap-2 text-[#F7A600] drop-shadow-[0_0_12px_rgba(247,166,0,0.45)]">
+                      <Zap size={15} className="text-[#F7A600] fill-[#F7A600]" />
                       OPPORTUNITY DETECTED
                     </span>
                   )}
                 </div>
 
-                <div className="mt-5 w-full rounded-xl border border-primary/30 bg-[#1C1D21]/90 p-4 font-sans text-xs shadow-inner">
-                  <div className="flex justify-between items-center text-muted-foreground text-[10px] uppercase">
-                    <span>PRICE DIFFERENCE</span>
-                    <strong className="text-sm font-bold text-foreground">{status === 'scanning' ? '+$0.00' : current.spread}</strong>
+                {/* Signature Orange Horizon Light Flare */}
+                <div className="relative z-10 mt-2.5 mb-3 flex w-full items-center justify-center pointer-events-none" aria-hidden="true">
+                  <div className="h-[1.5px] w-40 bg-gradient-to-r from-transparent via-[#F7A600] to-transparent opacity-90" />
+                  <div className="absolute h-3 w-24 rounded-full bg-[#F7A600]/45 blur-md" />
+                </div>
+
+                {/* Live Arbitrage Spread Calculation Card */}
+                <div className="relative z-10 w-full rounded-2xl border border-[#F7A600]/65 bg-gradient-to-b from-[#1B1814]/95 via-[#15161A]/95 to-[#111215]/95 px-4 sm:px-5 py-2 font-sans shadow-[0_0_24px_rgba(247,166,0,0.12)] overflow-hidden">
+                  <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#F7A600] to-transparent" />
+
+                  <div className="flex justify-between items-center py-2.5 border-b border-white/10">
+                    <span className="text-[11px] font-medium uppercase tracking-wide text-white/85">PRICE DIFFERENCE</span>
+                    <strong className="text-[15px] font-extrabold text-white tabular-nums">
+                      {status === 'scanning' ? '+$0.00' : current.spread}
+                    </strong>
                   </div>
-                  <div className="mt-1 flex justify-between items-center text-muted-foreground text-[10px] uppercase">
-                    <span>GROSS SPREAD</span>
-                    <strong className="text-xs font-bold text-foreground">{status === 'scanning' ? '0.00%' : current.gross}</strong>
+
+                  <div className="flex justify-between items-center py-2.5 border-b border-white/10">
+                    <span className="text-[11px] font-medium uppercase tracking-wide text-white/85">GROSS SPREAD</span>
+                    <strong className="text-[15px] font-extrabold text-white tabular-nums">
+                      {status === 'scanning' ? '0.00%' : current.gross}
+                    </strong>
                   </div>
-                  <div className="mt-2 border-t border-border/60 pt-2 flex justify-between items-center text-[10px] text-muted-foreground">
-                    <span>Estimated Fees</span>
-                    <span className="text-red-400">{current.fee}</span>
+
+                  <div className="flex justify-between items-center py-2.5 border-b border-white/10">
+                    <span className="text-xs font-medium text-white/85">Estimated Fees</span>
+                    <span className="text-sm font-semibold text-[#F6465D] tabular-nums">{current.fee}</span>
                   </div>
-                  <div className="mt-1.5 flex justify-between items-center text-xs font-bold text-primary border-t border-primary/20 pt-1.5">
-                    <span>Net Potential Edge</span>
-                    <span className="text-sm text-primary font-sans">{status === 'scanning' ? '0.00%' : current.net}</span>
+
+                  <div className="flex justify-between items-center py-2.5">
+                    <span className="text-[13px] font-bold text-[#F7A600]">Net Potential Edge</span>
+                    <span className="text-[15px] font-extrabold text-[#F7A600] tabular-nums">
+                      {status === 'scanning' ? '0.00%' : current.net}
+                    </span>
                   </div>
                 </div>
 
