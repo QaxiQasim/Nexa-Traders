@@ -68,15 +68,15 @@ function HeroNetworkVisual() {
       <div className="absolute -top-24 -right-24 w-80 h-80 bg-primary/20 blur-[90px] rounded-full pointer-events-none" />
 
       {/* Image Container Frame */}
-      <div className="relative rounded-2xl overflow-hidden border border-[#303136] bg-black/60 aspect-[16/11] flex items-center justify-center">
+      <div className="relative rounded-2xl overflow-hidden border border-[#303136] bg-[#0D0E10] aspect-[16/11] flex items-center justify-center">
         <img
-          src="/ai_arbitrage_hero_graphic.png"
+          src="/ai_arbitrage_hero_graphic.jpg"
           alt="Nexa Traders AI Crypto Arbitrage Technology Network"
           className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
         />
         
         {/* Subtle Inner Shadow & Gradient Overlay for Depth */}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0D0E10]/80 via-transparent to-transparent pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0D0E10]/45 via-transparent to-transparent pointer-events-none" />
       </div>
     </div>
   );
