@@ -3,7 +3,6 @@ import { useLocation } from 'wouter';
 import { motion, AnimatePresence, useInView } from 'framer-motion';
 import {
   Zap,
-  ShieldCheck,
   ArrowRight,
   Layers,
   Network,
@@ -11,7 +10,13 @@ import {
   Clock,
   Users,
   TrendingUp,
-  Quote
+  Quote,
+  Bell,
+  Menu,
+  ChevronRight,
+  Home,
+  BarChart2,
+  List
 } from 'lucide-react';
 
 // Count-up Animated Number Component
@@ -518,152 +523,280 @@ export function AboutPage() {
 
 
       {/* 📱 12. MOBILE APP ECOSYSTEM */}
-      <section className="relative overflow-hidden py-14 lg:py-20 bg-[#17181C] border-b border-[#303136] font-sans">
+      <section className="relative overflow-hidden py-20 sm:py-24 lg:py-28 bg-[#0D0E10] border-b border-[#303136] font-sans">
         {/* Background Ambient Glow */}
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[380px] bg-[radial-gradient(ellipse_at_center,rgba(247,166,0,0.1)_0%,rgba(32,178,108,0.05)_50%,transparent_75%)] blur-[90px] pointer-events-none rounded-full" />
+        <div className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[820px] h-[420px] bg-[radial-gradient(ellipse_at_center,rgba(247,166,0,0.08)_0%,rgba(32,178,108,0.06)_50%,transparent_75%)] blur-[110px] rounded-full" />
 
-        <div className="relative z-10 mx-auto max-w-6xl px-5 lg:px-8">
-          <div className="text-center max-w-2xl mx-auto mb-10">
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-foreground">
+        <div className="relative z-10 mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+          <div className="text-center max-w-2xl mx-auto mb-12 sm:mb-14">
+            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight text-white">
               Nexa Traders. Wherever You Trade.
             </h2>
-            <p className="mt-2 text-xs sm:text-sm text-muted-foreground max-w-lg mx-auto leading-relaxed">
+            <p className="mt-3 text-sm sm:text-base text-[#A6A8B0] max-w-xl mx-auto leading-relaxed">
               Institutional AI trading infrastructure, mobile portfolio management, and real-time execution alerts.
             </p>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-6 lg:gap-10 max-w-4xl mx-auto">
-            {/* 🤖 ANDROID SMARTPHONE DEVICE */}
-            <div className="group relative w-full max-w-[280px] sm:max-w-[300px] rounded-[36px] border-[4px] border-[#1C1D21] bg-[#0D0E10] p-3.5 shadow-[0_0_40px_rgba(32,178,108,0.15)] hover:shadow-[0_0_60px_rgba(32,178,108,0.3)] hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between overflow-hidden">
-              {/* Android Punch Hole Camera Notch */}
-              <div className="absolute top-2.5 left-1/2 -translate-x-1/2 w-3 h-3 rounded-full bg-[#1C1D21] z-30 flex items-center justify-center">
-                <div className="w-1 h-1 rounded-full bg-[#0D0E10]" />
-              </div>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-7 items-stretch">
+            {/* 🤖 ANDROID ECOSYSTEM CARD */}
+            <div className="group relative flex flex-col sm:flex-row items-center justify-between gap-7 rounded-3xl border border-[#20B26C]/35 bg-gradient-to-br from-[#0F1A15] via-[#101214] to-[#0C0D10] p-6 sm:p-8 shadow-[0_16px_48px_rgba(0,0,0,0.5)] transition-all duration-300 hover:border-[#20B26C]/65 overflow-hidden">
+              {/* Subtle Sweeping Emerald Light Wave */}
+              <svg viewBox="0 0 420 120" preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 bottom-0 h-28 w-full opacity-80" aria-hidden="true">
+                <defs>
+                  <linearGradient id="androidWave" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stopColor="#20B26C" stopOpacity="0.65" />
+                    <stop offset="55%" stopColor="#20B26C" stopOpacity="0.18" />
+                    <stop offset="100%" stopColor="#20B26C" stopOpacity="0" />
+                  </linearGradient>
+                </defs>
+                <path d="M0,25 C95,62 175,92 310,108 L420,118" fill="none" stroke="url(#androidWave)" strokeWidth="2.2" />
+                <path d="M0,38 C100,72 185,98 320,112 L420,120" fill="none" stroke="url(#androidWave)" strokeWidth="1.2" opacity="0.7" />
+                <path d="M0,52 C110,82 195,104 335,116 L420,120" fill="none" stroke="url(#androidWave)" strokeWidth="1" opacity="0.45" />
+              </svg>
+              <div className="pointer-events-none absolute -bottom-16 -left-16 h-48 w-64 rounded-full bg-[#20B26C]/18 blur-[70px]" />
 
-              {/* Mobile Status Bar */}
-              <div className="flex items-center justify-between font-sans text-[10px] text-muted-foreground pt-0.5 px-2 z-20">
-                <span className="font-bold text-foreground">17:50</span>
-                <span className="text-[9px] text-[#20B26C] font-bold">5G</span>
-              </div>
-
-              {/* Mobile Screen Header with Official Logo */}
-              <div className="mt-2 rounded-xl border border-[#20B26C]/30 bg-gradient-to-b from-emerald-500/15 via-white/[0.02] to-transparent p-3 backdrop-blur-xl text-center relative z-20 shadow-[0_0_15px_rgba(32,178,108,0.1)]">
-                <img
-                  src="/logo.png?v=4"
-                  alt="Nexa Trades Logo"
-                  className="h-8 w-auto max-w-[140px] object-contain mx-auto drop-shadow-[0_0_12px_rgba(247,166,0,0.22)]"
-                />
-                <div className="mt-1.5 inline-flex items-center gap-1 font-sans text-[9px] text-[#20B26C] font-bold uppercase tracking-widest">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                  ANDROID OS NATIVE APP
+              {/* Left Copy Column */}
+              <div className="relative z-10 flex flex-col items-center sm:items-start text-center sm:text-left sm:flex-1">
+                <h3 className="text-4xl sm:text-[40px] font-extrabold tracking-tight text-[#20B26C] leading-none">
+                  Android
+                </h3>
+                <div className="mt-4 inline-flex items-center rounded-full border border-[#20B26C]/70 bg-[#20B26C]/12 px-4 py-1.5 text-xs sm:text-[13px] font-bold text-white shadow-[0_0_20px_rgba(32,178,108,0.16)]">
+                  Launching March 31, 2027
                 </div>
-              </div>
-
-              {/* Live Interactive App Screen View */}
-              <div className="my-3 space-y-2.5 z-20 font-sans">
-                {/* Live Arbitrage Card Mockup */}
-                <div className="rounded-xl border border-[#303136] bg-white/[0.04] p-3 text-left backdrop-blur-md">
-                  <div className="flex items-center justify-between font-sans text-[9px]">
-                    <span className="text-[#20B26C] font-bold flex items-center gap-1">
-                      <Zap size={11} /> AI ROUTER ACTIVE
-                    </span>
-                    <span className="text-muted-foreground">8.4ms</span>
-                  </div>
-                  <div className="mt-1.5 flex items-center justify-between font-sans">
-                    <div>
-                      <span className="text-[9px] text-muted-foreground block">BINANCE</span>
-                      <strong className="text-[11px] text-foreground">$94,180</strong>
-                    </div>
-                    <span className="text-[11px] text-[#20B26C] font-bold">➜ +1.96%</span>
-                    <div className="text-right">
-                      <span className="text-[9px] text-muted-foreground block">OKX</span>
-                      <strong className="text-[11px] text-foreground">$94,364</strong>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Launch & Description Info */}
-                <div className="text-center">
-                  <div className="inline-block rounded-full border border-[#20B26C]/40 bg-[#20B26C]/10 px-3 py-0.5 font-sans text-[10px] font-extrabold text-[#20B26C]">
-                    Launching Nov 2026
-                  </div>
-                  <p className="mt-1.5 text-[11px] text-muted-foreground leading-snug px-1">
-                    Native Android app optimized for real-time notifications & portfolio management.
-                  </p>
-                </div>
-              </div>
-
-              {/* Phone Bottom Action Button */}
-              <div className="z-20 font-sans">
-                <button disabled className="w-full rounded-xl border border-[#20B26C]/40 bg-[#20B26C]/20 py-2.5 font-sans text-xs font-semibold text-[#20B26C] cursor-not-allowed">
+                <p className="mt-5 text-sm text-[#C7C9D1] leading-relaxed max-w-[230px]">
+                  Native Android app optimized for real-time notifications & portfolio management.
+                </p>
+                <button
+                  disabled
+                  className="mt-6 inline-flex items-center justify-center rounded-full border border-[#20B26C]/70 bg-[#20B26C]/15 px-5 py-2.5 text-xs sm:text-[13px] font-bold text-white cursor-not-allowed shadow-[0_0_20px_rgba(32,178,108,0.14)]"
+                >
                   Android — Coming Soon
                 </button>
               </div>
+
+              {/* Right Realistic Android Phone Mockup */}
+              <div className="relative z-10 shrink-0 w-[216px] sm:w-[222px] rounded-[34px] border-[3px] border-[#646972]/65 bg-[#090A0C] p-2.5 shadow-[0_20px_50px_rgba(0,0,0,0.75),0_0_30px_rgba(32,178,108,0.14)] transition-transform duration-500 group-hover:-translate-y-1">
+                {/* Punch-Hole Camera */}
+                <div className="absolute top-3 left-1/2 -translate-x-1/2 h-2.5 w-2.5 rounded-full bg-[#1C1D21] border border-white/10 z-20" />
+
+                <div className="rounded-[26px] bg-[#0D0E11] px-2.5 pt-2 pb-2 flex flex-col gap-2 overflow-hidden">
+                  {/* Status Bar */}
+                  <div className="flex items-center justify-between text-[9px] font-semibold text-white/85 px-1">
+                    <span>17:50</span>
+                    <span className="flex items-center gap-1 text-[8px] text-white/80">
+                      <span>5G</span>
+                      <span className="inline-block h-2 w-3.5 rounded-[2px] border border-white/60 p-[1px]">
+                        <span className="block h-full w-full bg-white/85 rounded-[1px]" />
+                      </span>
+                    </span>
+                  </div>
+
+                  {/* App Top Bar */}
+                  <div className="flex items-center justify-between px-0.5 pt-0.5">
+                    <Menu size={12} className="text-white/75" />
+                    <img src="/logo.png?v=4" alt="Nexa Trades" className="h-5 w-auto object-contain" />
+                    <Bell size={12} className="text-white/75" />
+                  </div>
+
+                  {/* AI Router Active Pill */}
+                  <div className="flex items-center justify-between rounded-lg border border-[#20B26C]/45 bg-[#20B26C]/12 px-2.5 py-1.5">
+                    <span className="flex items-center gap-1.5 text-[10px] font-semibold text-[#20B26C]">
+                      <Zap size={10} className="fill-[#20B26C]" /> AI Router Active
+                    </span>
+                    <span className="h-2 w-2 rounded-full bg-[#20B26C] shadow-[0_0_8px_#20B26C] animate-pulse" />
+                  </div>
+
+                  {/* Portfolio Chart Widget */}
+                  <div className="rounded-xl border border-white/10 bg-[#14161A] p-2">
+                    <div className="flex items-center justify-between text-[10px] text-white/90 font-semibold">
+                      <span className="flex items-center gap-1.5">
+                        <Layers size={10} className="text-white/70" /> Portfolio
+                      </span>
+                      <ChevronRight size={10} className="text-white/40" />
+                    </div>
+                    <svg viewBox="0 0 160 46" className="mt-1.5 w-full h-11 overflow-visible">
+                      <defs>
+                        <linearGradient id="androidArea" x1="0%" y1="0%" x2="0%" y2="100%">
+                          <stop offset="0%" stopColor="#20B26C" stopOpacity="0.45" />
+                          <stop offset="100%" stopColor="#20B26C" stopOpacity="0" />
+                        </linearGradient>
+                      </defs>
+                      <path d="M0,40 Q20,30 35,34 T72,22 T112,24 T144,10 L160,12 L160,46 L0,46 Z" fill="url(#androidArea)" />
+                      <path d="M0,40 Q20,30 35,34 T72,22 T112,24 T144,10 L160,12" fill="none" stroke="#20B26C" strokeWidth="2" strokeLinecap="round" />
+                    </svg>
+                  </div>
+
+                  {/* BTC/USDT Row */}
+                  <div className="flex items-center justify-between rounded-xl border border-white/10 bg-[#14161A] px-2.5 py-2">
+                    <div className="flex items-center gap-1.5">
+                      <span className="grid h-4 w-4 place-items-center rounded-full bg-[#F7A600] text-[9px] font-black text-[#0D0E10]">₿</span>
+                      <span className="text-[10px] font-bold text-white">BTC/USDT</span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <svg viewBox="0 0 48 16" className="w-11 h-3.5">
+                        <path d="M1,13 L12,9 L22,11 L35,3 L47,7" fill="none" stroke="#20B26C" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                      <ChevronRight size={10} className="text-white/40" />
+                    </div>
+                  </div>
+
+                  {/* Market Alerts & Activity Rows */}
+                  <div className="flex items-center justify-between rounded-xl border border-white/10 bg-[#14161A] px-2.5 py-1.5 text-[10px] text-white/85">
+                    <span className="flex items-center gap-1.5"><Bell size={10} className="text-white/65" /> Market Alerts</span>
+                    <ChevronRight size={10} className="text-white/40" />
+                  </div>
+                  <div className="flex items-center justify-between rounded-xl border border-white/10 bg-[#14161A] px-2.5 py-1.5 text-[10px] text-white/85">
+                    <span className="flex items-center gap-1.5"><List size={10} className="text-white/65" /> Activity</span>
+                    <ChevronRight size={10} className="text-white/40" />
+                  </div>
+
+                  {/* Bottom Tab Bar */}
+                  <div className="mt-0.5 grid grid-cols-4 border-t border-white/10 pt-2 text-center text-[8px]">
+                    <div className="flex flex-col items-center gap-0.5 text-[#20B26C] font-semibold"><Home size={11} />Home</div>
+                    <div className="flex flex-col items-center gap-0.5 text-white/45"><BarChart2 size={11} />Portfolio</div>
+                    <div className="flex flex-col items-center gap-0.5 text-white/45"><Bell size={11} />Alerts</div>
+                    <div className="flex flex-col items-center gap-0.5 text-white/45"><Clock size={11} />Activity</div>
+                  </div>
+
+                  {/* Android System Controls */}
+                  <div className="flex items-center justify-center gap-7 pt-1 text-[8px] text-white/35">
+                    <span>◁</span>
+                    <span>○</span>
+                    <span>□</span>
+                  </div>
+                </div>
+              </div>
             </div>
 
-            {/* 🍎 iOS SMARTPHONE DEVICE */}
-            <div className="group relative w-full max-w-[280px] sm:max-w-[300px] rounded-[36px] border-[4px] border-[#303136] bg-[#17181C] p-3.5 shadow-xl hover:border-[#F7A600]/60 hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between overflow-hidden">
-              {/* iPhone Dynamic Island Notch */}
-              <div className="absolute top-2.5 left-1/2 -translate-x-1/2 w-16 h-3 rounded-full bg-[#1C1D21] z-30 flex items-center justify-end px-1.5">
-                <div className="w-1.5 h-1.5 rounded-full bg-[#0D0E10]" />
-              </div>
+            {/* 🍎 iOS ECOSYSTEM CARD (MIRRORED LAYOUT) */}
+            <div className="group relative flex flex-col sm:flex-row items-center justify-between gap-7 rounded-3xl border border-[#F7A600]/35 bg-gradient-to-bl from-[#1C160E] via-[#111215] to-[#0C0D10] p-6 sm:p-8 shadow-[0_16px_48px_rgba(0,0,0,0.5)] transition-all duration-300 hover:border-[#F7A600]/65 overflow-hidden">
+              {/* Subtle Sweeping Golden Light Wave */}
+              <svg viewBox="0 0 420 120" preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 bottom-0 h-28 w-full opacity-80" aria-hidden="true">
+                <defs>
+                  <linearGradient id="iosWave" x1="100%" y1="0%" x2="0%" y2="0%">
+                    <stop offset="0%" stopColor="#F7A600" stopOpacity="0.65" />
+                    <stop offset="55%" stopColor="#F7A600" stopOpacity="0.18" />
+                    <stop offset="100%" stopColor="#F7A600" stopOpacity="0" />
+                  </linearGradient>
+                </defs>
+                <path d="M420,25 C325,62 245,92 110,108 L0,118" fill="none" stroke="url(#iosWave)" strokeWidth="2.2" />
+                <path d="M420,38 C320,72 235,98 100,112 L0,120" fill="none" stroke="url(#iosWave)" strokeWidth="1.2" opacity="0.7" />
+                <path d="M420,52 C310,82 225,104 85,116 L0,120" fill="none" stroke="url(#iosWave)" strokeWidth="1" opacity="0.45" />
+              </svg>
+              <div className="pointer-events-none absolute -bottom-16 -right-16 h-48 w-64 rounded-full bg-[#F7A600]/16 blur-[70px]" />
 
-              {/* Mobile Status Bar */}
-              <div className="flex items-center justify-between font-sans text-[10px] text-muted-foreground pt-0.5 px-2 z-20">
-                <span className="font-bold text-foreground">17:50</span>
-                <span className="text-[9px] text-primary font-bold">5G</span>
-              </div>
-
-              {/* Mobile Screen Header with Official Logo */}
-              <div className="mt-2 rounded-xl border border-primary/30 bg-gradient-to-b from-primary/15 via-white/[0.02] to-transparent p-3 backdrop-blur-xl text-center relative z-20 shadow-[0_0_15px_rgba(247,166,0,0.1)]">
-                <img
-                  src="/logo.png?v=4"
-                  alt="Nexa Trades Logo"
-                  className="h-8 w-auto max-w-[140px] object-contain mx-auto drop-shadow-[0_0_12px_rgba(247,166,0,0.22)]"
-                />
-                <div className="mt-1.5 inline-flex items-center gap-1 font-sans text-[9px] text-primary font-bold uppercase tracking-widest">
-                  <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
-                  iOS NATIVE APPLICATION
+              {/* Left Realistic iPhone Mockup (Appears second on narrow mobile, left on tablet/desktop) */}
+              <div className="relative z-10 order-2 sm:order-1 shrink-0 w-[216px] sm:w-[222px] rounded-[36px] border-[3px] border-[#646972]/65 bg-[#090A0C] p-2.5 shadow-[0_20px_50px_rgba(0,0,0,0.75),0_0_30px_rgba(247,166,0,0.14)] transition-transform duration-500 group-hover:-translate-y-1">
+                {/* iPhone Dynamic Island */}
+                <div className="absolute top-3 left-1/2 -translate-x-1/2 h-3.5 w-14 rounded-full bg-black border border-white/10 z-20 flex items-center justify-end pr-1.5">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#1C2430]" />
                 </div>
-              </div>
 
-              {/* Live Interactive App Screen View */}
-              <div className="my-3 space-y-2.5 z-20 font-sans">
-                {/* Live Arbitrage Card Mockup */}
-                <div className="rounded-xl border border-[#303136] bg-white/[0.04] p-3 text-left backdrop-blur-md">
-                  <div className="flex items-center justify-between font-sans text-[9px]">
-                    <span className="text-primary font-bold flex items-center gap-1">
-                      <ShieldCheck size={11} /> FACEID ENCRYPTED
+                <div className="rounded-[28px] bg-[#0D0E11] px-2.5 pt-2 pb-2 flex flex-col gap-2 overflow-hidden">
+                  {/* Status Bar */}
+                  <div className="flex items-center justify-between text-[9px] font-semibold text-white/85 px-1">
+                    <span>17:50</span>
+                    <span className="flex items-center gap-1 text-[8px] text-white/80">
+                      <span>5G</span>
+                      <span className="inline-block h-2 w-3.5 rounded-[2px] border border-white/60 p-[1px]">
+                        <span className="block h-full w-full bg-white/85 rounded-[1px]" />
+                      </span>
                     </span>
-                    <span className="text-muted-foreground">PRO V1</span>
                   </div>
-                  <div className="mt-1.5 flex items-center justify-between font-sans">
-                    <div>
-                      <span className="text-[9px] text-muted-foreground block">YIELD ROUTE</span>
-                      <strong className="text-[11px] text-foreground">BTC / USDT</strong>
-                    </div>
-                    <span className="text-[11px] text-primary font-bold">➜ 99.8%</span>
-                    <div className="text-right">
-                      <span className="text-[9px] text-muted-foreground block">EST YIELD</span>
-                      <strong className="text-[11px] text-primary">+$184.20</strong>
-                    </div>
-                  </div>
-                </div>
 
-                {/* Launch & Description Info */}
-                <div className="text-center">
-                  <div className="inline-block rounded-full border border-primary/40 bg-primary/10 px-3 py-0.5 font-sans text-[10px] font-extrabold text-primary">
-                    Launching Feb 2027
+                  {/* App Top Bar */}
+                  <div className="flex items-center justify-between px-0.5 pt-0.5">
+                    <Menu size={12} className="text-white/75" />
+                    <img src="/logo.png?v=4" alt="Nexa Trades" className="h-5 w-auto object-contain" />
+                    <Bell size={12} className="text-white/75" />
                   </div>
-                  <p className="mt-1.5 text-[11px] text-muted-foreground leading-snug px-1">
-                    Sleek iOS application with FaceID, live widgets & real-time push alerts.
-                  </p>
+
+                  {/* Face ID Banner */}
+                  <div className="flex items-center justify-between rounded-xl border border-[#F7A600]/45 bg-gradient-to-r from-[#F7A600]/18 via-[#F7A600]/8 to-transparent px-3 py-2">
+                    <span className="flex items-center gap-2 text-[10px] font-semibold text-white">
+                      {/* Crisp FaceID Vector Icon */}
+                      <svg viewBox="0 0 24 24" className="h-4 w-4 text-[#F7A600]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                        <path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2" />
+                        <path d="M9 10v1M15 10v1M12 10v3h-1M9 15c1 1 5 1 6 0" />
+                      </svg>
+                      Face ID
+                    </span>
+                    <ChevronRight size={11} className="text-[#F7A600]/80" />
+                  </div>
+
+                  {/* Portfolio Bar Chart Widget */}
+                  <div className="rounded-xl border border-white/10 bg-[#14161A] p-2">
+                    <div className="flex items-center justify-between text-[10px] text-white/90 font-semibold">
+                      <span className="flex items-center gap-1.5">
+                        <Layers size={10} className="text-[#F7A600]" /> Portfolio
+                      </span>
+                      <ChevronRight size={10} className="text-white/40" />
+                    </div>
+                    <div className="mt-2 flex items-end justify-between gap-1 h-10 px-0.5">
+                      {[18, 28, 22, 38, 32, 54, 46, 74, 92].map((pct, i) => (
+                        <div
+                          key={i}
+                          style={{ height: `${pct}%` }}
+                          className="flex-1 rounded-t-[2px] bg-gradient-to-t from-[#F7A600]/25 via-[#F7A600]/70 to-[#FFB800]"
+                        />
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* BTC/USDT Row */}
+                  <div className="flex items-center justify-between rounded-xl border border-white/10 bg-[#14161A] px-2.5 py-2">
+                    <div className="flex items-center gap-1.5">
+                      <span className="grid h-4 w-4 place-items-center rounded-full bg-[#F7A600] text-[9px] font-black text-[#0D0E10]">₿</span>
+                      <span className="text-[10px] font-bold text-white">BTC/USDT</span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <svg viewBox="0 0 48 16" className="w-11 h-3.5">
+                        <path d="M1,13 L13,10 L24,11 L36,3 L47,7" fill="none" stroke="#F7A600" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                      <ChevronRight size={10} className="text-white/40" />
+                    </div>
+                  </div>
+
+                  {/* Market Alerts & Activity Rows */}
+                  <div className="flex items-center justify-between rounded-xl border border-white/10 bg-[#14161A] px-2.5 py-1.5 text-[10px] text-white/85">
+                    <span className="flex items-center gap-1.5"><Bell size={10} className="text-[#F7A600]/80" /> Market Alerts</span>
+                    <ChevronRight size={10} className="text-white/40" />
+                  </div>
+                  <div className="flex items-center justify-between rounded-xl border border-white/10 bg-[#14161A] px-2.5 py-1.5 text-[10px] text-white/85">
+                    <span className="flex items-center gap-1.5"><List size={10} className="text-[#F7A600]/80" /> Activity</span>
+                    <ChevronRight size={10} className="text-white/40" />
+                  </div>
+
+                  {/* Bottom Tab Bar */}
+                  <div className="mt-0.5 grid grid-cols-4 border-t border-white/10 pt-2 text-center text-[8px]">
+                    <div className="flex flex-col items-center gap-0.5 text-[#F7A600] font-semibold"><Home size={11} />Home</div>
+                    <div className="flex flex-col items-center gap-0.5 text-white/45"><BarChart2 size={11} />Portfolio</div>
+                    <div className="flex flex-col items-center gap-0.5 text-white/45"><Bell size={11} />Alerts</div>
+                    <div className="flex flex-col items-center gap-0.5 text-white/45"><Clock size={11} />Activity</div>
+                  </div>
+
+                  {/* iOS Home Indicator */}
+                  <div className="pt-1.5 flex justify-center">
+                    <div className="h-1 w-16 rounded-full bg-white/30" />
+                  </div>
                 </div>
               </div>
 
-              {/* Phone Bottom Action Button */}
-              <div className="z-20 font-sans">
-                <button disabled className="w-full rounded-xl border border-primary/40 bg-primary/20 py-2.5 font-sans text-xs font-semibold text-primary cursor-not-allowed">
+              {/* Right Copy Column */}
+              <div className="relative z-10 order-1 sm:order-2 flex flex-col items-center sm:items-start text-center sm:text-left sm:flex-1">
+                <h3 className="text-4xl sm:text-[40px] font-extrabold tracking-tight text-[#F7A600] leading-none">
+                  iOS
+                </h3>
+                <div className="mt-4 inline-flex items-center rounded-full border border-[#F7A600]/70 bg-[#F7A600]/12 px-4 py-1.5 text-xs sm:text-[13px] font-bold text-white shadow-[0_0_20px_rgba(247,166,0,0.16)]">
+                  Launching May 20, 2027
+                </div>
+                <p className="mt-5 text-sm text-[#C7C9D1] leading-relaxed max-w-[230px]">
+                  Sleek iOS application with FaceID, live widgets & real-time push alerts.
+                </p>
+                <button
+                  disabled
+                  className="mt-6 inline-flex items-center justify-center rounded-full border border-[#F7A600]/70 bg-[#F7A600]/15 px-5 py-2.5 text-xs sm:text-[13px] font-bold text-white cursor-not-allowed shadow-[0_0_20px_rgba(247,166,0,0.14)]"
+                >
                   iOS — Coming Soon
                 </button>
               </div>
