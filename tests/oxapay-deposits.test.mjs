@@ -8,6 +8,7 @@ import crypto from 'node:crypto';
 import { createDepositCreateHandler } from '../api/deposits/create.js';
 import { createOxaPayWebhookHandler } from '../api/oxapay/webhook.js';
 import { verifyOxaPayHmac } from '../api/_lib/oxapay.js';
+import { createSupabaseAdmin } from '../api/_lib/supabaseAdmin.js';
 
 const TEST_MERCHANT_KEY = 'TEST-FAKE-OXAPAY-KEY-DO-NOT-USE-IN-PROD-0000';
 
@@ -768,4 +769,51 @@ test('13. Non-invoice callbacks (e.g., payout) are strictly ignored for wallet c
   assert.equal(res.result.statusCode, 200);
   assert.equal(res.result.body, 'OK');
   assert.equal(db.state.walletTransactions.length, 0);
+});
+
+test('14. Supabase server client supports service_role mode, secret-gated RPC gateway mode, and fails closed when unconfigured', async () => {
+  // 14a. Fail closed when neither serviceRoleKey nor rpcSecret is provided
+  assert.throws(
+    () => createSupabaseAdmin({ serviceRoleKey: '', rpcSecret: '' }),
+    /SUPABASE_SERVICE_ROLE_KEY_NOT_CONFIGURED/
+  );
+
+  // 14b. RPC gateway mode routes through payment_server_rpc with p_secret
+  let capturedUrl = '';
+  let capturedBody = null;
+  const rpcClient = createSupabaseAdmin({
+    supabaseUrl: 'https://example.supabase.co',
+    serviceRoleKey: '',
+    rpcSecret: 'nxd_rpc_test_secret_value_for_unit_test_123456',
+    anonKey: 'test-anon-key',
+    fetchImpl: async (url, init) => {
+      capturedUrl = url;
+      capturedBody = JSON.parse(init.body);
+      return {
+        ok: true,
+        status: 200,
+        text: async () => JSON.stringify({
+          ok: true,
+          data: { id: '11111111-1111-4111-8111-111111111111', email: 'alice@example.com', wallet_balance: 75 },
+        }),
+      };
+    },
+  });
+
+  assert.equal(rpcClient.mode, 'server_rpc_gateway');
+  const prof = await rpcClient.getProfileByEmail('Alice@Example.com');
+  assert.equal(capturedUrl, 'https://example.supabase.co/rest/v1/rpc/payment_server_rpc');
+  assert.equal(capturedBody.p_action, 'get_profile_by_email');
+  assert.equal(capturedBody.p_payload.email, 'alice@example.com');
+  assert.equal(capturedBody.p_secret, 'nxd_rpc_test_secret_value_for_unit_test_123456');
+  assert.equal(prof.wallet_balance, 75);
+
+  // 14c. Service role mode takes priority when both are provided
+  const srClient = createSupabaseAdmin({
+    supabaseUrl: 'https://example.supabase.co',
+    serviceRoleKey: 'test-service-role-key',
+    rpcSecret: 'nxd_rpc_test_secret_value_for_unit_test_123456',
+    fetchImpl: async () => ({ ok: true, status: 200, text: async () => '[]' }),
+  });
+  assert.equal(srClient.mode, 'service_role');
 });

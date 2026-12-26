@@ -1,7 +1,11 @@
-// Server-side Supabase Service Role client for OxaPay deposit & wallet operations.
-// Strictly uses SUPABASE_SERVICE_ROLE_KEY on the server; never exposed to browser.
+// Server-side Supabase Payment Database client for OxaPay deposit & wallet operations.
+// Priority 1: Native Supabase Service Role REST/RPC (when SUPABASE_SERVICE_ROLE_KEY is configured).
+// Priority 2: Secret-authenticated SECURITY DEFINER RPC gateway (PAYMENT_DB_RPC_SECRET)
+//             while keeping RLS enabled and REVOKE ALL on all payment tables.
+// Strictly server-only; never exposed to browser or NEXT_PUBLIC_ variables.
 
 const DEFAULT_SUPABASE_URL = 'https://lgveupchdsgzoyumrofj.supabase.co';
+const DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_hLwz5RxhL_olEQNyc2zRCg_vVFSg4EN';
 
 export function createSupabaseAdmin(options = {}) {
   const supabaseUrl = (
@@ -9,18 +13,35 @@ export function createSupabaseAdmin(options = {}) {
     process.env.SUPABASE_URL ||
     DEFAULT_SUPABASE_URL
   ).replace(/\/+$/, '');
+
   const serviceRoleKey = (
-    options.serviceRoleKey ||
-    process.env.SUPABASE_SERVICE_ROLE_KEY ||
-    ''
+    options.serviceRoleKey !== undefined
+      ? options.serviceRoleKey
+      : (process.env.SUPABASE_SERVICE_ROLE_KEY || '')
   ).trim();
+
+  const rpcSecret = (
+    options.rpcSecret !== undefined
+      ? options.rpcSecret
+      : (process.env.PAYMENT_DB_RPC_SECRET || '')
+  ).trim();
+
+  const anonKey = (
+    options.anonKey ||
+    process.env.SUPABASE_ANON_KEY ||
+    DEFAULT_SUPABASE_ANON_KEY
+  ).trim();
+
   const fetchImpl = options.fetchImpl || globalThis.fetch;
 
-  if (!serviceRoleKey) {
+  if (!serviceRoleKey && !rpcSecret) {
     throw new Error('SUPABASE_SERVICE_ROLE_KEY_NOT_CONFIGURED');
   }
 
-  const baseHeaders = {
+  const useServiceRole = Boolean(serviceRoleKey);
+  const authApiKey = useServiceRole ? serviceRoleKey : anonKey;
+
+  const serviceRoleHeaders = {
     apikey: serviceRoleKey,
     Authorization: `Bearer ${serviceRoleKey}`,
     'Content-Type': 'application/json',
@@ -28,11 +49,11 @@ export function createSupabaseAdmin(options = {}) {
     Prefer: 'return=representation',
   };
 
-  async function request(path, init = {}) {
+  async function requestServiceRole(path, init = {}) {
     const res = await fetchImpl(`${supabaseUrl}${path}`, {
       ...init,
       headers: {
-        ...baseHeaders,
+        ...serviceRoleHeaders,
         ...(init.headers || {}),
       },
     });
@@ -46,13 +67,46 @@ export function createSupabaseAdmin(options = {}) {
     return { ok: res.ok, status: res.status, data: json };
   }
 
+  async function callPaymentRpc(action, payload = {}) {
+    const res = await fetchImpl(`${supabaseUrl}/rest/v1/rpc/payment_server_rpc`, {
+      method: 'POST',
+      headers: {
+        apikey: anonKey,
+        Authorization: `Bearer ${anonKey}`,
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({
+        p_secret: rpcSecret,
+        p_action: action,
+        p_payload: payload,
+      }),
+    });
+
+    const text = await res.text();
+    let json = null;
+    try {
+      json = text ? JSON.parse(text) : null;
+    } catch {
+      json = { raw: text };
+    }
+
+    if (!res.ok) {
+      const code = json?.code || res.status;
+      throw new Error(`PAYMENT_RPC_${action.toUpperCase()}_FAILED_${code}`);
+    }
+    return json;
+  }
+
   return {
+    mode: useServiceRole ? 'service_role' : 'server_rpc_gateway',
+
     async verifySupabaseJwt(jwt) {
       try {
         const res = await fetchImpl(`${supabaseUrl}/auth/v1/user`, {
           method: 'GET',
           headers: {
-            apikey: serviceRoleKey,
+            apikey: authApiKey,
             Authorization: `Bearer ${jwt}`,
           },
         });
@@ -64,7 +118,11 @@ export function createSupabaseAdmin(options = {}) {
     },
 
     async getProfileById(userId) {
-      const res = await request(`/rest/v1/profiles?id=eq.${encodeURIComponent(userId)}&limit=1`, {
+      if (!useServiceRole) {
+        const result = await callPaymentRpc('get_profile_by_id', { user_id: userId });
+        return result?.data || null;
+      }
+      const res = await requestServiceRole(`/rest/v1/profiles?id=eq.${encodeURIComponent(userId)}&limit=1`, {
         method: 'GET',
       });
       if (!res.ok || !Array.isArray(res.data) || res.data.length === 0) return null;
@@ -74,7 +132,11 @@ export function createSupabaseAdmin(options = {}) {
     async getProfileByEmail(email) {
       const clean = String(email || '').trim().toLowerCase();
       if (!clean) return null;
-      const res = await request(`/rest/v1/profiles?email=ilike.${encodeURIComponent(clean)}&limit=1`, {
+      if (!useServiceRole) {
+        const result = await callPaymentRpc('get_profile_by_email', { email: clean });
+        return result?.data || null;
+      }
+      const res = await requestServiceRole(`/rest/v1/profiles?email=ilike.${encodeURIComponent(clean)}&limit=1`, {
         method: 'GET',
       });
       if (!res.ok || !Array.isArray(res.data) || res.data.length === 0) return null;
@@ -83,6 +145,19 @@ export function createSupabaseAdmin(options = {}) {
 
     async upsertProfile({ email, fullName, sponsorEmail, sponsorCode }) {
       const clean = String(email || '').trim().toLowerCase();
+      if (!useServiceRole) {
+        const result = await callPaymentRpc('upsert_profile', {
+          email: clean,
+          full_name: fullName || clean.split('@')[0],
+          sponsor_email: sponsorEmail || null,
+          sponsor_code: sponsorCode || null,
+        });
+        if (!result?.ok || !result?.data) {
+          throw new Error(`PROFILE_CREATE_FAILED_${result?.error || 'RPC'}`);
+        }
+        return result.data;
+      }
+
       const existing = await this.getProfileByEmail(clean);
       if (existing) return existing;
 
@@ -90,7 +165,7 @@ export function createSupabaseAdmin(options = {}) {
       let code = 'NEXA';
       for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
 
-      const res = await request('/rest/v1/profiles', {
+      const res = await requestServiceRole('/rest/v1/profiles', {
         method: 'POST',
         body: JSON.stringify({
           email: clean,
@@ -109,7 +184,14 @@ export function createSupabaseAdmin(options = {}) {
     },
 
     async insertPendingDeposit(record) {
-      const res = await request('/rest/v1/deposits', {
+      if (!useServiceRole) {
+        const result = await callPaymentRpc('insert_pending_deposit', record);
+        if (!result?.ok || !result?.data) {
+          throw new Error(`DEPOSIT_INSERT_FAILED_${result?.error || 'RPC'}`);
+        }
+        return result.data;
+      }
+      const res = await requestServiceRole('/rest/v1/deposits', {
         method: 'POST',
         body: JSON.stringify(record),
       });
@@ -120,7 +202,14 @@ export function createSupabaseAdmin(options = {}) {
     },
 
     async updateDepositByOrderId(orderId, patch) {
-      const res = await request(`/rest/v1/deposits?order_id=eq.${encodeURIComponent(orderId)}`, {
+      if (!useServiceRole) {
+        const result = await callPaymentRpc('update_deposit_by_order_id', {
+          order_id: orderId,
+          ...patch,
+        });
+        return result?.data || null;
+      }
+      const res = await requestServiceRole(`/rest/v1/deposits?order_id=eq.${encodeURIComponent(orderId)}`, {
         method: 'PATCH',
         body: JSON.stringify({
           ...patch,
@@ -134,7 +223,11 @@ export function createSupabaseAdmin(options = {}) {
     },
 
     async getDepositByOrderId(orderId) {
-      const res = await request(`/rest/v1/deposits?order_id=eq.${encodeURIComponent(orderId)}&limit=1`, {
+      if (!useServiceRole) {
+        const result = await callPaymentRpc('get_deposit_by_order_id', { order_id: orderId });
+        return result?.data || null;
+      }
+      const res = await requestServiceRole(`/rest/v1/deposits?order_id=eq.${encodeURIComponent(orderId)}&limit=1`, {
         method: 'GET',
       });
       if (!res.ok || !Array.isArray(res.data) || res.data.length === 0) return null;
@@ -142,7 +235,11 @@ export function createSupabaseAdmin(options = {}) {
     },
 
     async getDepositByTrackId(trackId) {
-      const res = await request(`/rest/v1/deposits?oxapay_track_id=eq.${encodeURIComponent(String(trackId))}&limit=1`, {
+      if (!useServiceRole) {
+        const result = await callPaymentRpc('get_deposit_by_track_id', { track_id: String(trackId) });
+        return result?.data || null;
+      }
+      const res = await requestServiceRole(`/rest/v1/deposits?oxapay_track_id=eq.${encodeURIComponent(String(trackId))}&limit=1`, {
         method: 'GET',
       });
       if (!res.ok || !Array.isArray(res.data) || res.data.length === 0) return null;
@@ -150,7 +247,11 @@ export function createSupabaseAdmin(options = {}) {
     },
 
     async listDepositsForUser(userId) {
-      const res = await request(
+      if (!useServiceRole) {
+        const result = await callPaymentRpc('list_deposits_for_user', { user_id: userId });
+        return Array.isArray(result?.data) ? result.data : [];
+      }
+      const res = await requestServiceRole(
         `/rest/v1/deposits?select=id,order_id,oxapay_track_id,tx_hash,amount,currency,to_currency,paid_currency,network,gateway_fee,net_amount,status,payment_url,expires_at,created_at,confirmed_at,failure_reason&user_id=eq.${encodeURIComponent(userId)}&order=created_at.desc&limit=200`,
         { method: 'GET' }
       );
@@ -161,7 +262,11 @@ export function createSupabaseAdmin(options = {}) {
     },
 
     async listAllDepositsForAdmin() {
-      const res = await request(
+      if (!useServiceRole) {
+        const result = await callPaymentRpc('list_all_deposits_for_admin', {});
+        return Array.isArray(result?.data) ? result.data : [];
+      }
+      const res = await requestServiceRole(
         '/rest/v1/deposits?select=id,user_id,user_email,order_id,oxapay_track_id,tx_hash,amount,currency,to_currency,paid_currency,network,gateway_fee,net_amount,status,payment_url,expires_at,created_at,updated_at,confirmed_at,failure_reason,admin_reviewed,admin_review_note,admin_reviewed_at,admin_reviewed_by&order=created_at.desc&limit=1000',
         { method: 'GET' }
       );
@@ -172,7 +277,14 @@ export function createSupabaseAdmin(options = {}) {
     },
 
     async recordWebhookEvent(eventRow) {
-      const res = await request('/rest/v1/payment_webhook_events', {
+      if (!useServiceRole) {
+        const result = await callPaymentRpc('record_webhook_event', eventRow);
+        return {
+          duplicate: Boolean(result?.duplicate),
+          row: result?.data || null,
+        };
+      }
+      const res = await requestServiceRole('/rest/v1/payment_webhook_events', {
         method: 'POST',
         headers: {
           Prefer: 'return=representation',
@@ -183,7 +295,6 @@ export function createSupabaseAdmin(options = {}) {
         return { duplicate: true, row: null };
       }
       if (!res.ok) {
-        // Postgres unique violation via PostgREST may return 409 or 400 with code 23505
         if (res.data?.code === '23505') {
           return { duplicate: true, row: null };
         }
@@ -193,7 +304,14 @@ export function createSupabaseAdmin(options = {}) {
     },
 
     async updateWebhookEvent(eventKey, patch) {
-      await request(`/rest/v1/payment_webhook_events?event_key=eq.${encodeURIComponent(eventKey)}`, {
+      if (!useServiceRole) {
+        await callPaymentRpc('update_webhook_event', {
+          event_key: eventKey,
+          ...patch,
+        });
+        return;
+      }
+      await requestServiceRole(`/rest/v1/payment_webhook_events?event_key=eq.${encodeURIComponent(eventKey)}`, {
         method: 'PATCH',
         body: JSON.stringify({
           ...patch,
@@ -213,19 +331,25 @@ export function createSupabaseAdmin(options = {}) {
       netAmount,
       webhookPayload,
     }) {
-      const res = await request('/rest/v1/rpc/confirm_oxapay_deposit', {
+      const rpcArgs = {
+        p_order_id: orderId,
+        p_track_id: trackId ? String(trackId) : null,
+        p_tx_hash: txHash || null,
+        p_network: network || null,
+        p_paid_currency: paidCurrency || null,
+        p_gross_amount: grossAmount,
+        p_gateway_fee: gatewayFee,
+        p_net_amount: netAmount,
+        p_webhook_payload: webhookPayload || {},
+      };
+
+      if (!useServiceRole) {
+        return await callPaymentRpc('confirm_deposit_atomic', rpcArgs);
+      }
+
+      const res = await requestServiceRole('/rest/v1/rpc/confirm_oxapay_deposit', {
         method: 'POST',
-        body: JSON.stringify({
-          p_order_id: orderId,
-          p_track_id: trackId ? String(trackId) : null,
-          p_tx_hash: txHash || null,
-          p_network: network || null,
-          p_paid_currency: paidCurrency || null,
-          p_gross_amount: grossAmount,
-          p_gateway_fee: gatewayFee,
-          p_net_amount: netAmount,
-          p_webhook_payload: webhookPayload || {},
-        }),
+        body: JSON.stringify(rpcArgs),
       });
       if (!res.ok) {
         throw new Error(`CONFIRM_DEPOSIT_RPC_FAILED_${res.status}`);
@@ -234,7 +358,16 @@ export function createSupabaseAdmin(options = {}) {
     },
 
     async updateDepositAdminReview(depositId, { reviewed, note, adminEmail }) {
-      const res = await request(`/rest/v1/deposits?id=eq.${encodeURIComponent(depositId)}`, {
+      if (!useServiceRole) {
+        const result = await callPaymentRpc('update_deposit_admin_review', {
+          deposit_id: depositId,
+          reviewed: Boolean(reviewed),
+          note: note ? String(note).trim().slice(0, 500) : null,
+          admin_email: adminEmail || 'admin',
+        });
+        return result?.data || null;
+      }
+      const res = await requestServiceRole(`/rest/v1/deposits?id=eq.${encodeURIComponent(depositId)}`, {
         method: 'PATCH',
         body: JSON.stringify({
           admin_reviewed: Boolean(reviewed),

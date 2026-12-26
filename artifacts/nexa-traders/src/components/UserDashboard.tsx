@@ -1672,6 +1672,27 @@ export function UserDashboard() {
               </div>
             )}
 
+            {depositAuthRequired && !depositErrorMsg && (
+              <div className="rounded-2xl border border-[#F7A600]/45 bg-[#F7A600]/10 p-4 text-xs sm:text-sm font-sans text-[#F7A600] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-start gap-2.5">
+                  <ShieldCheck size={18} className="shrink-0 mt-0.5 text-[#F7A600]" />
+                  <div>
+                    <strong className="block font-bold text-white">One-Time Session Verification Required</strong>
+                    <span className="text-[#F7A600]/90">
+                      For secure OxaPay deposits, please sign in once with your email OTP to activate your encrypted server session.
+                    </span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setLocation('/login')}
+                  className="shrink-0 rounded-lg bg-[#F7A600] px-4 py-2 text-xs font-bold text-[#0D0E10] hover:bg-[#FFB800] transition-colors"
+                >
+                  Verify Session (Sign In)
+                </button>
+              </div>
+            )}
+
             {depositErrorMsg && (
               <div className="rounded-2xl border border-[#F6465D]/40 bg-[#F6465D]/10 p-4 text-xs font-sans text-[#F6465D] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-start gap-2.5">
