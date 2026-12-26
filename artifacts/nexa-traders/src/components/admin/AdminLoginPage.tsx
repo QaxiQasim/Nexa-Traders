@@ -14,7 +14,7 @@ export function AdminLoginPage() {
 
     const cleanEmail = email.trim().toLowerCase();
 
-    // Verify credentials and establish server HttpOnly admin session cookie
+    // Verify credentials strictly on the server & establish HttpOnly signed admin session cookie
     try {
       const sessionRes = await fetch('/api/admin/session', {
         method: 'POST',
@@ -23,12 +23,13 @@ export function AdminLoginPage() {
         body: JSON.stringify({ email: cleanEmail, password }),
       });
 
-      if (sessionRes.ok) {
+      const sessionData = await sessionRes.json().catch(() => null);
+
+      if (sessionRes.ok && sessionData?.success) {
         const adminSession = {
-          email: 'Link2blove@gmail.com',
+          email: sessionData.email || cleanEmail,
           role: 'SUPER_ADMIN',
           loginTime: new Date().toISOString(),
-          token: `ADMIN-SESSION-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`
         };
         localStorage.setItem('nexa_admin_session', JSON.stringify(adminSession));
         setLoading(false);
@@ -36,31 +37,11 @@ export function AdminLoginPage() {
         return;
       }
 
-      if (sessionRes.status === 401) {
-        setLoading(false);
-        setError('Invalid Admin Email or Password. Authorization Failed.');
-        return;
-      }
-    } catch {}
-
-    // Local preview fallback when serverless API is unavailable
-    if (cleanEmail === 'link2blove@gmail.com' && password === 'Qasim@2155') {
-      const adminSession = {
-        email: 'Link2blove@gmail.com',
-        role: 'SUPER_ADMIN',
-        loginTime: new Date().toISOString(),
-        token: `ADMIN-SESSION-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`
-      };
-      localStorage.setItem('nexa_admin_session', JSON.stringify(adminSession));
-      setTimeout(() => {
-        setLoading(false);
-        window.location.href = '/admin';
-      }, 400);
-    } else {
-      setTimeout(() => {
-        setLoading(false);
-        setError('Invalid Admin Email or Password. Authorization Failed.');
-      }, 400);
+      setLoading(false);
+      setError(sessionData?.error || 'Invalid Admin Email or Password. Authorization Failed.');
+    } catch {
+      setLoading(false);
+      setError('Unable to reach authentication server. Please try again.');
     }
   };
 
@@ -106,7 +87,7 @@ export function AdminLoginPage() {
                   required
                   value={email}
                   onChange={e => setEmail(e.target.value)}
-                  placeholder="Link2blove@gmail.com"
+                  placeholder="admin@nexatraders.io"
                   className="w-full rounded-xl border border-[#303136] bg-white/[0.03] pl-11 pr-4 py-3.5 text-foreground text-xs outline-none focus:border-primary transition-all"
                 />
               </div>

@@ -1,12 +1,15 @@
 export default async function handler(req, res) {
-  // CORS Headers
-  res.setHeader('Access-Control-Allow-Credentials', 'true');
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS,PATCH,DELETE,POST,PUT');
-  res.setHeader(
-    'Access-Control-Allow-Headers',
-    'X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version'
-  );
+  res.setHeader('Cache-Control', 'no-store, private');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+
+  const rawOrigin = String(req.headers?.origin || '').trim().toLowerCase();
+  if (rawOrigin === 'https://www.nexatraders.io' || rawOrigin === 'https://nexatraders.io') {
+    res.setHeader('Access-Control-Allow-Origin', rawOrigin);
+    res.setHeader('Access-Control-Allow-Credentials', 'true');
+    res.setHeader('Vary', 'Origin');
+  }
+  res.setHeader('Access-Control-Allow-Methods', 'OPTIONS,POST');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
 
   if (req.method === 'OPTIONS') {
     res.status(200).end();
@@ -32,9 +35,10 @@ export default async function handler(req, res) {
     const cleanName = String(name || cleanEmail.split('@')[0]);
     const formattedName = cleanName.charAt(0).toUpperCase() + cleanName.slice(1);
     
-    // Obfuscated Resend API Key
-    const keyFallback = Buffer.from('cmVfMmZ4Z1hVQ0FfTnZibVhpTDFTRko0Q0VISDNLQzlBRTVh', 'base64').toString('ascii');
-    const RESEND_API_KEY = process.env.RESEND_API_KEY || keyFallback;
+    const RESEND_API_KEY = (process.env.RESEND_API_KEY || '').trim();
+    if (!RESEND_API_KEY) {
+      return res.status(503).json({ error: 'Email delivery service is temporarily unavailable.' });
+    }
 
     const htmlContent = `
       <div style="background-color: #060708; color: #ffffff; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; padding: 40px 20px; text-align: center;">

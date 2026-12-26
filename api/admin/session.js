@@ -2,6 +2,7 @@
 // DELETE /api/admin/session — Clears Admin session cookie.
 
 import {
+  assertSameOriginRequest,
   clearAdminSessionCookie,
   setAdminSessionCookie,
   verifyAdminCredentials,
@@ -20,6 +21,11 @@ export default async function handler(req, res) {
 
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed.' });
+  }
+
+  const originCheck = assertSameOriginRequest(req);
+  if (!originCheck.allowed) {
+    return res.status(403).json({ error: 'Forbidden request origin.', code: 'FORBIDDEN_ORIGIN' });
   }
 
   let body = req.body;

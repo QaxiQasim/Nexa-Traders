@@ -8,7 +8,7 @@
 // - Saves oxapay_track_id, payment_url, and expires_at
 // - Returns ONLY { payment_url } to the frontend
 
-import { authenticateUserRequest } from '../_lib/auth.js';
+import { assertSameOriginRequest, authenticateUserRequest } from '../_lib/auth.js';
 import { createSupabaseAdmin } from '../_lib/supabaseAdmin.js';
 import {
   createOxaPayInvoice,
@@ -28,6 +28,14 @@ export function createDepositCreateHandler(deps = {}) {
 
     if (req.method !== 'POST') {
       return res.status(405).json({ error: 'Method not allowed. Use POST.' });
+    }
+
+    const originCheck = assertSameOriginRequest(req);
+    if (!originCheck.allowed) {
+      return res.status(403).json({
+        error: 'Forbidden request origin.',
+        code: 'FORBIDDEN_ORIGIN',
+      });
     }
 
     let supabaseAdmin;

@@ -5,7 +5,7 @@
 // - POST action='review': marks a deposit reviewed with admin notes
 // - POST action='recheck': queries OxaPay GET /v1/payment/{track_id} and confirms Paid deposits atomically
 
-import { authenticateAdminRequest } from '../_lib/auth.js';
+import { assertSameOriginRequest, authenticateAdminRequest } from '../_lib/auth.js';
 import { createSupabaseAdmin } from '../_lib/supabaseAdmin.js';
 import {
   extractConfirmedPaymentDetails,
@@ -93,6 +93,11 @@ export default async function handler(req, res) {
   }
 
   if (req.method === 'POST') {
+    const originCheck = assertSameOriginRequest(req);
+    if (!originCheck.allowed) {
+      return res.status(403).json({ error: 'Forbidden request origin.', code: 'FORBIDDEN_ORIGIN' });
+    }
+
     let body = req.body;
     if (typeof body === 'string') {
       try { body = JSON.parse(body); } catch { body = {}; }
@@ -122,7 +127,7 @@ export default async function handler(req, res) {
       }
       const oxaConfig = getOxaPayConfig();
       if (!oxaConfig.merchantApiKey) {
-        return res.status(503).json({ error: 'OXAPAY_MERCHANT_API_KEY is not configured.' });
+        return res.status(503).json({ error: 'Payment gateway is not configured.' });
       }
       try {
         const deposit = await supabaseAdmin.getDepositByOrderId(orderId);

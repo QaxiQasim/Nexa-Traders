@@ -11,6 +11,17 @@ const DEFAULT_APP_URL = 'https://www.nexatraders.io';
 export const MIN_DEPOSIT_USD = 1;
 export const MAX_DEPOSIT_USD = 100000;
 
+export function redactSensitiveText(input, secrets = []) {
+  let out = String(input || '');
+  for (const s of secrets) {
+    const clean = String(s || '').trim();
+    if (clean.length >= 6) {
+      out = out.split(clean).join('[REDACTED]');
+    }
+  }
+  return out;
+}
+
 export function getOxaPayConfig() {
   const merchantApiKey = (process.env.OXAPAY_MERCHANT_API_KEY || '').trim();
   const sandbox = String(process.env.OXAPAY_SANDBOX || 'false').trim().toLowerCase() === 'true';
@@ -131,8 +142,11 @@ export async function createOxaPayInvoice({
     const data = json?.data || null;
 
     if (!res.ok || !data || !data.payment_url || !data.track_id) {
-      const safeMsg = json?.message || json?.error?.message || `OxaPay invoice error (HTTP ${res.status})`;
-      throw new Error(String(safeMsg).slice(0, 240));
+      const safeMsg = redactSensitiveText(
+        json?.message || json?.error?.message || `OxaPay invoice error (HTTP ${res.status})`,
+        [merchantApiKey]
+      );
+      throw new Error(safeMsg.slice(0, 240));
     }
 
     const expiredAtIso = data.expired_at
@@ -181,8 +195,11 @@ export async function fetchOxaPayPaymentInfo({
 
     const json = await res.json().catch(() => null);
     if (!res.ok || !json?.data) {
-      const safeMsg = json?.message || `OxaPay payment inquiry failed (HTTP ${res.status})`;
-      throw new Error(String(safeMsg).slice(0, 240));
+      const safeMsg = redactSensitiveText(
+        json?.message || `OxaPay payment inquiry failed (HTTP ${res.status})`,
+        [merchantApiKey]
+      );
+      throw new Error(safeMsg.slice(0, 240));
     }
 
     return json.data;

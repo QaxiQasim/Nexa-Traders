@@ -1,14 +1,17 @@
-import { createOtpChallenge } from './_lib/auth.js';
+import { assertSameOriginRequest, createOtpChallenge, getAllowedCorsOrigin } from './_lib/auth.js';
 
 export default async function handler(req, res) {
-  // CORS Headers
-  res.setHeader('Access-Control-Allow-Credentials', 'true');
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS,PATCH,DELETE,POST,PUT');
-  res.setHeader(
-    'Access-Control-Allow-Headers',
-    'X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version'
-  );
+  res.setHeader('Cache-Control', 'no-store, private');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+
+  const allowedOrigin = getAllowedCorsOrigin(req);
+  if (allowedOrigin) {
+    res.setHeader('Access-Control-Allow-Origin', allowedOrigin);
+    res.setHeader('Access-Control-Allow-Credentials', 'true');
+    res.setHeader('Vary', 'Origin');
+  }
+  res.setHeader('Access-Control-Allow-Methods', 'OPTIONS,POST');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
 
   if (req.method === 'OPTIONS') {
     res.status(200).end();
@@ -17,6 +20,11 @@ export default async function handler(req, res) {
 
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
+  }
+
+  const originCheck = assertSameOriginRequest(req);
+  if (!originCheck.allowed) {
+    return res.status(403).json({ error: 'Forbidden request origin.', code: 'FORBIDDEN_ORIGIN' });
   }
 
   try {
@@ -34,9 +42,12 @@ export default async function handler(req, res) {
     const cleanName = String(name || cleanEmail.split('@')[0]);
     const formattedName = cleanName.charAt(0).toUpperCase() + cleanName.slice(1);
     
-    // Obfuscated Resend API Key
-    const keyFallback = Buffer.from('cmVfMmZ4Z1hVQ0FfTnZibVhpTDFTRko0Q0VISDNLQzlBRTVh', 'base64').toString('ascii');
-    const RESEND_API_KEY = process.env.RESEND_API_KEY || keyFallback;
+    // Strictly require server-side RESEND_API_KEY environment variable (never hardcoded)
+    const RESEND_API_KEY = (process.env.RESEND_API_KEY || '').trim();
+    if (!RESEND_API_KEY) {
+      console.error('[send-otp] RESEND_API_KEY is not configured on the server.');
+      return res.status(503).json({ error: 'Email delivery service is temporarily unavailable.' });
+    }
 
     const htmlContent = `
       <div style="background-color: #060708; color: #ffffff; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; padding: 40px 20px; text-align: center;">

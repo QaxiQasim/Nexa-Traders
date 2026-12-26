@@ -4,11 +4,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
 
 import { createDepositCreateHandler } from '../api/deposits/create.js';
 import { createOxaPayWebhookHandler } from '../api/oxapay/webhook.js';
-import { verifyOxaPayHmac } from '../api/_lib/oxapay.js';
+import { verifyOxaPayHmac, redactSensitiveText } from '../api/_lib/oxapay.js';
 import { createSupabaseAdmin } from '../api/_lib/supabaseAdmin.js';
+import { verifyAdminCredentials } from '../api/_lib/auth.js';
 
 const TEST_MERCHANT_KEY = 'TEST-FAKE-OXAPAY-KEY-DO-NOT-USE-IN-PROD-0000';
 
@@ -816,4 +819,81 @@ test('14. Supabase server client supports service_role mode, secret-gated RPC ga
     fetchImpl: async () => ({ ok: true, status: 200, text: async () => '[]' }),
   });
   assert.equal(srClient.mode, 'service_role');
+});
+
+test('15. Zero-leak security hardening: CSRF origin block, secret redaction, fail-closed admin auth, and zero hardcoded secrets in source', async () => {
+  // 15a. Cross-origin POST to /api/deposits/create rejected with 403
+  const db = createMockSupabase();
+  const createHandler = createDepositCreateHandler({
+    supabaseAdmin: db,
+    getOxaPayConfig: makeConfig,
+    authenticateUser: async () => ({
+      authenticated: true,
+      user: { id: '11111111-1111-4111-8111-111111111111', email: 'alice@example.com', wallet_balance: 50 },
+    }),
+  });
+  const evilRes = createMockRes();
+  await createHandler(
+    { method: 'POST', headers: { origin: 'https://evil-phishing-site.example' }, body: { amount: 100 } },
+    evilRes
+  );
+  assert.equal(evilRes.result.statusCode, 403);
+  assert.equal(evilRes.result.body.code, 'FORBIDDEN_ORIGIN');
+
+  // 15b. Redaction strips merchant API key if echoed in upstream errors
+  const redacted = redactSensitiveText(`Error with key ${TEST_MERCHANT_KEY} failed`, [TEST_MERCHANT_KEY]);
+  assert.equal(redacted.includes(TEST_MERCHANT_KEY), false);
+  assert.equal(redacted.includes('[REDACTED]'), true);
+
+  // 15c. Admin credentials fail closed when server env vars are missing
+  const prevEmail = process.env.ADMIN_EMAIL;
+  const prevPass = process.env.ADMIN_PASSWORD;
+  delete process.env.ADMIN_EMAIL;
+  delete process.env.ADMIN_PASSWORD;
+  try {
+    assert.equal(verifyAdminCredentials('admin@nexatraders.io', 'anything'), false);
+  } finally {
+    if (prevEmail !== undefined) process.env.ADMIN_EMAIL = prevEmail;
+    if (prevPass !== undefined) process.env.ADMIN_PASSWORD = prevPass;
+  }
+
+  // 15d. Scan frontend & API source directories to prove zero hardcoded secrets or public payment keys exist
+  const rootDir = process.cwd();
+  const scanDirs = [
+    path.join(rootDir, 'artifacts', 'nexa-traders', 'src'),
+    path.join(rootDir, 'artifacts', 'nexa-traders', 'api'),
+    path.join(rootDir, 'api'),
+  ];
+  const forbiddenPatterns = [
+    /re_[A-Za-z0-9_]{24,}/,
+    /ghp_[A-Za-z0-9]{20,}/,
+    /sb_secret_[A-Za-z0-9_-]{12,}/,
+    /nxd_rpc_[a-f0-9]{32,}/,
+    /ADMIN_PASSWORD\s*\|\|\s*['"][^'"]+['"]/,
+    /NEXT_PUBLIC_OXAPAY/,
+    /VITE_OXAPAY/,
+    /VITE_RESEND_API_KEY/,
+    /VITE_SUPABASE_SERVICE/,
+    /merchant_api_key['"]?\s*[:=]\s*['"][A-Z0-9-]{16,}['"]/,
+  ];
+
+  function walkFiles(dir) {
+    const out = [];
+    if (!fs.existsSync(dir)) return out;
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) out.push(...walkFiles(full));
+      else if (/\.(ts|tsx|js|mjs|cjs|json)$/.test(entry.name)) out.push(full);
+    }
+    return out;
+  }
+
+  for (const dir of scanDirs) {
+    for (const file of walkFiles(dir)) {
+      const content = fs.readFileSync(file, 'utf8');
+      for (const rx of forbiddenPatterns) {
+        assert.equal(rx.test(content), false, `Forbidden secret pattern ${rx} found in ${file}`);
+      }
+    }
+  }
 });

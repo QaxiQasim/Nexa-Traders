@@ -2,7 +2,7 @@
 // Verifies the server-signed OTP challenge, resolves/creates the Supabase profile,
 // and issues an HttpOnly Secure SameSite=Lax user session cookie (`nexa_session`).
 
-import { setUserSessionCookie, verifyOtpChallenge } from '../_lib/auth.js';
+import { assertSameOriginRequest, setUserSessionCookie, verifyOtpChallenge } from '../_lib/auth.js';
 import { createSupabaseAdmin } from '../_lib/supabaseAdmin.js';
 
 export default async function handler(req, res) {
@@ -11,6 +11,11 @@ export default async function handler(req, res) {
 
   if (req.method === 'OPTIONS') return res.status(200).end();
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed.' });
+
+  const originCheck = assertSameOriginRequest(req);
+  if (!originCheck.allowed) {
+    return res.status(403).json({ error: 'Forbidden request origin.', code: 'FORBIDDEN_ORIGIN' });
+  }
 
   let body = req.body;
   if (typeof body === 'string') {

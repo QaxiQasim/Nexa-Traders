@@ -10,7 +10,66 @@ const USER_SESSION_TTL_SEC = 7 * 24 * 60 * 60; // 7 days
 const ADMIN_SESSION_TTL_SEC = 12 * 60 * 60; // 12 hours
 const OTP_TTL_MS = 5 * 60 * 1000; // 5 minutes
 
-const ALLOWED_ADMIN_EMAILS = new Set(['link2blove@gmail.com']);
+export function getAllowedCorsOrigin(req) {
+  const rawOrigin = req?.headers?.origin || req?.headers?.Origin || '';
+  if (typeof rawOrigin !== 'string' || !rawOrigin.trim()) return null;
+
+  let parsedOrigin;
+  try {
+    parsedOrigin = new URL(rawOrigin.trim()).origin.toLowerCase();
+  } catch {
+    return null;
+  }
+
+  const allowed = new Set([
+    'https://www.nexatraders.io',
+    'https://nexatraders.io',
+  ]);
+
+  const configuredAppUrl = (process.env.NEXT_PUBLIC_APP_URL || '').trim();
+  if (configuredAppUrl) {
+    try {
+      allowed.add(new URL(configuredAppUrl).origin.toLowerCase());
+    } catch {}
+  }
+
+  const reqHost = String(req?.headers?.host || req?.headers?.Host || '').trim().toLowerCase();
+  if (reqHost) {
+    allowed.add(`https://${reqHost}`);
+    if (process.env.NODE_ENV !== 'production' && process.env.VERCEL !== '1') {
+      allowed.add(`http://${reqHost}`);
+    }
+  }
+
+  if (process.env.NODE_ENV !== 'production' && process.env.VERCEL !== '1') {
+    if (parsedOrigin.startsWith('http://localhost:') || parsedOrigin.startsWith('http://127.0.0.1:')) {
+      return parsedOrigin;
+    }
+  }
+
+  return allowed.has(parsedOrigin) ? parsedOrigin : null;
+}
+
+/**
+ * Defense-in-depth CSRF protection for state-changing browser endpoints.
+ * Rejects cross-site requests via Origin and Sec-Fetch-Site headers.
+ */
+export function assertSameOriginRequest(req) {
+  const secFetchSite = String(req?.headers?.['sec-fetch-site'] || '').trim().toLowerCase();
+  if (secFetchSite === 'cross-site') {
+    return { allowed: false, error: 'CROSS_SITE_REQUEST_FORBIDDEN' };
+  }
+
+  const rawOrigin = req?.headers?.origin || req?.headers?.Origin || '';
+  if (typeof rawOrigin === 'string' && rawOrigin.trim()) {
+    const matched = getAllowedCorsOrigin(req);
+    if (!matched) {
+      return { allowed: false, error: 'FORBIDDEN_ORIGIN' };
+    }
+  }
+
+  return { allowed: true };
+}
 
 function getSigningSecret() {
   const secret = (
@@ -196,15 +255,24 @@ export function clearAdminSessionCookie(res) {
 
 export function verifyAdminCredentials(email, password) {
   const cleanEmail = String(email || '').trim().toLowerCase();
-  const expectedEmail = (process.env.ADMIN_EMAIL || 'link2blove@gmail.com').trim().toLowerCase();
-  const expectedPassword = (process.env.ADMIN_PASSWORD || 'Qasim@2155').trim();
-  const emailAllowed = ALLOWED_ADMIN_EMAILS.has(cleanEmail) || cleanEmail === expectedEmail;
-  if (!emailAllowed) return false;
+  const expectedEmail = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
+  const expectedPassword = (process.env.ADMIN_PASSWORD || '').trim();
 
-  const providedBuf = Buffer.from(String(password || ''), 'utf8');
-  const expectedBuf = Buffer.from(expectedPassword, 'utf8');
-  if (providedBuf.length !== expectedBuf.length) return false;
-  return crypto.timingSafeEqual(providedBuf, expectedBuf);
+  // Fail closed when server admin credentials are not configured in environment variables
+  if (!expectedEmail || !expectedPassword || !cleanEmail || !password) {
+    return false;
+  }
+
+  const providedEmailBuf = Buffer.from(cleanEmail, 'utf8');
+  const expectedEmailBuf = Buffer.from(expectedEmail, 'utf8');
+  if (providedEmailBuf.length !== expectedEmailBuf.length || !crypto.timingSafeEqual(providedEmailBuf, expectedEmailBuf)) {
+    return false;
+  }
+
+  const providedPassBuf = Buffer.from(String(password), 'utf8');
+  const expectedPassBuf = Buffer.from(expectedPassword, 'utf8');
+  if (providedPassBuf.length !== expectedPassBuf.length) return false;
+  return crypto.timingSafeEqual(providedPassBuf, expectedPassBuf);
 }
 
 /**
