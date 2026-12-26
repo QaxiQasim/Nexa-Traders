@@ -3,7 +3,6 @@ import { useLocation } from 'wouter';
 import { motion, AnimatePresence, useInView } from 'framer-motion';
 import {
   Zap,
-  Globe2,
   ShieldCheck,
   ArrowRight,
   Layers,
@@ -445,60 +444,6 @@ export function AboutPage() {
           </div>
         </div>
       </section>
-
-
-      {/* 🌍 7. OUR GLOBAL PRESENCE */}
-      <section className="relative overflow-hidden py-24 lg:py-32 font-sans border-b border-[#303136]">
-        <div className="mx-auto max-w-7xl px-5 lg:px-8">
-          <div className="grid gap-12 lg:grid-cols-2 items-center">
-            <div>
-              <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight text-foreground">
-                Built Globally. Designed for Digital Markets.
-              </h2>
-              <p className="mt-4 text-sm sm:text-base text-muted-foreground leading-relaxed">
-                Nexa Traders is a Panama-based company focused on AI-powered crypto trading technology.
-              </p>
-
-              <div className="mt-8 space-y-4 font-sans text-sm">
-                <div className="flex items-center gap-3 rounded-2xl border border-[#303136] bg-white/[0.03] p-4">
-                  <span className="text-2xl">🇵🇦</span>
-                  <div>
-                    <strong className="text-foreground block">Panama</strong>
-                    <span className="text-xs text-muted-foreground">Primary Corporate Incorporation</span>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-3 rounded-2xl border border-[#303136] bg-white/[0.03] p-4">
-                  <span className="text-2xl">🇸🇰</span>
-                  <div>
-                    <strong className="text-foreground block">Slovakia</strong>
-                    <span className="text-xs text-muted-foreground">European Operations & Technical Hub</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Stylized World Map Graphic */}
-            <div className="rounded-3xl border border-primary/30 bg-gradient-to-b from-[#17181C] to-[#0D0E10] p-8 text-center relative overflow-hidden shadow-2xl min-h-[320px] flex flex-col justify-between">
-              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 bg-primary/10 blur-3xl pointer-events-none rounded-full" />
-              <Globe2 size={64} className="mx-auto text-primary animate-spin-slow mb-4 opacity-80" />
-              <div>
-                <strong className="text-lg font-bold text-foreground block font-sans">GLOBAL LIQUIDITY MATRIX</strong>
-                <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">
-                  Cross-border technical infrastructure connecting servers across European and Latin American data hubs.
-                </p>
-              </div>
-              <div className="mt-6 pt-4 border-t border-[#303136] text-[10px] font-sans text-[#20B26C] uppercase">
-                ● 2 REGISTERED JURISDICTIONS ACTIVE
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-
-
-
 
       {/* 🚀 11. UPCOMING PRODUCTS */}
       <section className="relative overflow-hidden py-24 lg:py-32 font-sans border-b border-[#303136]">
