@@ -23,6 +23,7 @@ import { AdminPackages } from './AdminPackages';
 import { AdminAuditLogs } from './AdminAuditLogs';
 import { AdminReferrals } from './AdminReferrals';
 import { AdminRoiMonitor } from './AdminRoiMonitor';
+import { AdminDeposits } from './AdminDeposits';
 
 export function AdminLayout() {
   const [adminSession] = useState<any>(() => {
@@ -89,7 +90,10 @@ export function AdminLayout() {
     return () => clearInterval(interval);
   }, []);
 
-  const handleAdminLogout = () => {
+  const handleAdminLogout = async () => {
+    try {
+      await fetch('/api/admin/session', { method: 'DELETE', credentials: 'same-origin' });
+    } catch {}
     localStorage.removeItem('nexa_admin_session');
     window.location.href = '/admin/login';
   };
@@ -145,6 +149,14 @@ export function AdminLayout() {
       <div className="fixed top-0 right-1/4 w-[600px] h-[600px] bg-primary/5 rounded-full blur-[140px] pointer-events-none" />
       <div className="fixed bottom-0 left-10 w-[500px] h-[500px] bg-accent/5 rounded-full blur-[140px] pointer-events-none" />
 
+      {/* MOBILE SIDEBAR BACKDROP */}
+      {mobileMenuOpen && (
+        <div
+          onClick={() => setMobileMenuOpen(false)}
+          className="fixed inset-0 z-30 bg-black/75 backdrop-blur-sm md:hidden"
+        />
+      )}
+
       {/* SIDEBAR NAVIGATION (Desktop + Mobile Drawer) */}
       <aside className={`w-72 border-r border-[#303136] bg-[#17181C]/95 backdrop-blur-2xl flex flex-col justify-between fixed md:sticky top-0 h-screen z-40 transition-transform duration-300 ${
         mobileMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
@@ -170,6 +182,7 @@ export function AdminLayout() {
           <nav className="space-y-2 font-sans text-xs">
             {[
               { id: 'overview', label: 'Dashboard Overview', icon: LayoutDashboard, badge: null },
+              { id: 'deposits', label: 'OxaPay Deposits', icon: DollarSign, badge: null },
               { id: 'users', label: 'User Directory', icon: Users, badge: users.length },
               { id: 'roi', label: 'Daily ROI Monitor', icon: Coins, badge: missedTodayRoiCount || null, highlight: missedTodayRoiCount > 0 },
               { id: 'referrals', label: 'Referral & Team Hub', icon: Users, badge: users.length },
@@ -263,7 +276,7 @@ export function AdminLayout() {
       {/* MAIN CONTENT AREA */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* TOP BAR */}
-        <header className="sticky top-0 z-20 h-16 border-b border-[#303136] bg-[#0D0E10]/90 backdrop-blur-2xl px-6 flex items-center justify-between gap-4 font-sans">
+        <header className="sticky top-0 z-20 h-16 border-b border-[#303136] bg-[#0D0E10]/90 backdrop-blur-2xl px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-4 font-sans">
           {/* Mobile Menu Button */}
           <button
             onClick={() => setMobileMenuOpen(prev => !prev)}
@@ -312,7 +325,7 @@ export function AdminLayout() {
 
               {/* Notification Dropdown */}
               {showNotifications && (
-                <div className="absolute right-0 mt-2 w-80 rounded-3xl border border-[#303136] bg-[#1C1D21] p-5 backdrop-blur-2xl shadow-2xl space-y-3 z-50">
+                <div className="absolute right-0 mt-2 w-[calc(100vw-2rem)] sm:w-80 rounded-2xl sm:rounded-3xl border border-[#303136] bg-[#1C1D21] p-4 sm:p-5 backdrop-blur-2xl shadow-2xl space-y-3 z-50">
                   <div className="flex items-center justify-between border-b border-[#303136] pb-3">
                     <strong className="text-foreground text-xs font-sans">Notifications Center</strong>
                     <span className="text-[10px] text-[#F6465D] font-bold">{totalNotifications} Unread</span>
@@ -380,7 +393,7 @@ export function AdminLayout() {
         </header>
 
         {/* MAIN BODY CONTENT */}
-        <main className="flex-1 p-6 sm:p-8 space-y-8 max-w-7xl w-full mx-auto">
+        <main className="flex-1 p-3.5 sm:p-6 lg:p-8 space-y-6 sm:space-y-8 max-w-7xl w-full mx-auto">
           {activeTab === 'overview' && (
             <AdminOverview
               users={users}
@@ -393,6 +406,16 @@ export function AdminLayout() {
                 setSelectedUserEmail(email);
                 setActiveTab('users');
               }}
+            />
+          )}
+
+          {activeTab === 'deposits' && (
+            <AdminDeposits
+              onSelectUser={email => {
+                setSelectedUserEmail(email);
+                setActiveTab('users');
+              }}
+              onRefreshParent={loadDatabaseData}
             />
           )}
 

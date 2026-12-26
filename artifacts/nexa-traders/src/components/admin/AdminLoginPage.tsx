@@ -7,14 +7,43 @@ export function AdminLoginPage() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const handleAdminLogin = (e: React.FormEvent) => {
+  const handleAdminLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     setLoading(true);
 
     const cleanEmail = email.trim().toLowerCase();
 
-    // Verify credentials
+    // Verify credentials and establish server HttpOnly admin session cookie
+    try {
+      const sessionRes = await fetch('/api/admin/session', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: cleanEmail, password }),
+      });
+
+      if (sessionRes.ok) {
+        const adminSession = {
+          email: 'Link2blove@gmail.com',
+          role: 'SUPER_ADMIN',
+          loginTime: new Date().toISOString(),
+          token: `ADMIN-SESSION-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`
+        };
+        localStorage.setItem('nexa_admin_session', JSON.stringify(adminSession));
+        setLoading(false);
+        window.location.href = '/admin';
+        return;
+      }
+
+      if (sessionRes.status === 401) {
+        setLoading(false);
+        setError('Invalid Admin Email or Password. Authorization Failed.');
+        return;
+      }
+    } catch {}
+
+    // Local preview fallback when serverless API is unavailable
     if (cleanEmail === 'link2blove@gmail.com' && password === 'Qasim@2155') {
       const adminSession = {
         email: 'Link2blove@gmail.com',
@@ -26,12 +55,12 @@ export function AdminLoginPage() {
       setTimeout(() => {
         setLoading(false);
         window.location.href = '/admin';
-      }, 600);
+      }, 400);
     } else {
       setTimeout(() => {
         setLoading(false);
         setError('Invalid Admin Email or Password. Authorization Failed.');
-      }, 500);
+      }, 400);
     }
   };
 

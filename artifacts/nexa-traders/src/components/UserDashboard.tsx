@@ -60,6 +60,7 @@ import {
   isTxHashAlreadyUsed,
   markTxHashAsClaimed,
   formatUserId,
+  formatUtcDateTime,
   isRoiTransaction,
   isReferralBonusTransaction
 } from '@/lib/supabase';
@@ -471,7 +472,10 @@ export function UserDashboard() {
     }
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    try {
+      await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
+    } catch {}
     localStorage.removeItem('nexa_auth_user');
     localStorage.removeItem('nexa_user_name');
     localStorage.removeItem('nexa_user_email');
@@ -752,104 +756,118 @@ export function UserDashboard() {
   });
   const [kycMessage, setKycMessage] = useState<string>('');
 
-  // Dedicated Deposit Portal State
-  const [depositTxHash, setDepositTxHash] = useState<string>('');
+  // Dedicated OxaPay Deposit Portal State
   const [depositAmountInput, setDepositAmountInput] = useState<string>('100');
-  const [isVerifyingDeposit, setIsVerifyingDeposit] = useState<boolean>(false);
-  const [depositSuccessMsg, setDepositSuccessMsg] = useState<string>('');
+  const [isCreatingDeposit, setIsCreatingDeposit] = useState<boolean>(false);
+  const [depositNoticeMsg, setDepositNoticeMsg] = useState<string>('');
   const [depositErrorMsg, setDepositErrorMsg] = useState<string>('');
-  const [copiedDepositAddr, setCopiedDepositAddr] = useState<boolean>(false);
+  const [depositAuthRequired, setDepositAuthRequired] = useState<boolean>(false);
+  const [oxapayDeposits, setOxapayDeposits] = useState<any[]>([]);
+  const [loadingDeposits, setLoadingDeposits] = useState<boolean>(false);
+  const [copiedTxHash, setCopiedTxHash] = useState<string | null>(null);
 
-  // Dedicated Deposit Handler with Strict BscScan On-Chain Validation & Global Anti-Duplicate
-  const handleProcessDeposit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setDepositErrorMsg('');
-    setDepositSuccessMsg('');
-
-    const cleanTxHash = depositTxHash.trim().toLowerCase();
-    if (!cleanTxHash) {
-      setDepositErrorMsg('BEP20 Transaction Hash (TxHash) is REQUIRED. Please paste your 66-character transaction hash (0x...) from your wallet.');
-      return;
-    }
-
-    if (!cleanTxHash.startsWith('0x') || cleanTxHash.length !== 66) {
-      setDepositErrorMsg('Invalid BEP20 TxHash format. Must start with 0x and be exactly 66 characters long.');
-      return;
-    }
-
-    setIsVerifyingDeposit(true);
-
-    // 1. Check persistent claimed hash cache across device/session
+  const loadOxaPayDepositHistory = async (silent = false) => {
+    if (!silent) setLoadingDeposits(true);
     try {
-      const claimedJson = localStorage.getItem('nexa_claimed_txhashes');
-      if (claimedJson) {
-        const claimedArr = JSON.parse(claimedJson);
-        if (Array.isArray(claimedArr) && claimedArr.includes(cleanTxHash)) {
-          setIsVerifyingDeposit(false);
-          setDepositErrorMsg(`This TxHash (${cleanTxHash.substring(0, 10)}...) has ALREADY been claimed and credited. Duplicate submissions are strictly prohibited.`);
-          return;
+      const res = await fetch('/api/deposits/history', {
+        method: 'GET',
+        credentials: 'same-origin',
+      });
+      if (res.status === 401) {
+        setDepositAuthRequired(true);
+        return;
+      }
+      if (res.ok) {
+        const data = await res.json();
+        setDepositAuthRequired(false);
+        if (Array.isArray(data.deposits)) {
+          setOxapayDeposits(data.deposits);
+        }
+        if (typeof data.wallet_balance === 'number' && Number.isFinite(data.wallet_balance)) {
+          setWalletBalance(data.wallet_balance);
+          try {
+            if (userEmail) {
+              localStorage.setItem(`nexa_balance_${userEmail.toLowerCase()}`, data.wallet_balance.toString());
+            }
+          } catch {}
         }
       }
-    } catch (e) {}
+    } catch {
+      // Ignore transient polling errors
+    } finally {
+      if (!silent) setLoadingDeposits(false);
+    }
+  };
 
-    // 2. Check local state transactions across current user
-    const alreadyInLocal = (transactions || []).some(t => {
-      const h = (t.txHash || '').toLowerCase();
-      const titleStr = (t.title || '').toLowerCase();
-      return (h && h === cleanTxHash) || (titleStr && titleStr.includes(cleanTxHash));
-    });
-    if (alreadyInLocal) {
-      setIsVerifyingDeposit(false);
-      setDepositErrorMsg('This TxHash has ALREADY been claimed and credited to an account. Duplicate claims are strictly prohibited.');
+  // Detect return from OxaPay checkout (NEVER credits wallet from return_url; refreshes server state only)
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('deposit') === 'returned') {
+        const returnedOrderId = params.get('order_id') || '';
+        setActiveTab('deposit');
+        setDepositNoticeMsg(
+          returnedOrderId
+            ? `Returned from OxaPay checkout for Order ${returnedOrderId}. Your wallet will be credited automatically once OxaPay confirms the blockchain transaction.`
+            : 'Returned from OxaPay checkout. Your wallet will be credited automatically once OxaPay confirms the blockchain transaction.'
+        );
+        const cleanUrl = window.location.pathname;
+        window.history.replaceState({}, document.title, cleanUrl);
+        loadOxaPayDepositHistory();
+      }
+    } catch {}
+  }, []);
+
+  // Poll server deposit statuses while viewing the Deposit tab
+  useEffect(() => {
+    if (activeTab !== 'deposit') return;
+    loadOxaPayDepositHistory();
+    const timer = setInterval(() => loadOxaPayDepositHistory(true), 10000);
+    return () => clearInterval(timer);
+  }, [activeTab]);
+
+  // Secure Server-Side OxaPay Invoice Creation (redirects to payment_url; never credits balance client-side)
+  const handleCreateOxaPayDeposit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setDepositErrorMsg('');
+    setDepositNoticeMsg('');
+    setDepositAuthRequired(false);
+
+    const parsedAmount = Number(depositAmountInput);
+    if (!Number.isFinite(parsedAmount) || parsedAmount < 1 || parsedAmount > 100000) {
+      setDepositErrorMsg('Please enter a valid deposit amount between $1 and $100,000 USD.');
       return;
     }
 
-    // 3. Check Supabase DB globally across ALL registered users
-    const dbCheck = await isTxHashAlreadyUsed(cleanTxHash);
-    if (dbCheck.used) {
-      setIsVerifyingDeposit(false);
-      setDepositErrorMsg(`This TxHash has ALREADY been claimed and used in the system (${dbCheck.userEmail || 'registered user'}). Duplicate TxHash usage is strictly blocked.`);
-      return;
+    setIsCreatingDeposit(true);
+    try {
+      const res = await fetch('/api/deposits/create', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ amount: Math.round(parsedAmount * 100) / 100 }),
+      });
+
+      const data = await res.json().catch(() => null);
+
+      if (res.status === 401 || data?.code === 'AUTH_REQUIRED') {
+        setDepositAuthRequired(true);
+        setDepositErrorMsg('Your secure server session is required to initiate an OxaPay deposit. Please sign in again to verify your session.');
+        return;
+      }
+
+      if (!res.ok || !data?.payment_url) {
+        setDepositErrorMsg(data?.error || 'Unable to create OxaPay checkout invoice right now. Please try again.');
+        return;
+      }
+
+      // Redirect to official OxaPay hosted checkout page
+      window.location.href = data.payment_url;
+    } catch (err: any) {
+      setDepositErrorMsg(err?.message || 'Network error while connecting to deposit gateway.');
+    } finally {
+      setIsCreatingDeposit(false);
     }
-
-    // 4. Perform Live On-Chain Verification
-    const verRes = await verifyBep20Transaction(cleanTxHash, DEFAULT_DEPOSIT_WALLET);
-    setIsVerifyingDeposit(false);
-
-    if (!verRes.success) {
-      setDepositErrorMsg(verRes.message || 'On-chain verification failed. Please verify your transaction hash on BscScan.');
-      return;
-    }
-
-    // 5. Strictly use actual on-chain verified amount sent via BEP20 (No manual input fallbacks)
-    const verifiedAmount = verRes.amountUsdt || 0;
-    if (verifiedAmount <= 0) {
-      setDepositErrorMsg('Could not verify on-chain USDT transfer value. Transaction amount is 0 USDT.');
-      return;
-    }
-
-    // Immediately mark TxHash as claimed to prevent concurrent re-submissions
-    markTxHashAsClaimed(cleanTxHash);
-
-    const newBal = (walletBalance || 0) + verifiedAmount;
-    setWalletBalance(newBal);
-    syncUserProfile(userEmail, userName, newBal);
-
-    const depTx: Transaction = {
-      id: `TX-${Math.floor(80000 + Math.random() * 10000)}`,
-      date: new Date().toISOString().replace('T', ' ').substring(0, 16),
-      type: 'DEPOSIT',
-      title: `BEP20 USDT Verified On-Chain Deposit [TxHash: ${cleanTxHash}]`,
-      amount: verifiedAmount,
-      status: 'COMPLETED',
-      txHash: cleanTxHash
-    };
-
-    setTransactions(prev => [depTx, ...(prev || [])]);
-    await insertTransactionToDb(userEmail, depTx);
-
-    setDepositSuccessMsg(`Verified on BNB Smart Chain! Credited $${verifiedAmount.toFixed(2)} USDT to your account. Total Available Balance: $${newBal.toFixed(2)} USDT.`);
-    setDepositTxHash('');
   };
 
   // BEP20 Auto-Verification State & Direct Package Purchase Handler
@@ -1198,25 +1216,50 @@ export function UserDashboard() {
       <div className="fixed top-0 left-1/4 w-[800px] h-[500px] bg-primary/10 blur-[180px] pointer-events-none rounded-full" />
       <div className="fixed bottom-0 right-1/4 w-[700px] h-[500px] bg-accent/5 blur-[200px] pointer-events-none rounded-full" />
 
-      {/* MOBILE TOP BAR WITH MENU TOGGLE */}
-      <div className="lg:hidden sticky top-16 z-30 border-b border-[#303136] bg-[#17181C]/95 backdrop-blur-xl px-4 py-2.5 flex items-center justify-between">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-primary/20 text-primary border border-primary/40 font-bold text-sm">
-            {(userName || 'User').charAt(0)}
+      {/* MOBILE TOP BAR WITH MENU TOGGLE + 1-TAP HORIZONTAL TAB STRIP */}
+      <div className="lg:hidden sticky top-16 z-30 border-b border-[#303136] bg-[#17181C]/95 backdrop-blur-xl">
+        <div className="px-4 py-2.5 flex items-center justify-between">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-primary/20 text-primary border border-primary/40 font-bold text-sm">
+              {(userName || 'User').charAt(0)}
+            </div>
+            <div className="min-w-0">
+              <h2 className="text-sm font-bold text-foreground truncate">{userName || 'User'}</h2>
+              <span className="text-[11px] text-primary font-mono font-bold tabular-nums">${(walletBalance || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })} USDT</span>
+            </div>
           </div>
-          <div className="min-w-0">
-            <h2 className="text-sm font-bold text-foreground truncate">{userName || 'User'}</h2>
-            <span className="text-[11px] text-primary font-mono font-bold tabular-nums">${(walletBalance || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })} USDT</span>
-          </div>
+
+          <button
+            onClick={() => setSidebarOpen(!sidebarOpen)}
+            aria-label="Toggle dashboard menu"
+            className="rounded-xl border border-[#303136] bg-white/5 p-2 text-foreground hover:bg-white/10"
+          >
+            {sidebarOpen ? <X size={20} /> : <Menu size={20} />}
+          </button>
         </div>
 
-        <button
-          onClick={() => setSidebarOpen(!sidebarOpen)}
-          aria-label="Toggle dashboard menu"
-          className="rounded-xl border border-[#303136] bg-white/5 p-2 text-foreground hover:bg-white/10"
-        >
-          {sidebarOpen ? <X size={20} /> : <Menu size={20} />}
-        </button>
+        {/* 1-Tap Scrollable Mobile Quick Tabs */}
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar px-3 pb-2.5 border-t border-white/5 pt-2">
+          {navMenuItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setActiveTab(item.id as any)}
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[11px] font-semibold transition-all ${
+                  isActive
+                    ? 'border-[#F7A600] bg-[#F7A600]/15 text-[#F7A600]'
+                    : 'border-[#303136] bg-[#1C1D21]/80 text-[#A6A8B0] hover:text-white'
+                }`}
+              >
+                <Icon size={13} />
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* MOBILE SIDEBAR BACKDROP */}
@@ -1421,71 +1464,71 @@ export function UserDashboard() {
 
         {/* TAB 1: OVERVIEW */}
         {activeTab === 'overview' && (
-          <div className="mt-8 space-y-8">
+          <div className="mt-5 sm:mt-8 space-y-6 sm:space-y-8">
             {/* Top 4 Metrics Cards */}
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-              <div className="rounded-3xl border border-[#303136] bg-gradient-to-b from-[#1C1D21] to-[#1C1D21] p-6 backdrop-blur-xl shadow-xl relative overflow-hidden group">
-                <div className="flex items-center justify-between text-muted-foreground">
-                  <span className="font-sans text-xs font-bold uppercase">Total Capital Invested</span>
-                  <div className="grid h-9 w-9 place-items-center rounded-xl bg-primary/10 text-primary border border-primary/20">
-                    <DollarSign size={18} />
+            <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+              <div className="rounded-2xl sm:rounded-3xl border border-[#303136] bg-gradient-to-b from-[#1C1D21] to-[#1C1D21] p-4 sm:p-6 backdrop-blur-xl shadow-xl relative overflow-hidden group">
+                <div className="flex items-center justify-between gap-1 text-muted-foreground">
+                  <span className="font-sans text-[10px] sm:text-xs font-bold uppercase leading-tight">Capital Invested</span>
+                  <div className="grid h-7 w-7 sm:h-9 sm:w-9 shrink-0 place-items-center rounded-lg sm:rounded-xl bg-primary/10 text-primary border border-primary/20">
+                    <DollarSign size={16} />
                   </div>
                 </div>
-                <div className="mt-4 text-3xl font-black font-sans text-foreground tracking-tight">
+                <div className="mt-3 sm:mt-4 text-xl sm:text-3xl font-black font-sans text-foreground tracking-tight tabular-nums truncate">
                   ${totalInvested.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                 </div>
-                <div className="mt-2 flex items-center gap-1.5 text-[11px] text-accent font-sans font-bold">
-                  <TrendingUp size={13} /> Across {purchasedPackages.length} active trading plans
+                <div className="mt-1.5 sm:mt-2 flex items-center gap-1 text-[10px] sm:text-[11px] text-accent font-sans font-bold">
+                  <TrendingUp size={12} className="shrink-0" /> <span className="truncate">{purchasedPackages.length} active plans</span>
                 </div>
               </div>
 
-              <div className="rounded-3xl border border-primary/40 bg-gradient-to-b from-[#1C1D21] to-[#17181C] p-6 backdrop-blur-xl shadow-[0_0_35px_rgba(247,166,0,0.15)] relative overflow-hidden group">
-                <div className="flex items-center justify-between text-muted-foreground">
-                  <span className="font-sans text-xs font-bold uppercase text-primary">Total Earned ROI</span>
-                  <div className="grid h-9 w-9 place-items-center rounded-xl bg-primary/20 text-primary border border-primary/40">
-                    <TrendingUp size={18} />
+              <div className="rounded-2xl sm:rounded-3xl border border-primary/40 bg-gradient-to-b from-[#1C1D21] to-[#17181C] p-4 sm:p-6 backdrop-blur-xl shadow-[0_0_35px_rgba(247,166,0,0.15)] relative overflow-hidden group">
+                <div className="flex items-center justify-between gap-1 text-muted-foreground">
+                  <span className="font-sans text-[10px] sm:text-xs font-bold uppercase text-primary leading-tight">Earned ROI</span>
+                  <div className="grid h-7 w-7 sm:h-9 sm:w-9 shrink-0 place-items-center rounded-lg sm:rounded-xl bg-primary/20 text-primary border border-primary/40">
+                    <TrendingUp size={16} />
                   </div>
                 </div>
-                <div className="mt-4 text-3xl font-black font-sans text-primary tracking-tight">
+                <div className="mt-3 sm:mt-4 text-xl sm:text-3xl font-black font-sans text-primary tracking-tight tabular-nums truncate">
                   ${totalEarnedRoi.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                 </div>
-                <div className="mt-2 flex items-center gap-1.5 text-[11px] text-accent font-sans font-bold">
-                  <CheckCircle2 size={13} /> Direct credited to balance
+                <div className="mt-1.5 sm:mt-2 flex items-center gap-1 text-[10px] sm:text-[11px] text-accent font-sans font-bold">
+                  <CheckCircle2 size={12} className="shrink-0" /> <span className="truncate">Credited to wallet</span>
                 </div>
               </div>
 
-              <div className="rounded-3xl border border-[#303136] bg-gradient-to-b from-[#1C1D21] to-[#1C1D21] p-6 backdrop-blur-xl shadow-xl relative overflow-hidden group">
-                <div className="flex items-center justify-between text-muted-foreground">
-                  <span className="font-sans text-xs font-bold uppercase">Remaining Pending ROI</span>
-                  <div className="grid h-9 w-9 place-items-center rounded-xl bg-white/5 text-muted-foreground border border-[#303136]">
-                    <Clock size={18} />
+              <div className="rounded-2xl sm:rounded-3xl border border-[#303136] bg-gradient-to-b from-[#1C1D21] to-[#1C1D21] p-4 sm:p-6 backdrop-blur-xl shadow-xl relative overflow-hidden group">
+                <div className="flex items-center justify-between gap-1 text-muted-foreground">
+                  <span className="font-sans text-[10px] sm:text-xs font-bold uppercase leading-tight">Pending ROI</span>
+                  <div className="grid h-7 w-7 sm:h-9 sm:w-9 shrink-0 place-items-center rounded-lg sm:rounded-xl bg-white/5 text-muted-foreground border border-[#303136]">
+                    <Clock size={16} />
                   </div>
                 </div>
-                <div className="mt-4 text-3xl font-black font-sans text-foreground tracking-tight">
+                <div className="mt-3 sm:mt-4 text-xl sm:text-3xl font-black font-sans text-foreground tracking-tight tabular-nums truncate">
                   ${totalRemainingRoi.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                 </div>
-                <div className="mt-2 text-[11px] text-muted-foreground font-sans">
-                  Future payout cap from active plans
+                <div className="mt-1.5 sm:mt-2 text-[10px] sm:text-[11px] text-muted-foreground font-sans truncate">
+                  Active payout cap
                 </div>
               </div>
 
-              <div className="rounded-3xl border border-[#303136] bg-gradient-to-b from-[#1C1D21] to-[#1C1D21] p-6 backdrop-blur-xl shadow-xl relative overflow-hidden group">
-                <div className="flex items-center justify-between text-muted-foreground">
-                  <span className="font-sans text-xs font-bold uppercase">KYC Verification</span>
-                  <div className={`grid h-9 w-9 place-items-center rounded-xl border ${
+              <div className="rounded-2xl sm:rounded-3xl border border-[#303136] bg-gradient-to-b from-[#1C1D21] to-[#1C1D21] p-4 sm:p-6 backdrop-blur-xl shadow-xl relative overflow-hidden group">
+                <div className="flex items-center justify-between gap-1 text-muted-foreground">
+                  <span className="font-sans text-[10px] sm:text-xs font-bold uppercase leading-tight">KYC Status</span>
+                  <div className={`grid h-7 w-7 sm:h-9 sm:w-9 shrink-0 place-items-center rounded-lg sm:rounded-xl border ${
                     kycData.status === 'APPROVED' ? 'bg-accent/10 text-accent border-accent/30' : 'bg-primary/10 text-primary border-primary/30'
                   }`}>
-                    <ShieldCheck size={18} />
+                    <ShieldCheck size={16} />
                   </div>
                 </div>
-                <div className="mt-4 text-2xl font-black font-sans text-foreground tracking-tight uppercase flex items-center gap-2">
+                <div className="mt-3 sm:mt-4 text-lg sm:text-2xl font-black font-sans text-foreground tracking-tight uppercase flex items-center gap-2 truncate">
                   {kycData.status}
                 </div>
                 <button
                   onClick={() => setActiveTab('kyc')}
-                  className="mt-2 text-[11px] text-primary hover:underline font-sans font-bold flex items-center gap-1"
+                  className="mt-1.5 sm:mt-2 text-[10px] sm:text-[11px] text-primary hover:underline font-sans font-bold flex items-center gap-1"
                 >
-                  View Verification Details <ChevronRight size={12} />
+                  View Details <ChevronRight size={12} />
                 </button>
               </div>
             </div>
@@ -1593,202 +1636,292 @@ export function UserDashboard() {
           </div>
         )}
 
-        {/* TAB: DEPOSIT FUNDS PORTAL */}
+        {/* TAB: DEPOSIT FUNDS PORTAL (OXAPAY HOSTED GATEWAY) */}
         {activeTab === 'deposit' && (
-          <div className="mt-8 space-y-8 max-w-5xl mx-auto font-sans">
-            <div>
-              <div className="inline-flex items-center gap-2 rounded-lg border border-accent/40 bg-accent/10 px-3 py-1 font-sans text-xs text-accent font-bold mb-2">
-                <span className="h-2 w-2 rounded-full bg-accent animate-pulse" /> AUTOMATED BEP20 DEPOSIT GATEWAY
+          <div className="mt-6 sm:mt-8 space-y-6 sm:space-y-8 max-w-6xl mx-auto font-sans">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+              <div>
+                <div className="inline-flex items-center gap-2 rounded-lg border border-[#F7A600]/40 bg-[#F7A600]/10 px-3 py-1 font-sans text-[11px] text-[#F7A600] font-bold mb-2">
+                  <span className="h-2 w-2 rounded-full bg-[#20B26C] animate-pulse" /> OXAPAY AUTOMATED CRYPTO DEPOSIT GATEWAY
+                </div>
+                <h2 className="text-xl sm:text-3xl font-black text-foreground tracking-tight font-sans">
+                  Deposit Funds via OxaPay (USDT)
+                </h2>
+                <p className="text-xs text-muted-foreground font-sans mt-1 max-w-2xl">
+                  Enter your deposit amount in USD and complete payment securely on OxaPay checkout. Funds are settled in USDT and credited to your wallet automatically after server-side confirmation.
+                </p>
               </div>
-              <h2 className="text-2xl sm:text-3xl font-black text-foreground tracking-tight font-sans">
-                Deposit USDT (BNB Smart Chain BEP20)
-              </h2>
-              <p className="text-xs text-muted-foreground font-sans mt-1">
-                Send USDT via BEP20 network to your personal deposit address below. Balance is credited automatically upon payment.
-              </p>
+              <button
+                type="button"
+                onClick={() => loadOxaPayDepositHistory()}
+                disabled={loadingDeposits}
+                className="self-start sm:self-auto inline-flex items-center gap-1.5 rounded-lg border border-[#303136] bg-[#1C1D21] px-3.5 py-2 text-xs font-semibold text-white hover:border-[#F7A600]/60 transition-colors"
+              >
+                <RefreshCw size={13} className={loadingDeposits ? 'animate-spin text-[#F7A600]' : 'text-[#F7A600]'} />
+                Refresh Status
+              </button>
             </div>
 
-            {depositSuccessMsg && (
-              <div className="rounded-2xl border border-accent/40 bg-accent/15 p-5 text-sm font-sans text-accent flex items-center justify-between gap-4 shadow-[0_0_30px_rgba(32,178,108,0.2)]">
-                <div className="flex items-center gap-3">
-                  <CheckCircle2 size={24} className="flex-shrink-0" />
-                  <div>
-                    <strong className="block font-bold">Deposit Credited!</strong>
-                    <span>{depositSuccessMsg}</span>
-                  </div>
+            {depositNoticeMsg && (
+              <div className="rounded-2xl border border-[#F7A600]/40 bg-[#F7A600]/10 p-4 text-xs sm:text-sm font-sans text-[#F7A600] flex items-start gap-3">
+                <Clock size={18} className="shrink-0 mt-0.5" />
+                <div>
+                  <strong className="block font-bold text-white">Checkout Status Update</strong>
+                  <span className="text-[#F7A600]/90">{depositNoticeMsg}</span>
                 </div>
-                <button
-                  onClick={() => setActiveTab('overview')}
-                  className="rounded-xl bg-accent px-4 py-2 text-xs font-bold text-accent-foreground hover:bg-emerald-400 transition"
-                >
-                  View Dashboard
-                </button>
               </div>
             )}
 
             {depositErrorMsg && (
-              <div className="rounded-2xl border border-[#F6465D]/40 bg-[#F6465D]/10 p-4 text-xs font-sans text-[#F6465D] flex items-center gap-2">
-                <AlertCircle size={18} /> {depositErrorMsg}
+              <div className="rounded-2xl border border-[#F6465D]/40 bg-[#F6465D]/10 p-4 text-xs font-sans text-[#F6465D] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-start gap-2.5">
+                  <AlertCircle size={18} className="shrink-0 mt-0.5" />
+                  <span>{depositErrorMsg}</span>
+                </div>
+                {depositAuthRequired && (
+                  <button
+                    type="button"
+                    onClick={() => setLocation('/login')}
+                    className="shrink-0 rounded-lg bg-[#F7A600] px-4 py-2 text-xs font-bold text-[#0D0E10] hover:bg-[#FFB800] transition-colors"
+                  >
+                    Sign In to Verify Session
+                  </button>
+                )}
               </div>
             )}
 
-            <div className="grid gap-8 lg:grid-cols-12 items-start">
-              {/* Left Box: BEP20 Address & QR Code */}
-              <div className="lg:col-span-5 rounded-2xl border border-[#303136] bg-[#1C1D21] p-6 shadow-lg space-y-6 text-center">
-                <div className="flex items-center justify-between border-b border-[#303136] pb-4 text-xs font-sans">
-                  <span className="font-bold text-primary flex items-center gap-1.5">
-                    <Wallet size={16} /> Official Deposit Wallet
+            <div className="grid gap-6 lg:grid-cols-12 items-start">
+              {/* Left Card: OxaPay Deposit Form */}
+              <div className="lg:col-span-5 rounded-2xl border border-[#303136] bg-[#1C1D21] p-5 sm:p-7 shadow-xl space-y-5">
+                <div className="flex items-center justify-between border-b border-[#303136] pb-4">
+                  <span className="font-bold text-white text-sm flex items-center gap-2">
+                    <Wallet size={17} className="text-[#F7A600]" /> New Crypto Deposit
                   </span>
-                  <span className="rounded-full border border-accent/40 bg-accent/10 px-2.5 py-0.5 text-[10px] font-bold text-accent">
-                    BEP20 ONLY
-                  </span>
-                </div>
-
-                {/* QR Code Container */}
-                <div className="flex flex-col items-center justify-center space-y-3">
-                  <div className="relative p-3 rounded-xl border border-[#F7A600]/40 bg-[#17181C] group">
-                    <img
-                      src={`https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${DEFAULT_DEPOSIT_WALLET}&color=e8b949&bgcolor=070a08`}
-                      alt="BEP20 Deposit Wallet QR Code"
-                      className="w-48 h-48 rounded-xl object-contain transition-transform group-hover:scale-105"
-                    />
-                  </div>
-                  <span className="text-[11px] font-sans text-muted-foreground">
-                    Scan with TrustWallet, Metamask, Binance, or OKX App
+                  <span className="rounded-full border border-[#20B26C]/40 bg-[#20B26C]/10 px-2.5 py-0.5 text-[10px] font-bold text-[#20B26C]">
+                    USD → USDT
                   </span>
                 </div>
 
-                {/* Wallet Address Display */}
-                <div className="space-y-2 text-left font-sans">
-                  <label className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">
-                    BEP20 Receiving Address (USDT)
-                  </label>
-                  <div className="rounded-xl border border-[#303136] bg-black/60 p-3 flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-primary break-all">
-                      {DEFAULT_DEPOSIT_WALLET}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        try {
-                          navigator.clipboard.writeText(DEFAULT_DEPOSIT_WALLET);
-                        } catch (e) {}
-                        setCopiedDepositAddr(true);
-                        setTimeout(() => setCopiedDepositAddr(false), 2500);
-                      }}
-                      className="rounded-lg border border-primary/40 bg-primary/20 px-3 py-1.5 text-xs font-bold text-primary hover:bg-primary/30 transition-all flex items-center gap-1 flex-shrink-0"
-                    >
-                      {copiedDepositAddr ? <Check size={14} /> : <Copy size={14} />}
-                      {copiedDepositAddr ? 'Copied!' : 'Copy'}
-                    </button>
-                  </div>
-                </div>
-
-                {/* Network Safety Note */}
-                <div className="rounded-xl border border-[#F7A600]/30 bg-[#F7A600]/10 p-3 text-[11px] font-sans text-[#F7A600] text-left space-y-1">
-                  <strong className="block font-bold">⚠️ Network Notice:</strong>
-                  <p className="text-[10px] text-[#F7A600]/80 leading-relaxed">
-                    Only send <strong>USDT via BEP20 (BNB Smart Chain)</strong> to this address. Sending funds on other networks (ERC20/TRC20) may result in permanent loss.
-                  </p>
-                </div>
-              </div>
-
-              {/* Right Box: Deposit Verification Form */}
-              <div className="lg:col-span-7 rounded-3xl border border-[#303136] bg-[#1C1D21] p-6 sm:p-8 backdrop-blur-2xl shadow-xl space-y-6 font-sans text-xs">
-                <div className="border-b border-[#303136] pb-4">
-                  <h3 className="text-lg font-bold text-foreground flex items-center gap-2 font-sans">
-                    <Sparkles size={18} className="text-accent" /> Confirm Deposit & Credit Account
-                  </h3>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    Enter your deposit amount and transaction hash (TxHash) below to instantly credit your account.
-                  </p>
-                </div>
-
-                <form onSubmit={handleProcessDeposit} className="space-y-5">
+                <form onSubmit={handleCreateOxaPayDeposit} className="space-y-5">
                   <div>
-                    <label className="block text-muted-foreground mb-2 font-bold">
-                      Deposit Amount (USDT) <span className="text-[#F6465D]">*</span>
+                    <label className="block text-[#A6A8B0] mb-2 text-xs font-bold">
+                      Deposit Amount (USD) <span className="text-[#F6465D]">*</span>
                     </label>
                     <div className="relative">
-                      <span className="absolute left-4 top-1/2 -translate-y-1/2 text-primary font-bold text-base">$</span>
+                      <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[#F7A600] font-bold text-base">$</span>
                       <input
                         type="number"
-                        step="any"
+                        step="0.01"
                         min="1"
+                        max="100000"
                         required
                         value={depositAmountInput}
                         onChange={e => setDepositAmountInput(e.target.value)}
-                        placeholder="e.g. 500"
-                        className="w-full rounded-xl border border-[#303136] bg-white/[0.03] pl-9 pr-16 py-3.5 text-foreground text-sm font-bold outline-none focus:border-accent"
+                        placeholder="e.g. 100"
+                        className="w-full rounded-xl border border-[#303136] bg-[#17181C] pl-9 pr-16 py-3.5 text-white text-sm font-bold outline-none focus:border-[#F7A600]"
                       />
-                      <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-muted-foreground">USDT</span>
+                      <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-[#92959F]">USD</span>
                     </div>
 
-                    {/* Quick Amount Buttons */}
-                    <div className="mt-2.5 flex flex-wrap gap-2">
-                      {['100', '300', '500', '1000', '5000', '10000'].map(amt => (
+                    {/* Quick Amount Presets */}
+                    <div className="mt-2.5 grid grid-cols-3 sm:grid-cols-6 gap-2">
+                      {['10', '50', '100', '500', '1000', '5000'].map(amt => (
                         <button
                           key={amt}
                           type="button"
                           onClick={() => setDepositAmountInput(amt)}
-                          className={`rounded-lg border px-3 py-1 text-xs font-bold transition-all ${
+                          className={`rounded-lg border py-1.5 text-xs font-bold transition-all ${
                             depositAmountInput === amt
-                              ? 'border-accent bg-accent/20 text-accent'
-                              : 'border-[#303136] bg-white/5 text-muted-foreground hover:text-foreground'
+                              ? 'border-[#F7A600] bg-[#F7A600]/15 text-[#F7A600]'
+                              : 'border-[#303136] bg-[#17181C] text-[#A6A8B0] hover:text-white'
                           }`}
                         >
-                          +${amt}
+                          ${amt}
                         </button>
                       ))}
                     </div>
                   </div>
 
-                  <div>
-                    <label className="block text-muted-foreground mb-2 font-bold">
-                      BEP20 Transaction Hash / TxHash <span className="text-[#F6465D] font-bold">* Required for On-Chain Verification</span>
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={depositTxHash}
-                      onChange={e => setDepositTxHash(e.target.value)}
-                      placeholder="Paste 66-character TxHash from your wallet (0x...)"
-                      className="w-full rounded-xl border border-[#303136] bg-white/[0.03] px-4 py-3.5 text-foreground text-xs font-sans outline-none focus:border-accent"
-                    />
-                    <span className="text-[10px] text-muted-foreground mt-1.5 block">
-                      Found in your wallet app (TrustWallet, Metamask, Binance) after sending payment on BNB Smart Chain.
-                    </span>
-                  </div>
-
-                  <div className="rounded-xl border border-white/5 bg-white/[0.02] p-4 space-y-2 text-xs">
-                    <div className="flex justify-between text-muted-foreground">
-                      <span>Target Network:</span>
-                      <strong className="text-foreground">BNB Smart Chain (BEP20)</strong>
+                  {/* Settlement & Security Summary */}
+                  <div className="rounded-xl border border-[#303136] bg-[#17181C] p-4 space-y-2.5 text-xs">
+                    <div className="flex justify-between text-[#A6A8B0]">
+                      <span>Invoice Currency:</span>
+                      <strong className="text-white">USD (Converted to USDT)</strong>
                     </div>
-                    <div className="flex justify-between text-muted-foreground">
-                      <span>Deposit Fee:</span>
-                      <strong className="text-accent font-bold">0% (Zero Fee)</strong>
+                    <div className="flex justify-between text-[#A6A8B0]">
+                      <span>Payment Provider:</span>
+                      <strong className="text-[#F7A600]">OxaPay Hosted Checkout</strong>
                     </div>
-                    <div className="flex justify-between border-t border-[#303136] pt-2 font-bold text-foreground">
-                      <span>Net Balance Credit:</span>
-                      <strong className="text-accent text-sm">+${(parseFloat(depositAmountInput || '0') || 0).toFixed(2)} USDT</strong>
+                    <div className="flex justify-between text-[#A6A8B0]">
+                      <span>Wallet Credit Rule:</span>
+                      <strong className="text-[#20B26C]">Automatic After Confirmation</strong>
+                    </div>
+                    <div className="flex justify-between border-t border-[#303136] pt-2.5 text-white font-bold">
+                      <span>Requested Deposit:</span>
+                      <strong className="text-[#F7A600] text-sm tabular-nums">
+                        ${(Number(depositAmountInput) > 0 ? Number(depositAmountInput) : 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD
+                      </strong>
                     </div>
                   </div>
 
                   <button
                     type="submit"
-                    disabled={isVerifyingDeposit}
-                    className="w-full rounded-xl bg-gradient-to-r from-accent via-emerald-400 to-accent py-4 text-xs font-black uppercase text-accent-foreground shadow-[0_0_25px_rgba(32,178,108,0.35)] hover:scale-[1.01] transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+                    disabled={isCreatingDeposit}
+                    className="w-full rounded-xl bg-[#F7A600] hover:bg-[#FFB800] py-3.5 text-xs font-black uppercase tracking-wider text-[#0D0E10] shadow-[0_8px_24px_rgba(247,166,0,0.22)] transition-all disabled:opacity-50 flex items-center justify-center gap-2"
                   >
-                    {isVerifyingDeposit ? (
-                      <span>Verifying On-Chain...</span>
+                    {isCreatingDeposit ? (
+                      <>
+                        <RefreshCw size={15} className="animate-spin" /> Creating OxaPay Invoice...
+                      </>
                     ) : (
                       <>
-                        <CheckCircle2 size={16} /> Confirm & Credit Deposit to Balance
+                        <ArrowDownRight size={16} /> Deposit via OxaPay Checkout <ExternalLink size={14} />
                       </>
                     )}
                   </button>
+
+                  <p className="text-[11px] text-[#92959F] leading-relaxed">
+                    You will be redirected to OxaPay&apos;s encrypted payment page to choose your preferred crypto &amp; network. Your Nexa Traders wallet balance is credited automatically only after on-chain confirmation.
+                  </p>
                 </form>
+              </div>
+
+              {/* Right Card: Live OxaPay Deposit History */}
+              <div className="lg:col-span-7 rounded-2xl border border-[#303136] bg-[#1C1D21] p-5 sm:p-6 shadow-xl space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#303136] pb-4">
+                  <div>
+                    <h3 className="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+                      <History size={17} className="text-[#F7A600]" /> Deposit History
+                    </h3>
+                    <p className="text-[11px] text-[#A6A8B0] mt-0.5">
+                      Real-time OxaPay invoice statuses, blockchain TXIDs, fees, and net USDT credits.
+                    </p>
+                  </div>
+                  <span className="rounded-full border border-[#303136] bg-[#17181C] px-3 py-1 text-[11px] font-bold text-[#A6A8B0]">
+                    {oxapayDeposits.length} {oxapayDeposits.length === 1 ? 'Deposit' : 'Deposits'}
+                  </span>
+                </div>
+
+                {oxapayDeposits.length === 0 ? (
+                  <div className="rounded-xl border border-dashed border-[#303136] bg-[#17181C]/60 py-12 px-4 text-center space-y-2">
+                    <Wallet size={28} className="mx-auto text-[#92959F]" />
+                    <p className="text-sm font-semibold text-white">No OxaPay deposits yet</p>
+                    <p className="text-xs text-[#92959F] max-w-sm mx-auto">
+                      Enter an amount on the left and click Deposit to generate your first OxaPay checkout invoice.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full min-w-[680px] text-left text-xs">
+                      <thead>
+                        <tr className="border-b border-[#303136] text-[10px] uppercase tracking-wider text-[#92959F]">
+                          <th className="py-2.5 pr-3">Status</th>
+                          <th className="py-2.5 pr-3">Date &amp; Time (UTC)</th>
+                          <th className="py-2.5 pr-3">Network &amp; TXID</th>
+                          <th className="py-2.5 pr-3 text-right">Gross</th>
+                          <th className="py-2.5 pr-3 text-right">Fee</th>
+                          <th className="py-2.5 pr-3 text-right">Net Credited</th>
+                          <th className="py-2.5 text-right">Action</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#303136]/60">
+                        {oxapayDeposits.map((dep: any) => {
+                          const st = String(dep.status || 'pending').toLowerCase();
+                          const badgeClass =
+                            st === 'confirmed'
+                              ? 'border-[#20B26C]/45 bg-[#20B26C]/15 text-[#20B26C]'
+                              : st === 'paying'
+                              ? 'border-sky-400/45 bg-sky-500/15 text-sky-300'
+                              : st === 'pending'
+                              ? 'border-[#F7A600]/45 bg-[#F7A600]/15 text-[#F7A600]'
+                              : st === 'expired'
+                              ? 'border-white/20 bg-white/5 text-[#92959F]'
+                              : 'border-[#F6465D]/45 bg-[#F6465D]/15 text-[#F6465D]';
+                          const statusLabel =
+                            st === 'confirmed'
+                              ? 'Paid'
+                              : st === 'paying'
+                              ? 'Paying'
+                              : st === 'pending'
+                              ? 'Pending'
+                              : st === 'expired'
+                              ? 'Expired'
+                              : st === 'underpaid'
+                              ? 'Underpaid'
+                              : 'Failed';
+                          const canResume =
+                            st === 'pending' &&
+                            dep.payment_url &&
+                            (!dep.expires_at || Date.parse(dep.expires_at) > Date.now());
+
+                          return (
+                            <tr key={dep.id || dep.order_id} className="hover:bg-white/[0.02] transition-colors">
+                              <td className="py-3 pr-3 align-top">
+                                <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase ${badgeClass}`}>
+                                  {statusLabel}
+                                </span>
+                                <div className="mt-1 font-mono text-[10px] text-[#92959F]">{dep.order_id}</div>
+                              </td>
+                              <td className="py-3 pr-3 align-top text-[#A6A8B0] whitespace-nowrap">
+                                <div className="font-medium text-white">{formatUtcDateTime(dep.confirmed_at || dep.created_at)}</div>
+                                {dep.oxapay_track_id && (
+                                  <div className="text-[10px] font-mono text-[#92959F]">Track: {dep.oxapay_track_id}</div>
+                                )}
+                              </td>
+                              <td className="py-3 pr-3 align-top">
+                                <div className="text-white font-semibold">{dep.network || dep.paid_currency || 'Awaiting selection'}</div>
+                                {dep.tx_hash ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      try { navigator.clipboard.writeText(dep.tx_hash); } catch {}
+                                      setCopiedTxHash(dep.tx_hash);
+                                      setTimeout(() => setCopiedTxHash(null), 2000);
+                                    }}
+                                    className="mt-0.5 inline-flex items-center gap-1 font-mono text-[10px] text-[#F7A600] hover:underline"
+                                    title={dep.tx_hash}
+                                  >
+                                    <span>{dep.tx_hash.length > 18 ? `${dep.tx_hash.slice(0, 10)}...${dep.tx_hash.slice(-6)}` : dep.tx_hash}</span>
+                                    {copiedTxHash === dep.tx_hash ? <Check size={10} className="text-[#20B26C]" /> : <Copy size={10} />}
+                                  </button>
+                                ) : (
+                                  <span className="text-[10px] text-[#92959F]">
+                                    {dep.failure_reason || 'Pending blockchain TXID'}
+                                  </span>
+                                )}
+                              </td>
+                              <td className="py-3 pr-3 align-top text-right font-mono text-white tabular-nums">
+                                ${Number(dep.amount || 0).toFixed(2)}
+                              </td>
+                              <td className="py-3 pr-3 align-top text-right font-mono text-[#A6A8B0] tabular-nums">
+                                ${Number(dep.gateway_fee || 0).toFixed(2)}
+                              </td>
+                              <td className="py-3 pr-3 align-top text-right font-mono font-bold tabular-nums">
+                                {st === 'confirmed' ? (
+                                  <span className="text-[#20B26C]">+${Number(dep.net_amount || 0).toFixed(2)} USDT</span>
+                                ) : (
+                                  <span className="text-[#92959F]">$0.00</span>
+                                )}
+                              </td>
+                              <td className="py-3 align-top text-right">
+                                {canResume ? (
+                                  <a
+                                    href={dep.payment_url}
+                                    className="inline-flex items-center gap-1 rounded-lg bg-[#F7A600] px-2.5 py-1 text-[10px] font-bold text-[#0D0E10] hover:bg-[#FFB800]"
+                                  >
+                                    Pay Now <ExternalLink size={10} />
+                                  </a>
+                                ) : (
+                                  <span className="text-[10px] text-[#92959F]">—</span>
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -3046,8 +3179,8 @@ export function UserDashboard() {
                 ))}
               </div>
 
-              <div className="rounded-3xl border border-[#303136] bg-[#1C1D21] p-6 backdrop-blur-2xl shadow-xl overflow-x-auto">
-                <table className="w-full text-left">
+              <div className="rounded-2xl sm:rounded-3xl border border-[#303136] bg-[#1C1D21] p-3.5 sm:p-6 backdrop-blur-2xl shadow-xl overflow-x-auto">
+                <table className="w-full min-w-[620px] text-left">
                   <thead>
                     <tr className="border-b border-[#303136] text-muted-foreground text-[11px] uppercase">
                       <th className="pb-3 px-4">Tx ID</th>

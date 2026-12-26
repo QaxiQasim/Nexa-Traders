@@ -39,7 +39,11 @@ export async function sendOtpEmail(email: string, otpCode: string, name: string 
     if (apiRes.ok) {
       const apiData = await apiRes.json();
       if (apiData.success) {
-        console.log('OTP Email Sent Successfully via Serverless API:', apiData.id);
+        if (apiData.otpToken && typeof window !== 'undefined') {
+          try {
+            sessionStorage.setItem('nexa_otp_challenge', String(apiData.otpToken));
+          } catch {}
+        }
         return true;
       }
     }
@@ -119,5 +123,43 @@ export async function sendOtpEmail(email: string, otpCode: string, name: string 
   } catch (err) {
     console.error('Error sending OTP Email via Resend Direct API:', err);
     return false;
+  }
+}
+
+export async function establishServerOtpSession(params: {
+  email: string;
+  otpCode: string;
+  fullName?: string;
+  sponsorEmail?: string;
+  sponsorCode?: string;
+}): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const otpToken = typeof window !== 'undefined' ? sessionStorage.getItem('nexa_otp_challenge') : null;
+    if (!otpToken) {
+      return { ok: false, error: 'Missing server OTP challenge token.' };
+    }
+    const res = await fetch('/api/auth/verify-otp', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: params.email.trim().toLowerCase(),
+        otpCode: params.otpCode.trim(),
+        otpToken,
+        fullName: params.fullName,
+        sponsorEmail: params.sponsorEmail,
+        sponsorCode: params.sponsorCode,
+      }),
+    });
+    if (res.ok) {
+      try {
+        sessionStorage.removeItem('nexa_otp_challenge');
+      } catch {}
+      return { ok: true };
+    }
+    const errData = await res.json().catch(() => null);
+    return { ok: false, error: errData?.error || `HTTP ${res.status}` };
+  } catch (err: any) {
+    return { ok: false, error: err?.message || 'Network error establishing secure session' };
   }
 }

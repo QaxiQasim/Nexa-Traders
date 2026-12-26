@@ -46,7 +46,7 @@ import NotFound from '@/pages/not-found';
 import AboutPage from '@/pages/AboutPage';
 import { UserDashboard } from '@/components/UserDashboard';
 import { fetchUserProfileFromDb, syncUserProfile, fetchProfileByReferralCode } from '@/lib/supabase';
-import { generateOtpCode, sendOtpEmail } from '@/lib/otpService';
+import { establishServerOtpSession, generateOtpCode, sendOtpEmail } from '@/lib/otpService';
 import { AdminLoginPage } from '@/components/admin/AdminLoginPage';
 import { AdminLayout } from '@/components/admin/AdminLayout';
 import { SeoHead } from '@/components/SeoHead';
@@ -126,7 +126,10 @@ function Navbar() {
     return () => window.removeEventListener('storage', checkAuth);
   }, [location]);
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    try {
+      await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
+    } catch {}
     localStorage.removeItem('nexa_auth_user');
     localStorage.removeItem('nexa_user_name');
     localStorage.removeItem('nexa_user_email');
@@ -164,9 +167,20 @@ function Navbar() {
             </>
           )}
         </div>
-        <button className="rounded-lg border border-[#303136] bg-[#1C1D21] p-2 text-white hover:border-[#F7A600]/50 hover:text-[#F7A600] transition-colors md:hidden" onClick={() => setOpen((v) => !v)} aria-label="Toggle navigation" data-testid="button-toggle-navigation">
-          {open ? <X size={20} /> : <Menu size={20} />}
-        </button>
+        <div className="flex items-center gap-2 md:hidden">
+          {user ? (
+            <ButtonLink href="/dashboard" className="px-3 py-1.5 text-xs font-bold">
+              Dashboard
+            </ButtonLink>
+          ) : (
+            <ButtonLink href="/login" variant="outline" className="px-3 py-1.5 text-xs">
+              Sign in
+            </ButtonLink>
+          )}
+          <button className="rounded-lg border border-[#303136] bg-[#1C1D21] p-2 text-white hover:border-[#F7A600]/50 hover:text-[#F7A600] transition-colors" onClick={() => setOpen((v) => !v)} aria-label="Toggle navigation" data-testid="button-toggle-navigation">
+            {open ? <X size={20} /> : <Menu size={20} />}
+          </button>
+        </div>
       </div>
       <AnimatePresence>
         {open && <motion.nav initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden border-t border-[#303136] bg-[#17181C] px-4 pb-5 md:hidden">
@@ -488,19 +502,20 @@ function ScanPanel({ activePair, setActivePair }: { activePair: string; setActiv
         </div>
 
         <div className="mt-4 grid grid-cols-[1fr_auto] items-end gap-2">
-          <div>
+          <div className="min-w-0">
             <p className="font-sans text-[10px] uppercase tracking-[.15em] text-muted-foreground">Arbitrage Spread Edge</p>
-            <p className="mt-1.5 text-3xl font-extrabold tracking-[-.04em] tabular-nums text-foreground sm:text-5xl">
-              {currentInfo.spread.split('%')[0]}<span className="text-xl text-primary">%</span>
+            <p className="mt-1.5 text-2xl font-extrabold tracking-[-.04em] tabular-nums text-foreground sm:text-5xl">
+              {currentInfo.spread.split('%')[0]}<span className="text-lg sm:text-xl text-primary">%</span>
             </p>
-            <p className="mt-1 flex items-center gap-1.5 text-xs text-accent">
-              <ArrowUpRight size={14} />
-              <strong className="text-foreground">{activePair}</strong> ({currentInfo.from} → {currentInfo.to})
+            <p className="mt-1 flex items-center gap-1 text-[11px] sm:text-xs text-accent truncate">
+              <ArrowUpRight size={13} className="shrink-0" />
+              <strong className="text-foreground shrink-0">{activePair}</strong>
+              <span className="truncate">({currentInfo.from} → {currentInfo.to})</span>
             </p>
           </div>
-          <div className="rounded-lg border border-accent/30 bg-accent/10 px-3 py-2 text-right">
+          <div className="shrink-0 rounded-lg border border-accent/30 bg-accent/10 px-2.5 py-1.5 sm:px-3 sm:py-2 text-right">
             <span className="block font-sans text-[9px] uppercase text-muted-foreground">Execution Prob</span>
-            <span className="font-sans text-base font-bold text-accent">{currentInfo.confidence}</span>
+            <span className="font-sans text-sm sm:text-base font-bold text-accent">{currentInfo.confidence}</span>
           </div>
         </div>
 
@@ -533,11 +548,11 @@ function ScanPanel({ activePair, setActivePair }: { activePair: string; setActiv
 
         {/* Live Interactive Execution Controller */}
         <div className="mt-4 flex flex-col gap-2 border-t border-border/70 pt-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-2">
             <button
               onClick={triggerExecution}
               disabled={executing}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 font-sans text-xs font-bold text-primary-foreground transition-all duration-200 hover:brightness-110 active:scale-95 disabled:opacity-50 shadow-md shadow-primary/20"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 font-sans text-xs font-bold text-primary-foreground transition-all duration-200 hover:brightness-110 active:scale-95 disabled:opacity-50 shadow-md shadow-primary/20"
               data-testid="button-simulate-route"
             >
               <Zap size={14} className={executing ? 'animate-bounce text-primary-foreground' : ''} />
@@ -570,17 +585,17 @@ function ScanPanel({ activePair, setActivePair }: { activePair: string; setActiv
         </div>
 
         <div className="mt-4 grid grid-cols-3 gap-2 border-t border-border/70 pt-4">
-          <div>
+          <div className="min-w-0">
             <span className="block font-sans text-[9px] uppercase text-muted-foreground">Exchanges</span>
-            <span className="mt-1 block text-sm font-semibold text-foreground">18 connected</span>
+            <span className="mt-1 block text-xs sm:text-sm font-semibold text-foreground truncate">18 venues</span>
           </div>
-          <div>
+          <div className="min-w-0">
             <span className="block font-sans text-[9px] uppercase text-muted-foreground">Scanned</span>
-            <span className="mt-1 block text-sm font-semibold text-foreground">{scans.toLocaleString()} routes</span>
+            <span className="mt-1 block text-xs sm:text-sm font-semibold text-foreground truncate">{scans.toLocaleString()}</span>
           </div>
-          <div>
+          <div className="min-w-0">
             <span className="block font-sans text-[9px] uppercase text-muted-foreground">Avg Latency</span>
-            <span className="mt-1 block text-sm font-semibold text-primary">14 ms</span>
+            <span className="mt-1 block text-xs sm:text-sm font-semibold text-primary">14 ms</span>
           </div>
         </div>
       </div>
@@ -809,13 +824,13 @@ function ExchangesIntegratedSection() {
   ];
 
   return (
-    <section className="border-y border-[#303136] bg-[#17181C] py-14 lg:py-20" data-testid="section-exchanges-integrated">
-      <div className="mx-auto max-w-7xl px-5 lg:px-8">
+    <section className="border-y border-[#303136] bg-[#17181C] py-10 sm:py-14 lg:py-20" data-testid="section-exchanges-integrated">
+      <div className="mx-auto max-w-7xl px-4 sm:px-5 lg:px-8">
         {/* Layout Exactly Matching User Reference Screenshot 1 & 3 */}
         <Reveal>
-          <div className="flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-col gap-6 sm:gap-8 lg:flex-row lg:items-center lg:justify-between">
             {/* Left Header Title */}
-            <div className="shrink-0 lg:w-64">
+            <div className="shrink-0 text-center lg:text-left lg:w-64">
               <h3 className="font-display text-xl font-bold tracking-tight text-foreground sm:text-2xl">
                 Exchanges Integrated
               </h3>
@@ -847,7 +862,7 @@ function ExchangesIntegratedSection() {
             {/* Right Side Stat Counters */}
             <div className="grid grid-cols-3 gap-2 border-t border-border/70 pt-5 sm:flex sm:shrink-0 sm:items-center sm:justify-between sm:gap-8 sm:pt-6 lg:border-t-0 lg:pt-0">
               <div className="text-center sm:text-left">
-                <p className="text-2xl font-extrabold tracking-[-.04em] text-foreground sm:text-4xl">
+                <p className="text-xl font-extrabold tracking-[-.04em] text-foreground sm:text-4xl">
                   1,500<span className="text-primary">+</span>
                 </p>
                 <p className="mt-1 font-sans text-[10px] sm:text-[11px] uppercase tracking-wider text-muted-foreground">Market Pairs</p>
@@ -856,7 +871,7 @@ function ExchangesIntegratedSection() {
               <div className="hidden sm:block h-10 w-px bg-border/80" />
 
               <div className="text-center sm:text-left border-x border-border/60 px-2 sm:border-x-0 sm:px-0">
-                <p className="text-2xl font-extrabold tracking-[-.04em] text-foreground sm:text-4xl">
+                <p className="text-xl font-extrabold tracking-[-.04em] text-foreground sm:text-4xl">
                   1,100<span className="text-accent">+</span>
                 </p>
                 <p className="mt-1 font-sans text-[10px] sm:text-[11px] uppercase tracking-wider text-muted-foreground">Coins</p>
@@ -865,7 +880,7 @@ function ExchangesIntegratedSection() {
               <div className="hidden sm:block h-10 w-px bg-border/80" />
 
               <div className="text-center sm:text-left">
-                <p className="text-2xl font-extrabold tracking-[-.04em] text-foreground sm:text-4xl">
+                <p className="text-xl font-extrabold tracking-[-.04em] text-foreground sm:text-4xl">
                   18<span className="text-primary">+</span>
                 </p>
                 <p className="mt-1 font-sans text-[10px] sm:text-[11px] uppercase tracking-wider text-muted-foreground">Exchanges</p>
@@ -1013,7 +1028,7 @@ function WhatIsCryptoArbitrageSection() {
         </Reveal>
 
         <Reveal delay={0.14}>
-          <div className="relative mt-6 sm:mt-10 rounded-3xl border border-[#F7A600]/45 bg-[#0A0B0D] px-4 py-7 sm:px-8 sm:py-10 lg:px-10 lg:py-11 shadow-[0_0_65px_rgba(247,166,0,0.09)]">
+          <div className="relative mt-6 sm:mt-10 rounded-2xl sm:rounded-3xl border border-[#F7A600]/45 bg-[#0A0B0D] px-3.5 py-6 sm:px-8 sm:py-10 lg:px-10 lg:py-11 shadow-[0_0_65px_rgba(247,166,0,0.09)]">
             {/* Clipped Decorative Layer: Top Specular Rim, Radial Glow & Bottom Golden Particle Waves */}
             <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-3xl" aria-hidden="true">
               {/* Top Specular Gold Hairline */}
@@ -1132,9 +1147,9 @@ function WhatIsCryptoArbitrageSection() {
                   <span className="font-sans text-xs font-bold uppercase tracking-wider text-white/90">BINANCE</span>
                 </div>
 
-                <div className="mt-5">
+                <div className="mt-4 sm:mt-5">
                   <span className="font-sans text-xs font-medium text-[#A6A8B0]">{selectedPair}</span>
-                  <div className="mt-1.5 font-sans text-3xl sm:text-[34px] font-extrabold text-white tracking-tight tabular-nums leading-none">
+                  <div className="mt-1.5 font-sans text-[26px] sm:text-[34px] font-extrabold text-white tracking-tight tabular-nums leading-none">
                     {current.exA.price}
                   </div>
                 </div>
@@ -1151,7 +1166,7 @@ function WhatIsCryptoArbitrageSection() {
                 </div>
 
                 {hoveredTarget === 'exA' && (
-                  <div className="absolute -top-20 left-1/2 -translate-x-1/2 w-48 rounded-xl border border-[#F7A600] bg-[#1C1D21] p-2.5 font-sans text-[10px] text-white shadow-2xl z-30 pointer-events-none animate-in fade-in zoom-in-95">
+                  <div className="hidden sm:block absolute -top-20 left-1/2 -translate-x-1/2 w-48 rounded-xl border border-[#F7A600] bg-[#1C1D21] p-2.5 font-sans text-[10px] text-white shadow-2xl z-30 pointer-events-none animate-in fade-in zoom-in-95">
                     <div className="font-bold text-[#F7A600]">BINANCE CONNECTED</div>
                     <div>Pair: {selectedPair}</div>
                     <div>Price: {current.exA.price}</div>
@@ -1168,7 +1183,7 @@ function WhatIsCryptoArbitrageSection() {
                 className="relative flex flex-col items-center justify-center text-center"
               >
                 {/* 3D Metallic Arbitrage Engine Turbine Core (Blends Seamlessly into Dark Frame) */}
-                <div className="relative z-10 flex items-center justify-center w-44 h-44 sm:w-48 sm:h-48 mx-auto">
+                <div className="relative z-10 flex items-center justify-center w-36 h-36 sm:w-48 sm:h-48 mx-auto">
                   <img
                     src="/arbitrage-engine-core.png?v=2"
                     alt="Arbitrage Engine Core"
@@ -1237,7 +1252,7 @@ function WhatIsCryptoArbitrageSection() {
                 </div>
 
                 {hoveredTarget === 'engine' && (
-                  <div className="absolute -top-20 left-1/2 -translate-x-1/2 w-52 rounded-xl border border-[#F7A600] bg-[#1C1D21] p-2.5 font-sans text-[10px] text-white shadow-2xl z-30 pointer-events-none animate-in fade-in zoom-in-95">
+                  <div className="hidden sm:block absolute -top-20 left-1/2 -translate-x-1/2 w-52 rounded-xl border border-[#F7A600] bg-[#1C1D21] p-2.5 font-sans text-[10px] text-white shadow-2xl z-30 pointer-events-none animate-in fade-in zoom-in-95">
                     <div className="font-bold text-[#F7A600]">HFT ENGINE ACTIVE</div>
                     <div>• Monitoring 30+ exchanges</div>
                     <div>• Comparing tick orderbooks</div>
@@ -1267,9 +1282,9 @@ function WhatIsCryptoArbitrageSection() {
                   <span className="font-sans text-xs font-bold uppercase tracking-wider text-white/90">BYBIT</span>
                 </div>
 
-                <div className="mt-5">
+                <div className="mt-4 sm:mt-5">
                   <span className="font-sans text-xs font-medium text-[#A6A8B0]">{selectedPair}</span>
-                  <div className="mt-1.5 font-sans text-3xl sm:text-[34px] font-extrabold text-white tracking-tight tabular-nums leading-none">
+                  <div className="mt-1.5 font-sans text-[26px] sm:text-[34px] font-extrabold text-white tracking-tight tabular-nums leading-none">
                     {current.exB.price}
                   </div>
                 </div>
@@ -1286,7 +1301,7 @@ function WhatIsCryptoArbitrageSection() {
                 </div>
 
                 {hoveredTarget === 'exB' && (
-                  <div className="absolute -top-20 left-1/2 -translate-x-1/2 w-48 rounded-xl border border-[#F7A600] bg-[#1C1D21] p-2.5 font-sans text-[10px] text-white shadow-2xl z-30 pointer-events-none animate-in fade-in zoom-in-95">
+                  <div className="hidden sm:block absolute -top-20 left-1/2 -translate-x-1/2 w-48 rounded-xl border border-[#F7A600] bg-[#1C1D21] p-2.5 font-sans text-[10px] text-white shadow-2xl z-30 pointer-events-none animate-in fade-in zoom-in-95">
                     <div className="font-bold text-[#F7A600]">BYBIT CONNECTED</div>
                     <div>Pair: {selectedPair}</div>
                     <div>Price: {current.exB.price}</div>
@@ -1971,7 +1986,7 @@ function PackagesPage() {
           </Reveal>
 
           {/* 6-Step Interactive 3D Flow */}
-          <div className="relative grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 sm:gap-5 lg:gap-7 items-stretch">
+          <div className="relative grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-5 lg:gap-7 items-stretch">
             {transactionFlowSteps.map((s, idx) => {
               const handleStepClick = () => {
                 if (s.target.startsWith('#')) {
@@ -1986,32 +2001,32 @@ function PackagesPage() {
                   <button
                     type="button"
                     onClick={handleStepClick}
-                    className="group relative flex h-full w-full flex-col items-center rounded-2xl border border-[#2E3036] bg-gradient-to-b from-[#1D1E21] via-[#16171A] to-[#111215] px-4 pt-4 pb-6 text-center shadow-[0_12px_32px_rgba(0,0,0,0.45)] transition-all duration-300 hover:-translate-y-1 hover:border-[#F7A600]/65 hover:shadow-[0_14px_36px_rgba(247,166,0,0.14)] overflow-hidden"
+                    className="group relative flex h-full w-full flex-col items-center rounded-2xl border border-[#2E3036] bg-gradient-to-b from-[#1D1E21] via-[#16171A] to-[#111215] px-3 pt-3 pb-4 sm:px-4 sm:pt-4 sm:pb-6 text-center shadow-[0_12px_32px_rgba(0,0,0,0.45)] transition-all duration-300 hover:-translate-y-1 hover:border-[#F7A600]/65 hover:shadow-[0_14px_36px_rgba(247,166,0,0.14)] overflow-hidden"
                   >
                     {/* Top Specular Hairline */}
                     <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent group-hover:via-[#F7A600]/65 transition-colors duration-300" />
 
                     {/* Bespoke 3D Glossy Step Icon */}
-                    <div className="relative flex h-24 sm:h-28 w-full items-center justify-center">
+                    <div className="relative flex h-20 sm:h-28 w-full items-center justify-center">
                       <img
                         src={s.image}
                         alt={s.title}
                         loading="lazy"
                         decoding="async"
-                        className="h-full w-full max-w-[148px] object-contain [mask-image:radial-gradient(ellipse_88%_86%_at_center,black_66%,transparent_100%)] [-webkit-mask-image:radial-gradient(ellipse_88%_86%_at_center,black_66%,transparent_100%)] transition-transform duration-300 group-hover:scale-[1.07] select-none pointer-events-none"
+                        className="h-full w-full max-w-[130px] sm:max-w-[148px] object-contain [mask-image:radial-gradient(ellipse_88%_86%_at_center,black_66%,transparent_100%)] [-webkit-mask-image:radial-gradient(ellipse_88%_86%_at_center,black_66%,transparent_100%)] transition-transform duration-300 group-hover:scale-[1.07] select-none pointer-events-none"
                       />
                     </div>
 
                     {/* Solid Orange Step Badge */}
-                    <div className="mt-2 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#F7A600] text-xs font-extrabold text-[#0D0E10] shadow-[0_0_16px_rgba(247,166,0,0.35)] transition-transform duration-300 group-hover:scale-105">
+                    <div className="mt-1.5 sm:mt-2 grid h-7 w-7 sm:h-8 sm:w-8 shrink-0 place-items-center rounded-full bg-[#F7A600] text-[11px] sm:text-xs font-extrabold text-[#0D0E10] shadow-[0_0_16px_rgba(247,166,0,0.35)] transition-transform duration-300 group-hover:scale-105">
                       {s.step}
                     </div>
 
                     {/* Title & Subtitle */}
-                    <h3 className="mt-3.5 text-[14px] sm:text-[15px] font-bold text-white leading-snug tracking-tight">
+                    <h3 className="mt-2.5 sm:mt-3.5 text-[13px] sm:text-[15px] font-bold text-white leading-snug tracking-tight">
                       {s.title}
                     </h3>
-                    <p className="mt-1.5 text-[11px] sm:text-xs text-[#A6A8B0] leading-relaxed">
+                    <p className="mt-1 sm:mt-1.5 text-[11px] sm:text-xs text-[#A6A8B0] leading-relaxed">
                       {s.desc}
                     </p>
                   </button>
@@ -2041,7 +2056,7 @@ function PackagesPage() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-xl overflow-y-auto"
+            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/85 p-3 sm:p-4 backdrop-blur-xl overflow-y-auto"
             onClick={() => setModalOpen(false)}
           >
             <motion.div
@@ -2050,7 +2065,7 @@ function PackagesPage() {
               exit={{ scale: 0.95, opacity: 0, y: 20 }}
               transition={{ duration: 0.3 }}
               onClick={(e) => e.stopPropagation()}
-              className="relative w-full max-w-xl overflow-hidden rounded-2xl border border-[#303136] bg-[#1C1D21] p-6 sm:p-8 shadow-2xl font-sans"
+              className="relative w-full max-w-xl max-h-[90dvh] overflow-y-auto rounded-2xl border border-[#303136] bg-[#1C1D21] p-5 sm:p-8 shadow-2xl font-sans"
             >
               {/* Close Button */}
               <button
@@ -2182,14 +2197,14 @@ function ContactPage() {
     <div className="min-h-screen bg-[#0D0E10] text-foreground font-sans selection:bg-primary selection:text-primary-foreground pb-20">
       
       {/* 🚀 1. HERO HEADER */}
-      <section className="relative overflow-hidden border-b border-border/60 bg-gradient-to-b from-[#0D0E10] via-[#0D0E10] to-[#0D0E10] py-12 lg:py-16">
+      <section className="relative overflow-hidden border-b border-border/60 bg-gradient-to-b from-[#0D0E10] via-[#0D0E10] to-[#0D0E10] py-10 sm:py-12 lg:py-16">
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[700px] h-[300px] bg-primary/10 blur-[100px] pointer-events-none rounded-full" />
 
-        <div className="relative z-10 mx-auto max-w-5xl px-5 text-center lg:px-8">
+        <div className="relative z-10 mx-auto max-w-5xl px-4 sm:px-5 text-center lg:px-8">
           <span className="font-sans text-xs font-semibold text-primary uppercase tracking-wider block mb-2">
             Support Desk
           </span>
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-foreground">
+          <h1 className="text-2xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-foreground">
             How can our team help you?
           </h1>
           <p className="mt-3 text-sm text-muted-foreground max-w-lg mx-auto leading-relaxed">
@@ -2199,10 +2214,10 @@ function ContactPage() {
       </section>
 
       {/* 📬 2. MAIN CONTENT CONTAINER */}
-      <section className="mx-auto max-w-6xl px-5 py-10 lg:py-16 lg:px-8 space-y-12">
+      <section className="mx-auto max-w-6xl px-4 sm:px-5 py-8 sm:py-10 lg:py-16 lg:px-8 space-y-10 sm:space-y-12">
 
         {/* Grid Layout: Left Channels + Right Form */}
-        <div className="grid gap-10 lg:grid-cols-[1fr_1.4fr] items-start">
+        <div className="grid gap-8 sm:gap-10 lg:grid-cols-[1fr_1.4fr] items-start">
           
           {/* Left Column: Direct Info */}
           <div className="space-y-6 font-sans">
@@ -2215,15 +2230,15 @@ function ContactPage() {
 
             <div className="space-y-3 font-sans">
               {/* Customer Support Email Card */}
-              <div className="group rounded-2xl border border-border/70 bg-card/40 p-4.5 transition-all hover:border-primary/50 hover:bg-card/80">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3.5">
+              <div className="group rounded-2xl border border-border/70 bg-card/40 p-4 sm:p-4.5 transition-all hover:border-primary/50 hover:bg-card/80">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-3 min-w-0">
                     <div className="rounded-xl bg-primary/10 p-2.5 text-primary shrink-0">
                       <Mail size={19} />
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <h4 className="text-xs font-bold text-foreground">Customer Support</h4>
-                      <a href="mailto:support@nexatraders.com" className="text-xs font-sans text-muted-foreground hover:text-primary transition-colors block mt-0.5" data-testid="link-contact-email">
+                      <a href="mailto:support@nexatraders.com" className="text-xs font-sans text-muted-foreground hover:text-primary transition-colors block mt-0.5 truncate" data-testid="link-contact-email">
                         support@nexatraders.com
                       </a>
                     </div>
@@ -2240,15 +2255,15 @@ function ContactPage() {
               </div>
 
               {/* Compliance Email Card */}
-              <div className="group rounded-2xl border border-border/70 bg-card/40 p-4.5 transition-all hover:border-primary/50 hover:bg-card/80">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3.5">
+              <div className="group rounded-2xl border border-border/70 bg-card/40 p-4 sm:p-4.5 transition-all hover:border-primary/50 hover:bg-card/80">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-3 min-w-0">
                     <div className="rounded-xl bg-primary/10 p-2.5 text-primary shrink-0">
                       <ShieldCheck size={19} />
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <h4 className="text-xs font-bold text-foreground">Legal & Compliance</h4>
-                      <a href="mailto:compliance@nexatraders.com" className="text-xs font-sans text-muted-foreground hover:text-primary transition-colors block mt-0.5" data-testid="link-contact-compliance">
+                      <a href="mailto:compliance@nexatraders.com" className="text-xs font-sans text-muted-foreground hover:text-primary transition-colors block mt-0.5 truncate" data-testid="link-contact-compliance">
                         compliance@nexatraders.com
                       </a>
                     </div>
@@ -2654,6 +2669,15 @@ function AuthPage({ mode }: { mode: 'login' | 'register' }) {
         activeSponsorCode
       );
 
+      // Establish HttpOnly signed server session cookie for secure OxaPay deposits
+      await establishServerOtpSession({
+        email: finalEmail,
+        otpCode: enteredOtp,
+        fullName: formattedName,
+        sponsorEmail: activeSponsorEmail,
+        sponsorCode: activeSponsorCode,
+      });
+
       if (userProfile?.referral_code) {
         localStorage.setItem(`nexa_ref_code_${finalEmail}`, userProfile.referral_code);
       }
@@ -2669,19 +2693,19 @@ function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   };
 
   return (
-    <div className="relative flex min-h-[calc(100dvh-72px)] items-center justify-center overflow-hidden px-5 py-16 font-sans">
+    <div className="relative flex min-h-[calc(100dvh-64px)] sm:min-h-[calc(100dvh-72px)] items-center justify-center overflow-hidden px-4 py-8 sm:px-5 sm:py-16 font-sans">
       <div className="absolute inset-0 grid-fade opacity-60" />
       <div className="relative w-full max-w-md">
-        <div className="mb-8 text-center">
+        <div className="mb-6 sm:mb-8 text-center">
           <Logo compact />
-          <h1 className="mt-8 text-3xl font-semibold tracking-[-.05em]">
+          <h1 className="mt-5 sm:mt-8 text-2xl sm:text-3xl font-semibold tracking-[-.04em]">
             {otpStep
               ? 'Security Verification'
               : isRegister
               ? 'Make room for better decisions.'
               : 'Welcome back to the signal.'}
           </h1>
-          <p className="mt-3 text-sm text-muted-foreground">
+          <p className="mt-2.5 sm:mt-3 text-xs sm:text-sm text-muted-foreground">
             {otpStep
               ? `Enter the 6-digit OTP sent to ${pendingUserData?.finalEmail || 'your email'}`
               : isRegister
@@ -2690,7 +2714,7 @@ function AuthPage({ mode }: { mode: 'login' | 'register' }) {
           </p>
         </div>
 
-        <div className="rounded-xl border border-border bg-card/85 p-6 shadow-2xl backdrop-blur sm:p-8 space-y-4">
+        <div className="rounded-xl border border-border bg-card/85 p-5 shadow-2xl backdrop-blur sm:p-8 space-y-4">
           
           {/* OTP STEP UI */}
           {otpStep ? (

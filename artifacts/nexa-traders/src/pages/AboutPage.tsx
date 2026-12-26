@@ -303,10 +303,10 @@ export function AboutPage() {
 
 
       {/* 🧠 4. WHAT IS AI CRYPTO ARBITRAGE? */}
-      <section className="relative overflow-hidden py-24 lg:py-32 bg-[#0D0E10] border-b border-[#303136] font-sans">
-        <div className="mx-auto max-w-7xl px-5 lg:px-8">
-          <div className="text-center max-w-3xl mx-auto mb-16">
-            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight text-foreground">
+      <section className="relative overflow-hidden py-14 sm:py-24 lg:py-32 bg-[#0D0E10] border-b border-[#303136] font-sans">
+        <div className="mx-auto max-w-7xl px-4 sm:px-5 lg:px-8">
+          <div className="text-center max-w-3xl mx-auto mb-10 sm:mb-16">
+            <h2 className="text-2xl sm:text-4xl lg:text-5xl font-black tracking-tight text-foreground">
               What Is AI Arbitrage Trading?
             </h2>
             <p className="mt-4 text-sm sm:text-base text-muted-foreground leading-relaxed">
@@ -363,7 +363,7 @@ export function AboutPage() {
             {/* Subtle top glass rim sheen */}
             <div className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-white/30 to-transparent" />
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-4">
               {[
                 {
                   value: '18',
@@ -413,7 +413,7 @@ export function AboutPage() {
                 return (
                   <div
                     key={idx}
-                    className="group relative overflow-hidden rounded-2xl border border-white/[0.12] bg-gradient-to-br from-white/[0.08] via-white/[0.03] to-white/[0.01] p-5 sm:p-6 backdrop-blur-2xl shadow-[0_12px_32px_rgba(0,0,0,0.38),inset_0_1px_0_rgba(255,255,255,0.16)] transition-all duration-300 hover:-translate-y-1 hover:border-primary/50 hover:from-white/[0.11] hover:via-primary/[0.05] hover:to-white/[0.02] hover:shadow-[0_18px_42px_rgba(0,0,0,0.5),0_0_28px_rgba(247,166,0,0.16),inset_0_1px_0_rgba(255,255,255,0.24)] flex flex-col justify-between"
+                    className="group relative overflow-hidden rounded-2xl border border-white/[0.12] bg-gradient-to-br from-white/[0.08] via-white/[0.03] to-white/[0.01] p-3.5 sm:p-6 backdrop-blur-2xl shadow-[0_12px_32px_rgba(0,0,0,0.38),inset_0_1px_0_rgba(255,255,255,0.16)] transition-all duration-300 hover:-translate-y-1 hover:border-primary/50 hover:from-white/[0.11] hover:via-primary/[0.05] hover:to-white/[0.02] hover:shadow-[0_18px_42px_rgba(0,0,0,0.5),0_0_28px_rgba(247,166,0,0.16),inset_0_1px_0_rgba(255,255,255,0.24)] flex flex-col justify-between"
                   >
                     {/* Specular Top Edge Glass Reflection */}
                     <div className="pointer-events-none absolute inset-x-4 top-0 h-px bg-gradient-to-r from-transparent via-white/30 to-transparent transition-colors duration-300 group-hover:via-primary/70" />
@@ -421,25 +421,25 @@ export function AboutPage() {
                     <div className="pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full bg-[radial-gradient(circle,rgba(247,166,0,0.14)_0%,transparent_70%)] opacity-50 transition-opacity duration-300 group-hover:opacity-100" />
 
                     <div className="relative z-10">
-                      <div className="flex items-center justify-between mb-5">
-                        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#303136] bg-white/[0.05] px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-muted-foreground backdrop-blur-md group-hover:border-primary/35 group-hover:text-primary transition-colors">
+                      <div className="flex items-center justify-between mb-3 sm:mb-5">
+                        <span className="inline-flex items-center gap-1 rounded-full border border-[#303136] bg-white/[0.05] px-2 sm:px-2.5 py-0.5 sm:py-1 font-mono text-[9px] sm:text-[10px] font-semibold uppercase tracking-wider text-muted-foreground backdrop-blur-md group-hover:border-primary/35 group-hover:text-primary transition-colors">
                           0{idx + 1} · Metric
                         </span>
-                        <div className="rounded-xl border border-[#303136] bg-white/[0.07] p-2.5 text-foreground/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] backdrop-blur-md transition-all duration-300 group-hover:border-primary/45 group-hover:bg-primary/15 group-hover:text-primary group-hover:shadow-[0_0_16px_rgba(247,166,0,0.16)]">
-                          <IconComponent size={16} />
+                        <div className="rounded-lg sm:rounded-xl border border-[#303136] bg-white/[0.07] p-1.5 sm:p-2.5 text-foreground/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] backdrop-blur-md transition-all duration-300 group-hover:border-primary/45 group-hover:bg-primary/15 group-hover:text-primary group-hover:shadow-[0_0_16px_rgba(247,166,0,0.16)]">
+                          <IconComponent size={15} />
                         </div>
                       </div>
 
-                      <p className="text-3xl sm:text-4xl font-black text-foreground tracking-tight tabular-nums font-sans transition-colors duration-300 group-hover:text-primary">
+                      <p className="text-2xl sm:text-4xl font-black text-foreground tracking-tight tabular-nums font-sans transition-colors duration-300 group-hover:text-primary">
                         <AnimatedNumber value={stat.value} prefix={stat.prefix} suffix={stat.suffix} />
                       </p>
 
-                      <div className="my-3.5 h-px w-full bg-gradient-to-r from-white/15 via-white/[0.06] to-transparent group-hover:from-primary/40 transition-colors duration-300" />
+                      <div className="my-2.5 sm:my-3.5 h-px w-full bg-gradient-to-r from-white/15 via-white/[0.06] to-transparent group-hover:from-primary/40 transition-colors duration-300" />
 
-                      <h3 className="text-sm font-bold text-foreground tracking-tight">{stat.title}</h3>
+                      <h3 className="text-xs sm:text-sm font-bold text-foreground tracking-tight">{stat.title}</h3>
                     </div>
 
-                    <p className="relative z-10 mt-2 text-xs text-muted-foreground/90 leading-relaxed">
+                    <p className="relative z-10 mt-1.5 sm:mt-2 text-[11px] sm:text-xs text-muted-foreground/90 leading-relaxed">
                       {stat.desc}
                     </p>
                   </div>
@@ -451,34 +451,34 @@ export function AboutPage() {
       </section>
 
       {/* 🚀 11. UPCOMING PRODUCTS */}
-      <section className="relative overflow-hidden py-20 sm:py-24 lg:py-28 font-sans border-b border-[#303136] bg-[#0D0E10]">
+      <section className="relative overflow-hidden py-14 sm:py-24 lg:py-28 font-sans border-b border-[#303136] bg-[#0D0E10]">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-3xl mx-auto mb-12 sm:mb-16">
-            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight text-white">
+          <div className="text-center max-w-3xl mx-auto mb-10 sm:mb-16">
+            <h2 className="text-2xl sm:text-4xl lg:text-5xl font-black tracking-tight text-white">
               Upcoming Products
             </h2>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-7">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6 lg:gap-7">
             {/* Product 1 — Spot Marketplace */}
-            <div className="group relative flex flex-col sm:flex-row items-center justify-between gap-6 rounded-2xl border border-[#F7A600]/45 bg-gradient-to-br from-[#16171A] via-[#121316] to-[#0E0F12] p-6 sm:p-8 shadow-[0_12px_36px_rgba(0,0,0,0.45)] transition-all duration-300 hover:border-[#F7A600]/80 hover:shadow-[0_14px_40px_rgba(247,166,0,0.12)] overflow-hidden">
+            <div className="group relative flex flex-col sm:flex-row items-center justify-between gap-5 sm:gap-6 rounded-2xl border border-[#F7A600]/45 bg-gradient-to-br from-[#16171A] via-[#121316] to-[#0E0F12] p-5 sm:p-8 shadow-[0_12px_36px_rgba(0,0,0,0.45)] transition-all duration-300 hover:border-[#F7A600]/80 hover:shadow-[0_14px_40px_rgba(247,166,0,0.12)] overflow-hidden">
               {/* Top Hairline & Subtle Warm Corner Glow */}
               <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#F7A600]/50 to-transparent" />
               <div className="pointer-events-none absolute -bottom-16 -right-12 h-48 w-48 rounded-full bg-[#F7A600]/12 blur-[70px]" />
 
-              <div className="relative z-10 flex flex-col items-start text-left sm:max-w-[53%]">
+              <div className="relative z-10 flex flex-col items-center sm:items-start text-center sm:text-left sm:max-w-[53%]">
                 <span className="inline-flex items-center rounded-full border border-[#F7A600]/60 bg-[#F7A600]/12 px-3.5 py-1 font-sans text-[11px] font-semibold text-[#F7A600]">
                   Coming Soon
                 </span>
-                <h3 className="mt-4 text-2xl sm:text-[26px] font-extrabold text-white tracking-tight leading-snug">
+                <h3 className="mt-3.5 sm:mt-4 text-xl sm:text-[26px] font-extrabold text-white tracking-tight leading-snug">
                   Spot Marketplace
                 </h3>
-                <p className="mt-3 text-xs sm:text-sm text-[#A6A8B0] leading-relaxed">
+                <p className="mt-2.5 sm:mt-3 text-xs sm:text-sm text-[#A6A8B0] leading-relaxed">
                   A dedicated marketplace experience designed for spot digital asset trading within the Nexa Traders ecosystem.
                 </p>
               </div>
 
-              <div className="relative z-10 flex shrink-0 items-center justify-center w-[210px] sm:w-[215px] md:w-[230px] aspect-[11/10]">
+              <div className="relative z-10 flex shrink-0 items-center justify-center w-[190px] sm:w-[215px] md:w-[230px] aspect-[11/10]">
                 <img
                   src="/upcoming-spot-marketplace.png"
                   alt="Spot Marketplace 3D Trading Terminal"
@@ -490,24 +490,24 @@ export function AboutPage() {
             </div>
 
             {/* Product 2 — AI Perpetual Futures */}
-            <div className="group relative flex flex-col sm:flex-row items-center justify-between gap-6 rounded-2xl border border-[#20B26C]/45 bg-gradient-to-br from-[#16171A] via-[#121316] to-[#0E0F12] p-6 sm:p-8 shadow-[0_12px_36px_rgba(0,0,0,0.45)] transition-all duration-300 hover:border-[#20B26C]/80 hover:shadow-[0_14px_40px_rgba(32,178,108,0.12)] overflow-hidden">
+            <div className="group relative flex flex-col sm:flex-row items-center justify-between gap-5 sm:gap-6 rounded-2xl border border-[#20B26C]/45 bg-gradient-to-br from-[#16171A] via-[#121316] to-[#0E0F12] p-5 sm:p-8 shadow-[0_12px_36px_rgba(0,0,0,0.45)] transition-all duration-300 hover:border-[#20B26C]/80 hover:shadow-[0_14px_40px_rgba(32,178,108,0.12)] overflow-hidden">
               {/* Top Hairline & Subtle Emerald Corner Glow */}
               <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#20B26C]/50 to-transparent" />
               <div className="pointer-events-none absolute -bottom-16 -right-12 h-48 w-48 rounded-full bg-[#20B26C]/12 blur-[70px]" />
 
-              <div className="relative z-10 flex flex-col items-start text-left sm:max-w-[53%]">
+              <div className="relative z-10 flex flex-col items-center sm:items-start text-center sm:text-left sm:max-w-[53%]">
                 <span className="inline-flex items-center rounded-full border border-[#20B26C]/60 bg-[#20B26C]/12 px-3.5 py-1 font-sans text-[11px] font-semibold text-[#20B26C]">
                   Coming Soon
                 </span>
-                <h3 className="mt-4 text-2xl sm:text-[26px] font-extrabold text-white tracking-tight leading-snug">
+                <h3 className="mt-3.5 sm:mt-4 text-xl sm:text-[26px] font-extrabold text-white tracking-tight leading-snug">
                   AI Perpetual Futures
                 </h3>
-                <p className="mt-3 text-xs sm:text-sm text-[#A6A8B0] leading-relaxed">
+                <p className="mt-2.5 sm:mt-3 text-xs sm:text-sm text-[#A6A8B0] leading-relaxed">
                   An advanced trading environment focused on AI-assisted perpetual futures infrastructure.
                 </p>
               </div>
 
-              <div className="relative z-10 flex shrink-0 items-center justify-center w-[210px] sm:w-[215px] md:w-[230px] aspect-[11/10]">
+              <div className="relative z-10 flex shrink-0 items-center justify-center w-[190px] sm:w-[215px] md:w-[230px] aspect-[11/10]">
                 <img
                   src="/upcoming-ai-futures.png"
                   alt="AI Perpetual Futures 3D Neural Core"
@@ -523,13 +523,13 @@ export function AboutPage() {
 
 
       {/* 📱 12. MOBILE APP ECOSYSTEM */}
-      <section className="relative overflow-hidden py-20 sm:py-24 lg:py-28 bg-[#0D0E10] border-b border-[#303136] font-sans">
+      <section className="relative overflow-hidden py-14 sm:py-24 lg:py-28 bg-[#0D0E10] border-b border-[#303136] font-sans">
         {/* Background Ambient Glow */}
         <div className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[820px] h-[420px] bg-[radial-gradient(ellipse_at_center,rgba(247,166,0,0.08)_0%,rgba(32,178,108,0.06)_50%,transparent_75%)] blur-[110px] rounded-full" />
 
         <div className="relative z-10 mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-2xl mx-auto mb-12 sm:mb-14">
-            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight text-white">
+          <div className="text-center max-w-2xl mx-auto mb-10 sm:mb-14">
+            <h2 className="text-2xl sm:text-4xl lg:text-5xl font-black tracking-tight text-white">
               Nexa Traders. Wherever You Trade.
             </h2>
             <p className="mt-3 text-sm sm:text-base text-[#A6A8B0] max-w-xl mx-auto leading-relaxed">
@@ -810,12 +810,12 @@ export function AboutPage() {
 
 
       {/* 👁️ 14. OUR VISION */}
-      <section className="relative overflow-hidden py-24 lg:py-32 bg-[#0D0E10] border-b border-[#303136] font-sans">
-        <div className="mx-auto max-w-4xl px-5 text-center lg:px-8">
-          <h2 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight text-foreground leading-tight">
+      <section className="relative overflow-hidden py-14 sm:py-24 lg:py-32 bg-[#0D0E10] border-b border-[#303136] font-sans">
+        <div className="mx-auto max-w-4xl px-4 sm:px-5 text-center lg:px-8">
+          <h2 className="text-2xl sm:text-5xl lg:text-6xl font-black tracking-tight text-foreground leading-tight">
             Making Crypto Markets More Intelligent.
           </h2>
-          <p className="mt-6 text-sm sm:text-base text-muted-foreground leading-relaxed max-w-2xl mx-auto">
+          <p className="mt-4 sm:mt-6 text-sm sm:text-base text-muted-foreground leading-relaxed max-w-2xl mx-auto">
             Our vision is to build an intelligent trading infrastructure where advanced technology, real-time market intelligence and connected global liquidity work together to create a smarter digital asset trading experience.
           </p>
         </div>

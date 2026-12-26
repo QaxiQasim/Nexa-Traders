@@ -1,3 +1,5 @@
+import { createOtpChallenge } from './_lib/auth.js';
+
 export default async function handler(req, res) {
   // CORS Headers
   res.setHeader('Access-Control-Allow-Credentials', 'true');
@@ -90,7 +92,13 @@ export default async function handler(req, res) {
     const data = await response.json();
 
     if (response.ok && data.id) {
-      return res.status(200).json({ success: true, id: data.id });
+      let otpToken = null;
+      try {
+        otpToken = createOtpChallenge({ email: cleanEmail, otpCode });
+      } catch {
+        otpToken = null;
+      }
+      return res.status(200).json({ success: true, id: data.id, otpToken });
     } else {
       console.error('Resend API Error:', data);
       return res.status(500).json({ error: data.message || 'Resend API error sending email.' });

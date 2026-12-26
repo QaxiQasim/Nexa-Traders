@@ -148,6 +148,20 @@
     font: inherit;
     transition-duration: 200ms;
   }
+  button, a {
+    touch-action: manipulation;
+  }
+  .overflow-x-auto {
+    -webkit-overflow-scrolling: touch;
+  }
+  footer {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  @media (max-width: 639px) {
+    input, textarea, select {
+      font-size: 16px;
+    }
+  }
   input:focus-visible, textarea:focus-visible, select:focus-visible {
     border-color: var(--nx-primary);
     outline: none;
