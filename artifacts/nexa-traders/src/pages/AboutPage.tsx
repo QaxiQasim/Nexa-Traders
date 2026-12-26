@@ -446,58 +446,70 @@ export function AboutPage() {
       </section>
 
       {/* 🚀 11. UPCOMING PRODUCTS */}
-      <section className="relative overflow-hidden py-24 lg:py-32 font-sans border-b border-[#303136]">
-        <div className="mx-auto max-w-7xl px-5 lg:px-8">
-          <div className="text-center max-w-3xl mx-auto mb-16">
-            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight text-foreground">
+      <section className="relative overflow-hidden py-20 sm:py-24 lg:py-28 font-sans border-b border-[#303136] bg-[#0D0E10]">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+          <div className="text-center max-w-3xl mx-auto mb-12 sm:mb-16">
+            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight text-white">
               Upcoming Products
             </h2>
           </div>
 
-          <div className="grid md:grid-cols-2 gap-8 max-w-5xl mx-auto">
-            {/* Product 1 */}
-            <div className="rounded-3xl border border-primary/40 bg-gradient-to-b from-[#1C1D21] to-[#17181C] p-8 backdrop-blur-2xl flex flex-col justify-between shadow-2xl relative overflow-hidden">
-              <div>
-                <span className="font-sans text-xs text-primary font-bold block">01</span>
-                <h3 className="text-2xl font-extrabold text-foreground mt-2">Spot Marketplace</h3>
-                <span className="inline-block mt-2 rounded-full bg-primary/20 border border-primary/50 px-3 py-1 font-sans text-[10px] font-bold text-primary">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-7">
+            {/* Product 1 — Spot Marketplace */}
+            <div className="group relative flex flex-col sm:flex-row items-center justify-between gap-6 rounded-2xl border border-[#F7A600]/45 bg-gradient-to-br from-[#16171A] via-[#121316] to-[#0E0F12] p-6 sm:p-8 shadow-[0_12px_36px_rgba(0,0,0,0.45)] transition-all duration-300 hover:border-[#F7A600]/80 hover:shadow-[0_14px_40px_rgba(247,166,0,0.12)] overflow-hidden">
+              {/* Top Hairline & Subtle Warm Corner Glow */}
+              <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#F7A600]/50 to-transparent" />
+              <div className="pointer-events-none absolute -bottom-16 -right-12 h-48 w-48 rounded-full bg-[#F7A600]/12 blur-[70px]" />
+
+              <div className="relative z-10 flex flex-col items-start text-left sm:max-w-[53%]">
+                <span className="inline-flex items-center rounded-full border border-[#F7A600]/60 bg-[#F7A600]/12 px-3.5 py-1 font-sans text-[11px] font-semibold text-[#F7A600]">
                   Coming Soon
                 </span>
-                <p className="mt-4 text-xs text-muted-foreground leading-relaxed">
+                <h3 className="mt-4 text-2xl sm:text-[26px] font-extrabold text-white tracking-tight leading-snug">
+                  Spot Marketplace
+                </h3>
+                <p className="mt-3 text-xs sm:text-sm text-[#A6A8B0] leading-relaxed">
                   A dedicated marketplace experience designed for spot digital asset trading within the Nexa Traders ecosystem.
                 </p>
               </div>
 
-              <div className="mt-8 font-sans">
-                <button
-                  disabled
-                  className="w-full rounded-2xl border border-[#303136] bg-white/[0.05] py-3.5 font-sans text-xs font-semibold text-muted-foreground cursor-not-allowed opacity-80"
-                >
-                  Explore Coming Soon
-                </button>
+              <div className="relative z-10 flex shrink-0 items-center justify-center w-[210px] sm:w-[215px] md:w-[230px] aspect-[11/10]">
+                <img
+                  src="/upcoming-spot-marketplace.png"
+                  alt="Spot Marketplace 3D Trading Terminal"
+                  loading="lazy"
+                  decoding="async"
+                  className="h-full w-full object-contain mix-blend-lighten [mask-image:radial-gradient(ellipse_92%_90%_at_center,black_68%,transparent_100%)] [-webkit-mask-image:radial-gradient(ellipse_92%_90%_at_center,black_68%,transparent_100%)] transition-transform duration-500 ease-out group-hover:scale-105 select-none pointer-events-none"
+                />
               </div>
             </div>
 
-            {/* Product 2 */}
-            <div className="rounded-3xl border border-[#20B26C]/40 bg-gradient-to-b from-[#1C1D21] to-[#17181C] p-8 backdrop-blur-2xl flex flex-col justify-between shadow-2xl relative overflow-hidden">
-              <div>
-                <span className="font-sans text-xs text-[#20B26C] font-bold block">02</span>
-                <h3 className="text-2xl font-extrabold text-foreground mt-2">AI Perpetual Futures</h3>
-                <span className="inline-block mt-2 rounded-full bg-[#20B26C]/20 border border-[#20B26C]/50 px-3 py-1 font-sans text-[10px] font-bold text-[#20B26C]">
+            {/* Product 2 — AI Perpetual Futures */}
+            <div className="group relative flex flex-col sm:flex-row items-center justify-between gap-6 rounded-2xl border border-[#20B26C]/45 bg-gradient-to-br from-[#16171A] via-[#121316] to-[#0E0F12] p-6 sm:p-8 shadow-[0_12px_36px_rgba(0,0,0,0.45)] transition-all duration-300 hover:border-[#20B26C]/80 hover:shadow-[0_14px_40px_rgba(32,178,108,0.12)] overflow-hidden">
+              {/* Top Hairline & Subtle Emerald Corner Glow */}
+              <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#20B26C]/50 to-transparent" />
+              <div className="pointer-events-none absolute -bottom-16 -right-12 h-48 w-48 rounded-full bg-[#20B26C]/12 blur-[70px]" />
+
+              <div className="relative z-10 flex flex-col items-start text-left sm:max-w-[53%]">
+                <span className="inline-flex items-center rounded-full border border-[#20B26C]/60 bg-[#20B26C]/12 px-3.5 py-1 font-sans text-[11px] font-semibold text-[#20B26C]">
                   Coming Soon
                 </span>
-                <p className="mt-4 text-xs text-muted-foreground leading-relaxed">
+                <h3 className="mt-4 text-2xl sm:text-[26px] font-extrabold text-white tracking-tight leading-snug">
+                  AI Perpetual Futures
+                </h3>
+                <p className="mt-3 text-xs sm:text-sm text-[#A6A8B0] leading-relaxed">
                   An advanced trading environment focused on AI-assisted perpetual futures infrastructure.
                 </p>
               </div>
 
-              <div className="mt-8 font-sans">
-                <button
-                  disabled
-                  className="w-full rounded-2xl border border-[#303136] bg-white/[0.05] py-3.5 font-sans text-xs font-semibold text-muted-foreground cursor-not-allowed opacity-80"
-                >
-                  Coming Soon
-                </button>
+              <div className="relative z-10 flex shrink-0 items-center justify-center w-[210px] sm:w-[215px] md:w-[230px] aspect-[11/10]">
+                <img
+                  src="/upcoming-ai-futures.png"
+                  alt="AI Perpetual Futures 3D Neural Core"
+                  loading="lazy"
+                  decoding="async"
+                  className="h-full w-full object-contain mix-blend-lighten [mask-image:radial-gradient(ellipse_92%_90%_at_center,black_68%,transparent_100%)] [-webkit-mask-image:radial-gradient(ellipse_92%_90%_at_center,black_68%,transparent_100%)] transition-transform duration-500 ease-out group-hover:scale-105 select-none pointer-events-none"
+                />
               </div>
             </div>
           </div>
