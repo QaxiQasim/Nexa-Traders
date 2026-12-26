@@ -1013,102 +1013,202 @@ function WhatIsCryptoArbitrageSection() {
         </Reveal>
 
         <Reveal delay={0.14}>
-          <div className="mt-6 sm:mt-10 rounded-2xl border border-border/80 bg-[#17181C]/90 p-4 sm:p-8 lg:p-10 shadow-2xl backdrop-blur-xl relative">
-            <div className="grid gap-4 sm:gap-8 lg:grid-cols-[1fr_1.1fr_1fr] items-center">
+          <div className="relative mt-6 sm:mt-10 rounded-3xl border border-[#F7A600]/45 bg-[#0A0B0D] px-4 py-7 sm:px-8 sm:py-10 lg:px-10 lg:py-11 shadow-[0_0_65px_rgba(247,166,0,0.09)]">
+            {/* Clipped Decorative Layer: Top Specular Rim, Radial Glow & Bottom Golden Particle Waves */}
+            <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-3xl" aria-hidden="true">
+              {/* Top Specular Gold Hairline */}
+              <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#F7A600]/75 to-transparent" />
+              {/* Center Top Ambient Orange Glow */}
+              <div className="absolute -top-16 left-1/2 -translate-x-1/2 h-56 w-[460px] rounded-full bg-[#F7A600]/12 blur-[85px]" />
+              {/* Subtle Corner Warmth */}
+              <div className="absolute bottom-0 left-0 h-36 w-72 rounded-full bg-[#F7A600]/8 blur-[70px]" />
+              <div className="absolute bottom-0 right-0 h-36 w-72 rounded-full bg-[#F7A600]/8 blur-[70px]" />
+
+              {/* Sweeping Golden Particle-Wave Horizon (Bottom Edge) */}
+              <svg
+                viewBox="0 0 1200 120"
+                preserveAspectRatio="none"
+                className="absolute inset-x-0 bottom-0 h-20 sm:h-28 w-full opacity-80"
+              >
+                <defs>
+                  <linearGradient id="nexaWaveGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stopColor="#F7A600" stopOpacity="0.12" />
+                    <stop offset="22%" stopColor="#F7A600" stopOpacity="0.75" />
+                    <stop offset="50%" stopColor="#F7A600" stopOpacity="0.18" />
+                    <stop offset="78%" stopColor="#F7A600" stopOpacity="0.75" />
+                    <stop offset="100%" stopColor="#F7A600" stopOpacity="0.12" />
+                  </linearGradient>
+                  <linearGradient id="nexaWaveSoft" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stopColor="#FFB800" stopOpacity="0.05" />
+                    <stop offset="25%" stopColor="#FFB800" stopOpacity="0.45" />
+                    <stop offset="50%" stopColor="#FFB800" stopOpacity="0.08" />
+                    <stop offset="75%" stopColor="#FFB800" stopOpacity="0.45" />
+                    <stop offset="100%" stopColor="#FFB800" stopOpacity="0.05" />
+                  </linearGradient>
+                </defs>
+                {/* Layered Dotted Particle Wave Strands */}
+                <path d="M0,74 C110,110 210,36 330,72 C450,108 540,94 600,90 C660,86 760,108 880,68 C995,30 1095,104 1200,66" fill="none" stroke="url(#nexaWaveGrad)" strokeWidth="2.2" strokeDasharray="2 7" strokeLinecap="round" />
+                <path d="M0,84 C115,116 218,46 338,80 C455,112 545,98 600,95 C660,92 765,112 885,76 C1000,40 1100,110 1200,76" fill="none" stroke="url(#nexaWaveGrad)" strokeWidth="1.9" strokeDasharray="2 6" strokeLinecap="round" />
+                <path d="M0,94 C120,122 225,58 345,88 C460,116 548,104 600,101 C660,98 770,116 890,85 C1005,52 1105,116 1200,86" fill="none" stroke="url(#nexaWaveSoft)" strokeWidth="1.6" strokeDasharray="1.8 6.5" strokeLinecap="round" />
+                <path d="M0,104 C128,124 232,70 352,96 C468,120 552,110 600,107 C660,104 776,120 896,94 C1012,64 1110,120 1200,96" fill="none" stroke="url(#nexaWaveSoft)" strokeWidth="1.4" strokeDasharray="1.5 7" strokeLinecap="round" />
+                <path d="M0,64 C105,100 202,26 322,64 C442,102 536,88 600,84 C664,80 755,102 874,60 C990,22 1090,94 1200,58" fill="none" stroke="url(#nexaWaveSoft)" strokeWidth="1.3" strokeDasharray="1.5 8" strokeLinecap="round" />
+              </svg>
+
+              {/* Connecting Golden Circuit Traces & Directional Flow Arrows (Desktop) */}
+              <svg
+                viewBox="0 0 1200 220"
+                preserveAspectRatio="none"
+                className="hidden lg:block absolute inset-x-0 top-[28px] h-[196px] w-full"
+              >
+                <defs>
+                  <linearGradient id="circuitBusLeft" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stopColor="#F7A600" stopOpacity="0.7" />
+                    <stop offset="100%" stopColor="#FFB800" stopOpacity="1" />
+                  </linearGradient>
+                  <linearGradient id="circuitBusRight" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stopColor="#FFB800" stopOpacity="1" />
+                    <stop offset="100%" stopColor="#F7A600" stopOpacity="0.7" />
+                  </linearGradient>
+                  <filter id="circuitGlow" x="-20%" y="-20%" width="140%" height="140%">
+                    <feGaussianBlur stdDeviation="2.5" result="blur" />
+                    <feMerge>
+                      <feMergeNode in="blur" />
+                      <feMergeNode in="SourceGraphic" />
+                    </feMerge>
+                  </filter>
+                </defs>
+
+                {/* LEFT CIRCUIT CLUSTER (Market A -> Arbitrage Engine) */}
+                {/* Fine upper branch */}
+                <path d="M290,74 L375,74 L405,48 L470,48" fill="none" stroke="#F7A600" strokeOpacity="0.38" strokeWidth="1.2" />
+                <circle cx="318" cy="74" r="2.2" fill="#F7A600" opacity="0.8" />
+                <circle cx="445" cy="48" r="2.4" fill="#FFB800" filter="url(#circuitGlow)" />
+                {/* Fine middle-upper branch */}
+                <path d="M350,94 L402,94 L426,74 L495,74" fill="none" stroke="#F7A600" strokeOpacity="0.3" strokeWidth="1" />
+                {/* Main glowing power bus with flow arrow -> */}
+                <path d="M356,118 L400,118 L428,96 L515,96" fill="none" stroke="url(#circuitBusLeft)" strokeWidth="2.2" filter="url(#circuitGlow)" />
+                <polygon points="462,89 476,96 462,103 465,96" fill="#FFB800" filter="url(#circuitGlow)" />
+                {/* Fine lower branches */}
+                <path d="M356,144 L412,144 L434,124 L505,124" fill="none" stroke="#F7A600" strokeOpacity="0.35" strokeWidth="1.1" />
+                <circle cx="408" cy="144" r="2" fill="#F7A600" opacity="0.75" />
+                <path d="M360,166 L422,166 L448,144 L510,144" fill="none" stroke="#F7A600" strokeOpacity="0.22" strokeWidth="1" />
+
+                {/* RIGHT CIRCUIT CLUSTER (Arbitrage Engine -> Market B) */}
+                {/* Fine upper branch */}
+                <path d="M730,48 L795,48 L825,74 L910,74" fill="none" stroke="#F7A600" strokeOpacity="0.38" strokeWidth="1.2" />
+                <circle cx="755" cy="48" r="2.4" fill="#FFB800" filter="url(#circuitGlow)" />
+                <circle cx="882" cy="74" r="2.2" fill="#F7A600" opacity="0.8" />
+                {/* Fine middle-upper branch */}
+                <path d="M705,74 L774,74 L798,94 L850,94" fill="none" stroke="#F7A600" strokeOpacity="0.3" strokeWidth="1" />
+                {/* Main glowing power bus with flow arrow -> */}
+                <path d="M685,96 L772,96 L800,118 L844,118" fill="none" stroke="url(#circuitBusRight)" strokeWidth="2.2" filter="url(#circuitGlow)" />
+                <polygon points="738,89 752,96 738,103 741,96" fill="#FFB800" filter="url(#circuitGlow)" />
+                {/* Fine lower branches */}
+                <path d="M695,124 L766,124 L788,144 L844,144" fill="none" stroke="#F7A600" strokeOpacity="0.35" strokeWidth="1.1" />
+                <circle cx="792" cy="144" r="2" fill="#F7A600" opacity="0.75" />
+                <path d="M690,144 L752,144 L778,166 L840,166" fill="none" stroke="#F7A600" strokeOpacity="0.22" strokeWidth="1" />
+              </svg>
+            </div>
+
+            <div className="relative z-10 grid gap-6 lg:grid-cols-[1fr_1.18fr_1fr] lg:gap-10 items-center">
 
               {/* LEFT — EXCHANGE A (BINANCE) */}
               <div
                 onMouseEnter={() => setHoveredTarget('exA')}
                 onMouseLeave={() => setHoveredTarget(null)}
-                className={`relative rounded-xl border p-5 transition-all duration-300 ${
+                className={`relative rounded-2xl border bg-gradient-to-b from-[#1B1712]/95 via-[#131417]/95 to-[#0E0F12]/95 p-5 sm:p-6 transition-all duration-300 ${
                   activeStep === 0 || hoveredTarget === 'exA'
-                    ? 'border-primary bg-primary/10 shadow-[0_0_30px_rgba(247,166,0,0.16)] ring-1 ring-primary/50'
-                    : 'border-border/80 bg-card/80 hover:border-primary/50'
+                    ? 'border-[#F7A600]/85 shadow-[0_0_34px_rgba(247,166,0,0.22)] ring-1 ring-[#F7A600]/45'
+                    : 'border-[#F7A600]/50 shadow-[0_0_24px_rgba(247,166,0,0.1)] hover:border-[#F7A600]/75'
                 }`}
               >
-                <div className="flex items-center justify-between border-b border-border/60 pb-3">
-                  <div className="flex items-center gap-2">
-                    <span className="h-2.5 w-2.5 rounded-full bg-accent animate-pulse-signal" />
-                    <span className="font-sans text-[10px] font-bold uppercase tracking-wider text-accent">MARKET A</span>
+                <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#F7A600]/80 to-transparent" />
+
+                <div className="flex items-center justify-between border-b border-white/10 pb-3.5">
+                  <div className="flex items-center gap-2.5">
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#20B26C] shadow-[0_0_10px_rgba(32,178,108,0.8)] animate-pulse-signal" />
+                    <span className="font-sans text-xs font-extrabold uppercase tracking-wider text-[#20B26C]">MARKET A</span>
                   </div>
-                  <span className="font-sans text-xs text-muted-foreground font-semibold">BINANCE</span>
+                  <span className="font-sans text-xs font-bold uppercase tracking-wider text-white/90">BINANCE</span>
                 </div>
 
-                <div className="mt-4">
-                  <span className="font-sans text-xs text-muted-foreground">{selectedPair}</span>
-                  <div className="mt-1 font-sans text-3xl font-extrabold text-foreground tracking-tight">
+                <div className="mt-5">
+                  <span className="font-sans text-xs font-medium text-[#A6A8B0]">{selectedPair}</span>
+                  <div className="mt-1.5 font-sans text-3xl sm:text-[34px] font-extrabold text-white tracking-tight tabular-nums leading-none">
                     {current.exA.price}
                   </div>
                 </div>
 
-                <div className="mt-4 grid grid-cols-2 gap-2 border-t border-border/60 pt-3 font-sans text-[10px] text-muted-foreground">
-                  <div>Bid: <strong className="text-foreground">{current.exA.bid}</strong></div>
-                  <div>Ask: <strong className="text-foreground">{current.exA.ask}</strong></div>
-                  <div className="col-span-2">Liquidity: <strong className="text-accent">High</strong></div>
+                <div className="mt-5 pt-3.5 border-t border-white/10 font-sans text-xs text-[#A6A8B0] space-y-2">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <span>Bid: <strong className="text-white font-bold tabular-nums">{current.exA.bid}</strong></span>
+                    <span className="text-white/20" aria-hidden="true">|</span>
+                    <span>Ask: <strong className="text-white font-bold tabular-nums">{current.exA.ask}</strong></span>
+                  </div>
+                  <div>
+                    Liquidity: <strong className="text-[#20B26C] font-bold">High</strong>
+                  </div>
                 </div>
 
                 {hoveredTarget === 'exA' && (
-                  <div className="absolute -top-16 left-1/2 -translate-x-1/2 w-48 rounded-lg border border-primary bg-[#1C1D21] p-2.5 font-sans text-[9px] text-foreground shadow-2xl z-30 pointer-events-none animate-in fade-in zoom-in-95">
-                    <div className="font-bold text-primary">BINANCE CONNECTED</div>
+                  <div className="absolute -top-20 left-1/2 -translate-x-1/2 w-48 rounded-xl border border-[#F7A600] bg-[#1C1D21] p-2.5 font-sans text-[10px] text-white shadow-2xl z-30 pointer-events-none animate-in fade-in zoom-in-95">
+                    <div className="font-bold text-[#F7A600]">BINANCE CONNECTED</div>
                     <div>Pair: {selectedPair}</div>
                     <div>Price: {current.exA.price}</div>
                     <div>24H Vol: {current.exA.volume}</div>
-                    <div className="text-accent">Status: Active Stream</div>
+                    <div className="text-[#20B26C]">Status: Active Stream</div>
                   </div>
                 )}
               </div>
 
-              {/* CENTER — ARBITRAGE ENGINE & CALCULATION */}
+              {/* CENTER — SEAMLESS ARBITRAGE ENGINE REACTOR & LIVE SPREAD CARD */}
               <div
                 onMouseEnter={() => setHoveredTarget('engine')}
                 onMouseLeave={() => setHoveredTarget(null)}
-                className={`relative flex flex-col items-center justify-center rounded-2xl border px-4 py-6 sm:px-5 sm:py-6 text-center transition-all duration-300 ${
-                  activeStep === 1 || hoveredTarget === 'engine'
-                    ? 'border-[#F7A600]/80 bg-[#111215] shadow-[0_0_40px_rgba(247,166,0,0.22)] ring-1 ring-[#F7A600]/40'
-                    : 'border-[#2A2C32] bg-[#111215] hover:border-[#F7A600]/55'
-                }`}
+                className="relative flex flex-col items-center justify-center text-center"
               >
-                {/* Ambient Core Radial Glow */}
-                <div className="pointer-events-none absolute top-6 left-1/2 -translate-x-1/2 h-36 w-56 rounded-full bg-[#F7A600]/12 blur-[55px]" />
-
-                {/* 3D Metallic Arbitrage Engine Reactor Core & Circuit Traces */}
-                <div className="relative z-10 w-full max-w-[330px] mx-auto">
+                {/* 3D Metallic Arbitrage Engine Turbine Core (Blends Seamlessly into Dark Frame) */}
+                <div className="relative z-10 flex items-center justify-center w-44 h-44 sm:w-48 sm:h-48 mx-auto">
                   <img
-                    src="/arbitrage-engine-core.png"
+                    src="/arbitrage-engine-core.png?v=2"
                     alt="Arbitrage Engine Core"
                     loading="lazy"
                     decoding="async"
-                    className={`w-full h-auto object-contain mix-blend-lighten [mask-image:radial-gradient(ellipse_92%_90%_at_center,black_66%,transparent_100%)] [-webkit-mask-image:radial-gradient(ellipse_92%_90%_at_center,black_66%,transparent_100%)] select-none pointer-events-none transition-opacity duration-500 ${
-                      status === 'scanning' ? 'opacity-80 animate-pulse' : 'opacity-100'
+                    className={`w-full h-full object-contain mix-blend-screen [mask-image:radial-gradient(circle_at_center,black_66%,transparent_98%)] [-webkit-mask-image:radial-gradient(circle_at_center,black_66%,transparent_98%)] select-none pointer-events-none transition-all duration-500 ${
+                      status === 'scanning' ? 'opacity-80 scale-[0.98] animate-pulse' : 'opacity-100 scale-100'
                     }`}
                   />
                 </div>
 
-                {/* Status Indicator */}
-                <div className="relative z-10 mt-2 font-sans text-xs sm:text-[13px] font-extrabold tracking-[0.1em] uppercase">
+                {/* Pill Status Badge */}
+                <div className="relative z-10 -mt-1 inline-flex items-center justify-center rounded-full border border-[#F7A600]/60 bg-[#17130D]/95 px-5 py-1.5 shadow-[0_0_22px_rgba(247,166,0,0.16)] font-sans text-[11px] sm:text-xs font-extrabold tracking-[0.12em] uppercase">
                   {status === 'scanning' ? (
                     <span className="inline-flex items-center gap-2 text-[#A6A8B0] animate-pulse">
                       <span className="h-1.5 w-1.5 rounded-full bg-[#F7A600] animate-ping" />
                       SCANNING MARKETS...
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-2 text-[#F7A600] drop-shadow-[0_0_12px_rgba(247,166,0,0.45)]">
-                      <Zap size={15} className="text-[#F7A600] fill-[#F7A600]" />
+                    <span className="inline-flex items-center gap-2 text-[#F7A600] drop-shadow-[0_0_10px_rgba(247,166,0,0.45)]">
+                      <Zap size={14} className="text-[#F7A600] fill-[#F7A600]" />
                       OPPORTUNITY DETECTED
                     </span>
                   )}
                 </div>
 
-                {/* Signature Orange Horizon Light Flare */}
-                <div className="relative z-10 mt-2.5 mb-3 flex w-full items-center justify-center pointer-events-none" aria-hidden="true">
-                  <div className="h-[1.5px] w-40 bg-gradient-to-r from-transparent via-[#F7A600] to-transparent opacity-90" />
-                  <div className="absolute h-3 w-24 rounded-full bg-[#F7A600]/45 blur-md" />
+                {/* Glowing Golden Flare Seam Between Pill & Metrics Card */}
+                <div className="relative z-20 mt-2.5 -mb-px flex w-full items-center justify-center pointer-events-none" aria-hidden="true">
+                  <div className="h-[2px] w-44 bg-gradient-to-r from-transparent via-[#FFB800] to-transparent" />
+                  <div className="absolute h-4 w-28 rounded-full bg-[#F7A600]/55 blur-md" />
                 </div>
 
                 {/* Live Arbitrage Spread Calculation Card */}
-                <div className="relative z-10 w-full rounded-2xl border border-[#F7A600]/65 bg-gradient-to-b from-[#1B1814]/95 via-[#15161A]/95 to-[#111215]/95 px-4 sm:px-5 py-2 font-sans shadow-[0_0_24px_rgba(247,166,0,0.12)] overflow-hidden">
-                  <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#F7A600] to-transparent" />
-
+                <div
+                  className={`relative z-10 w-full rounded-2xl border bg-gradient-to-b from-[#1D1812]/95 via-[#141518]/95 to-[#0F1013]/95 px-4 sm:px-5 py-1.5 font-sans transition-all duration-300 overflow-hidden ${
+                    activeStep === 1 || hoveredTarget === 'engine'
+                      ? 'border-[#F7A600]/90 shadow-[0_0_36px_rgba(247,166,0,0.22)]'
+                      : 'border-[#F7A600]/60 shadow-[0_0_24px_rgba(247,166,0,0.12)]'
+                  }`}
+                >
                   <div className="flex justify-between items-center py-2.5 border-b border-white/10">
                     <span className="text-[11px] font-medium uppercase tracking-wide text-white/85">PRICE DIFFERENCE</span>
                     <strong className="text-[15px] font-extrabold text-white tabular-nums">
@@ -1137,8 +1237,8 @@ function WhatIsCryptoArbitrageSection() {
                 </div>
 
                 {hoveredTarget === 'engine' && (
-                  <div className="absolute -top-20 left-1/2 -translate-x-1/2 w-52 rounded-lg border border-primary bg-[#1C1D21] p-2.5 font-sans text-[9px] text-foreground shadow-2xl z-30 pointer-events-none animate-in fade-in zoom-in-95">
-                    <div className="font-bold text-primary">HFT ENGINE ACTIVE</div>
+                  <div className="absolute -top-20 left-1/2 -translate-x-1/2 w-52 rounded-xl border border-[#F7A600] bg-[#1C1D21] p-2.5 font-sans text-[10px] text-white shadow-2xl z-30 pointer-events-none animate-in fade-in zoom-in-95">
+                    <div className="font-bold text-[#F7A600]">HFT ENGINE ACTIVE</div>
                     <div>• Monitoring 30+ exchanges</div>
                     <div>• Comparing tick orderbooks</div>
                     <div>• Evaluating net slippage</div>
@@ -1151,40 +1251,47 @@ function WhatIsCryptoArbitrageSection() {
               <div
                 onMouseEnter={() => setHoveredTarget('exB')}
                 onMouseLeave={() => setHoveredTarget(null)}
-                className={`relative rounded-xl border p-5 transition-all duration-300 ${
+                className={`relative rounded-2xl border bg-gradient-to-b from-[#1B1712]/95 via-[#131417]/95 to-[#0E0F12]/95 p-5 sm:p-6 transition-all duration-300 ${
                   activeStep === 2 || hoveredTarget === 'exB'
-                    ? 'border-primary bg-primary/10 shadow-[0_0_30px_rgba(247,166,0,0.16)] ring-1 ring-primary/50'
-                    : 'border-border/80 bg-card/80 hover:border-primary/50'
+                    ? 'border-[#F7A600]/85 shadow-[0_0_34px_rgba(247,166,0,0.22)] ring-1 ring-[#F7A600]/45'
+                    : 'border-[#F7A600]/50 shadow-[0_0_24px_rgba(247,166,0,0.1)] hover:border-[#F7A600]/75'
                 }`}
               >
-                <div className="flex items-center justify-between border-b border-border/60 pb-3">
-                  <div className="flex items-center gap-2">
-                    <span className="h-2.5 w-2.5 rounded-full bg-primary animate-pulse-signal" />
-                    <span className="font-sans text-[10px] font-bold uppercase tracking-wider text-primary">MARKET B</span>
+                <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#F7A600]/80 to-transparent" />
+
+                <div className="flex items-center justify-between border-b border-white/10 pb-3.5">
+                  <div className="flex items-center gap-2.5">
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#F7A600] shadow-[0_0_10px_rgba(247,166,0,0.8)] animate-pulse-signal" />
+                    <span className="font-sans text-xs font-extrabold uppercase tracking-wider text-[#F7A600]">MARKET B</span>
                   </div>
-                  <span className="font-sans text-xs text-muted-foreground font-semibold">BYBIT</span>
+                  <span className="font-sans text-xs font-bold uppercase tracking-wider text-white/90">BYBIT</span>
                 </div>
 
-                <div className="mt-4">
-                  <span className="font-sans text-xs text-muted-foreground">{selectedPair}</span>
-                  <div className="mt-1 font-sans text-3xl font-extrabold text-foreground tracking-tight">
+                <div className="mt-5">
+                  <span className="font-sans text-xs font-medium text-[#A6A8B0]">{selectedPair}</span>
+                  <div className="mt-1.5 font-sans text-3xl sm:text-[34px] font-extrabold text-white tracking-tight tabular-nums leading-none">
                     {current.exB.price}
                   </div>
                 </div>
 
-                <div className="mt-4 grid grid-cols-2 gap-2 border-t border-border/60 pt-3 font-sans text-[10px] text-muted-foreground">
-                  <div>Bid: <strong className="text-foreground">{current.exB.bid}</strong></div>
-                  <div>Ask: <strong className="text-foreground">{current.exB.ask}</strong></div>
-                  <div className="col-span-2">Liquidity: <strong className="text-accent">High</strong></div>
+                <div className="mt-5 pt-3.5 border-t border-white/10 font-sans text-xs text-[#A6A8B0] space-y-2">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <span>Bid: <strong className="text-white font-bold tabular-nums">{current.exB.bid}</strong></span>
+                    <span className="text-white/20" aria-hidden="true">|</span>
+                    <span>Ask: <strong className="text-white font-bold tabular-nums">{current.exB.ask}</strong></span>
+                  </div>
+                  <div>
+                    Liquidity: <strong className="text-[#20B26C] font-bold">High</strong>
+                  </div>
                 </div>
 
                 {hoveredTarget === 'exB' && (
-                  <div className="absolute -top-16 left-1/2 -translate-x-1/2 w-48 rounded-lg border border-primary bg-[#1C1D21] p-2.5 font-sans text-[9px] text-foreground shadow-2xl z-30 pointer-events-none animate-in fade-in zoom-in-95">
-                    <div className="font-bold text-primary">BYBIT CONNECTED</div>
+                  <div className="absolute -top-20 left-1/2 -translate-x-1/2 w-48 rounded-xl border border-[#F7A600] bg-[#1C1D21] p-2.5 font-sans text-[10px] text-white shadow-2xl z-30 pointer-events-none animate-in fade-in zoom-in-95">
+                    <div className="font-bold text-[#F7A600]">BYBIT CONNECTED</div>
                     <div>Pair: {selectedPair}</div>
                     <div>Price: {current.exB.price}</div>
                     <div>24H Vol: {current.exB.volume}</div>
-                    <div className="text-accent">Status: Active Stream</div>
+                    <div className="text-[#20B26C]">Status: Active Stream</div>
                   </div>
                 )}
               </div>
