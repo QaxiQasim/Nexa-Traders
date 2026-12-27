@@ -54,7 +54,7 @@ export function AdminLayout() {
 
   // Guard: Redirect if not logged in as Admin
   useEffect(() => {
-    if (!adminSession || !adminSession.token) {
+    if (!adminSession || !adminSession.email) {
       window.location.href = '/admin/login';
     }
   }, [adminSession]);
@@ -259,7 +259,7 @@ export function AdminLayout() {
               SA
             </div>
             <div className="truncate">
-              <strong className="block text-foreground text-xs truncate font-sans">Link2blove@gmail.com</strong>
+              <strong className="block text-foreground text-xs truncate font-sans">{adminSession?.email || 'Super Administrator'}</strong>
               <span className="text-[10px] text-accent font-bold">SUPERADMIN AUTHORIZED</span>
             </div>
           </div>
