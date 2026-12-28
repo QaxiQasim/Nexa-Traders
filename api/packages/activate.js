@@ -197,6 +197,8 @@ export function createPackageActivateHandler(deps = {}) {
         purchase_tx_id: rpcResult.purchase_tx_id || null,
         referral_credited: Boolean(rpcResult.referral_credited),
         referral_bonus_amount: Number(rpcResult.referral_bonus_amount || 0),
+        referral_raw_amount: Number(rpcResult.referral_raw_amount || 0),
+        referral_lapsed_amount: Number(rpcResult.referral_lapsed_amount || 0),
         sponsor_email: rpcResult.sponsor_email || null,
         daily_roi_schedule: '04:00 AM UTC',
       });

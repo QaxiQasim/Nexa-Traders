@@ -925,25 +925,29 @@ test('16. Package activation enforces canonical plan pricing & atomically credit
           purchase_tx_id: 'tx-purchase-1',
           referral_credited: true,
           sponsor_email: 'alice@example.com',
-          referral_bonus_amount: 100,
-          sponsor_new_balance: 150,
+          referral_bonus_amount: 185,
+          referral_raw_amount: 1000,
+          referral_lapsed_amount: 815,
+          sponsor_new_balance: 235,
         };
       },
     },
   });
 
   const res = createMockRes();
-  await handler({ method: 'POST', body: { planName: 'Rise', amount: 1000, paymentMethod: 'WALLET' } }, res);
+  await handler({ method: 'POST', body: { planName: 'Supreme', amount: 10000, paymentMethod: 'WALLET' } }, res);
   assert.equal(res.result.statusCode, 200);
   assert.equal(res.result.body.ok, true);
   assert.equal(res.result.body.wallet_balance, 200);
   assert.equal(res.result.body.referral_credited, true);
-  assert.equal(res.result.body.referral_bonus_amount, 100);
+  assert.equal(res.result.body.referral_bonus_amount, 185);
+  assert.equal(res.result.body.referral_raw_amount, 1000);
+  assert.equal(res.result.body.referral_lapsed_amount, 815);
   assert.equal(res.result.body.daily_roi_schedule, '04:00 AM UTC');
   assert.equal(capturedRpcArgs.userEmail, 'bob@example.com');
-  assert.equal(capturedRpcArgs.amount, 1000);
-  assert.equal(capturedRpcArgs.dailyRoi, 10.83);
-  assert.equal(capturedRpcArgs.totalRoiCap, 1950);
+  assert.equal(capturedRpcArgs.amount, 10000);
+  assert.equal(capturedRpcArgs.dailyRoi, 183.33);
+  assert.equal(capturedRpcArgs.totalRoiCap, 22000);
 });
 
 test('17. Daily ROI distribution enforces 04:00 AM UTC schedule and blocks unauthorized calls', async () => {

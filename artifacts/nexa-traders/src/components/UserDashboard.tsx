@@ -82,10 +82,10 @@ export interface PurchasedPackage {
 export interface Transaction {
   id: string;
   date: string;
-  type: 'DEPOSIT' | 'PACKAGE_PURCHASE' | 'DAILY_ROI' | 'WITHDRAWAL' | 'REFERRAL_BONUS';
+  type: 'DEPOSIT' | 'PACKAGE_PURCHASE' | 'DAILY_ROI' | 'WITHDRAWAL' | 'REFERRAL_BONUS' | 'MISSED_BONUS';
   title: string;
   amount: number;
-  status: 'COMPLETED' | 'PENDING' | 'FAILED';
+  status: 'COMPLETED' | 'PENDING' | 'FAILED' | 'LAPSED';
   txHash?: string;
   description?: string;
 }
@@ -2063,7 +2063,7 @@ export function UserDashboard() {
                       {/* Progress Bar */}
                       <div className="mt-6">
                         <div className="flex justify-between text-xs font-sans text-muted-foreground mb-1.5">
-                          <span>Total Yield Progress</span>
+                          <span>Total Cap Progress (ROI + Referral)</span>
                           <span className="font-bold text-primary">{progressPct}%</span>
                         </div>
                         <div className="h-2.5 w-full rounded-full bg-white/10 overflow-hidden">
@@ -3262,22 +3262,28 @@ export function UserDashboard() {
                           <td className="py-4 px-4 text-muted-foreground whitespace-nowrap">{tx.date}</td>
                           <td className="py-4 px-4">
                             <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold uppercase ${
+                              tx.type === 'MISSED_BONUS' || tx.status === 'LAPSED' ? 'bg-[#F6465D]/15 text-[#F6465D] border border-[#F6465D]/40' :
                               isRoiTransaction(tx) ? 'bg-accent/15 text-accent border border-accent/30' :
                               isReferralBonusTransaction(tx) ? 'bg-[#20B26C]/20 text-[#20B26C] border border-[#20B26C]/40' :
                               tx.type === 'DEPOSIT' ? 'bg-primary/15 text-primary border border-primary/30' :
                               tx.type === 'PACKAGE_PURCHASE' ? 'bg-blue-500/15 text-blue-400 border border-blue-500/30' :
                               'bg-orange-500/15 text-orange-400 border border-orange-500/30'
                             }`}>
-                              {isReferralBonusTransaction(tx) ? 'REFERRAL BONUS' : isRoiTransaction(tx) ? 'DAILY ROI' : tx.type}
+                              {tx.type === 'MISSED_BONUS' || tx.status === 'LAPSED' ? 'MISSED BONUS' : isReferralBonusTransaction(tx) ? 'REFERRAL BONUS' : isRoiTransaction(tx) ? 'DAILY ROI' : tx.type}
                             </span>
                           </td>
                           <td className="py-4 px-4 text-foreground font-bold">{tx.title}</td>
-                          <td className={`py-4 px-4 font-bold text-sm ${tx.amount > 0 ? 'text-accent' : 'text-foreground'}`}>
-                            {tx.amount > 0 ? `+$${tx.amount.toFixed(2)}` : `-$${Math.abs(tx.amount).toFixed(2)}`}
+                          <td className={`py-4 px-4 font-bold text-sm ${
+                            tx.type === 'MISSED_BONUS' || tx.status === 'LAPSED' ? 'text-[#F6465D]' :
+                            tx.amount > 0 ? 'text-accent' : 'text-foreground'
+                          }`}>
+                            {tx.amount > 0 ? `+$${tx.amount.toFixed(2)}` : tx.amount < 0 ? `-$${Math.abs(tx.amount).toFixed(2)}` : '$0.00'}
                           </td>
                           <td className="py-4 px-4">
-                            <span className="inline-flex items-center gap-1 text-accent font-bold">
-                              ✓ {tx.status}
+                            <span className={`inline-flex items-center gap-1 font-bold ${
+                              tx.status === 'LAPSED' || tx.status === 'FAILED' ? 'text-[#F6465D]' : 'text-accent'
+                            }`}>
+                              {tx.status === 'LAPSED' || tx.status === 'FAILED' ? '✕' : '✓'} {tx.status}
                             </span>
                           </td>
                         </tr>

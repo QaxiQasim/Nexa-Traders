@@ -692,44 +692,66 @@ export async function processDirectReferralCommission(purchaserEmail: string, pa
 
     const sponsorEmailLower = sponsorEmail.toLowerCase().trim();
 
-    // Direct 10% referral bonus goes directly into the sponsor's wallet (unconditionally)
-    const actualCommAmount = Number((packageAmount * 0.10).toFixed(2));
-    if (actualCommAmount <= 0) return;
+    // Cap-enforced 10% direct referral income: requires active package remaining cap
+    const sponsorPkgs = await fetchUserPackagesFromDb(sponsorEmailLower);
+    const activeSponsorPkgs = (sponsorPkgs || []).filter((pkg: any) => {
+      const capLeft = Math.max(0, Number(pkg.totalRoiCap || 0) - Number(pkg.earnedRoi || 0));
+      return pkg.status === 'ACTIVE' && capLeft > 0;
+    });
 
-    // Credit Sponsor's Wallet Balance directly with the 10% Commission
+    const rawCommAmount = Number((packageAmount * 0.10).toFixed(2));
+    if (rawCommAmount <= 0) return;
+
+    const totalAvailableCap = activeSponsorPkgs.reduce((sum: number, pkg: any) => {
+      return sum + Math.max(0, Number(pkg.totalRoiCap || 0) - Number(pkg.earnedRoi || 0));
+    }, 0);
+
+    if (totalAvailableCap <= 0) {
+      await insertTransactionToDb(sponsorEmailLower, {
+        type: 'MISSED_BONUS',
+        description: `Missed $${rawCommAmount.toFixed(2)} USDT Direct Referral Income from ${emailLower} (${packageName} Plan · $${packageAmount.toFixed(2)}) — No active package or remaining cap available`,
+        amount: 0,
+        status: 'LAPSED',
+      });
+      return;
+    }
+
+    const actualCommAmount = Number(Math.min(rawCommAmount, totalAvailableCap).toFixed(2));
+    const lapsedAmount = Math.max(0, Number((rawCommAmount - actualCommAmount).toFixed(2)));
+
     let currentSponsorBal = 0;
     const sponsorProfile = await fetchUserProfileFromDb(sponsorEmailLower);
     if (sponsorProfile && sponsorProfile.wallet_balance !== undefined) {
       currentSponsorBal = Number(sponsorProfile.wallet_balance) || 0;
-    } else {
-      const localBal = localStorage.getItem(`nexa_balance_${sponsorEmailLower}`);
-      currentSponsorBal = localBal ? Number(localBal) : 0;
     }
 
     const newSponsorBal = Number((currentSponsorBal + actualCommAmount).toFixed(2));
-
     await syncUserProfile(sponsorEmailLower, sponsorProfile?.full_name || sponsorEmailLower.split('@')[0], newSponsorBal);
-    try {
-      localStorage.setItem(`nexa_balance_${sponsorEmailLower}`, newSponsorBal.toString());
-    } catch (e) {}
 
-    // Record REFERRAL_BONUS Transaction in Sponsor's Ledger History with UTC timestamp
-    const commTx = {
-      id: `TX-COMM-${Math.floor(10000 + Math.random() * 90000)}`,
-      date: formatUtcDateTime(new Date().toISOString()),
+    let remainingToDeduct = actualCommAmount;
+    for (const pkg of activeSponsorPkgs) {
+      if (remainingToDeduct <= 0) break;
+      const capLeft = Math.max(0, Number(pkg.totalRoiCap || 0) - Number(pkg.earnedRoi || 0));
+      const deductAmt = Math.min(remainingToDeduct, capLeft);
+      const newEarned = Number((Number(pkg.earnedRoi || 0) + deductAmt).toFixed(2));
+      const newRemaining = Math.max(0, Number((Number(pkg.totalRoiCap || 0) - newEarned).toFixed(2)));
+      remainingToDeduct = Math.max(0, Number((remainingToDeduct - deductAmt).toFixed(2)));
+      await insertPackageToDb(sponsorEmailLower, {
+        ...pkg,
+        earnedRoi: newEarned,
+        remainingRoi: newRemaining,
+        status: newRemaining <= 0 ? 'COMPLETED' : 'ACTIVE',
+      });
+    }
+
+    await insertTransactionToDb(sponsorEmailLower, {
       type: 'REFERRAL_BONUS',
-      title: '10% Direct Referral Income',
-      description: `10% Direct Referral Income — +$${actualCommAmount.toFixed(2)} USDT from ${emailLower} (${packageName} Plan · $${packageAmount.toFixed(2)})`,
+      description: lapsedAmount > 0
+        ? `10% Direct Referral Income (Capped) — +$${actualCommAmount.toFixed(2)} USDT from ${emailLower} (${packageName} Plan · $${packageAmount.toFixed(2)}) | $${lapsedAmount.toFixed(2)} overflow lapsed due to package cap`
+        : `10% Direct Referral Income — +$${actualCommAmount.toFixed(2)} USDT from ${emailLower} (${packageName} Plan · $${packageAmount.toFixed(2)}) | Deducted from Active Package Cap`,
       amount: actualCommAmount,
       status: 'COMPLETED',
-    };
-
-    await insertTransactionToDb(sponsorEmailLower, commTx);
-
-    try {
-      const existingTxs = JSON.parse(localStorage.getItem(`nexa_tx_${sponsorEmailLower}`) || '[]');
-      localStorage.setItem(`nexa_tx_${sponsorEmailLower}`, JSON.stringify([commTx, ...existingTxs]));
-    } catch (e) {}
+    });
   } catch (err) {
     console.error('Error processing direct referral commission:', err);
   }
