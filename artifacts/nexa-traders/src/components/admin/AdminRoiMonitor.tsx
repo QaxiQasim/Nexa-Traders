@@ -34,9 +34,9 @@ function getTodayUtcDate() {
   return new Date().toISOString().substring(0, 10);
 }
 
-function getCountdownToNext06Utc(nowMs: number) {
+function getCountdownToNext04Utc(nowMs: number) {
   const now = new Date(nowMs);
-  const next = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 6, 0, 0));
+  const next = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 4, 0, 0));
   if (nowMs >= next.getTime()) {
     next.setUTCDate(next.getUTCDate() + 1);
   }
@@ -98,11 +98,11 @@ export function AdminRoiMonitor({
     [roiTransactions]
   );
 
-  // Evaluate each active package's status for selectedDate (06:00 AM UTC cutoff)
+  // Evaluate each active package's status for selectedDate (04:00 AM UTC cutoff)
   const evaluationRows = useMemo(() => {
     const todayUtc = getTodayUtcDate();
-    const cutoffMs = Date.parse(`${selectedDate}T06:00:00.000Z`);
-    const isPast06Utc = selectedDate < todayUtc || (selectedDate === todayUtc && nowMs >= cutoffMs);
+    const cutoffMs = Date.parse(`${selectedDate}T04:00:00.000Z`);
+    const isPast04Utc = selectedDate < todayUtc || (selectedDate === todayUtc && nowMs >= cutoffMs);
 
     const dateRoiTxs = roiTransactions.filter((tx) => getRoiTransactionDateTag(tx) === selectedDate);
 
@@ -112,7 +112,7 @@ export function AdminRoiMonitor({
         const isActive = (pkg.status || 'ACTIVE') === 'ACTIVE' && rem > 0;
         if (!isActive) return false;
 
-        // Only evaluate packages created on or before selectedDate's 06:00 UTC cutoff
+        // Only evaluate packages created on or before selectedDate's 04:00 UTC cutoff
         const createdMs = pkg.created_at
           ? Date.parse(pkg.created_at)
           : pkg.purchase_date
@@ -143,7 +143,7 @@ export function AdminRoiMonitor({
         let status: 'CREDITED' | 'MISSED' | 'SCHEDULED' = 'SCHEDULED';
         if (matchedTx) {
           status = 'CREDITED';
-        } else if (isPast06Utc) {
+        } else if (isPast04Utc) {
           status = 'MISSED';
         }
 
@@ -158,7 +158,7 @@ export function AdminRoiMonitor({
           creditedSource: matchedTx
             ? (matchedTx.description || '').toLowerCase().includes('manual')
               ? 'Manual Admin Credit'
-              : 'Automated 06:00 UTC'
+              : 'Automated 04:00 UTC'
             : null,
           status,
         };
@@ -214,7 +214,7 @@ export function AdminRoiMonitor({
     if (res.success) {
       setBatchNotice({
         type: 'success',
-        text: `06:00 UTC Distribution completed for ${res.dateUtc}: Credited ${res.creditedCount} package(s) totaling $${Number(res.totalCreditedUsd || 0).toFixed(2)} USDT (${res.skippedCount} skipped/already credited).`,
+        text: `04:00 UTC Distribution completed for ${res.dateUtc}: Credited ${res.creditedCount} package(s) totaling $${Number(res.totalCreditedUsd || 0).toFixed(2)} USDT (${res.skippedCount} skipped/already credited).`,
       });
       onRefreshData();
     } else {
@@ -281,7 +281,7 @@ export function AdminRoiMonitor({
             <Coins className="text-primary" size={24} /> Daily ROI Distribution Monitor
           </h2>
           <p className="text-xs text-muted-foreground mt-1">
-            Automated daily credit engine runs every day at <strong className="text-primary">06:00 AM UTC</strong> — monitor credited payouts, detect missed users, and issue manual ROI credits.
+            Automated daily credit engine runs every day at <strong className="text-primary">04:00 AM UTC</strong> — monitor credited payouts, detect missed users, and issue manual ROI credits.
           </p>
         </div>
 
@@ -310,12 +310,12 @@ export function AdminRoiMonitor({
             className="inline-flex items-center gap-1.5 rounded-xl bg-[#F7A600] hover:bg-[#FFB800] px-4 py-2.5 text-xs font-black text-primary-foreground hover:brightness-110 transition-all disabled:opacity-50 shadow-lg shadow-primary/20"
           >
             {isRunningBatch ? <RefreshCw size={14} className="animate-spin" /> : <Play size={14} />}
-            <span>{isRunningBatch ? 'Running Distribution...' : 'Run 06:00 UTC Distribution'}</span>
+            <span>{isRunningBatch ? 'Running Distribution...' : 'Run 04:00 UTC Distribution'}</span>
           </button>
         </div>
       </div>
 
-      {/* Live 06:00 AM UTC Telemetry Strip */}
+      {/* Live 04:00 AM UTC Telemetry Strip */}
       <div className="rounded-xl border border-[#F7A600]/30 bg-[#1C1D21] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="grid h-9 w-9 place-items-center rounded-xl border border-primary/40 bg-primary/15 text-primary">
@@ -323,7 +323,7 @@ export function AdminRoiMonitor({
           </div>
           <div>
             <strong className="block text-xs text-foreground">
-              Automated Daily Schedule: <span className="text-primary">06:00:00 AM UTC</span> (Vercel Cron Active)
+              Automated Daily Schedule: <span className="text-primary">04:00:00 AM UTC</span> (Supabase pg_cron + Vercel Cron Active)
             </strong>
             <span className="text-[11px] text-muted-foreground">
               Live Server UTC Clock: <strong className="text-foreground">{new Date(nowMs).toISOString().replace('T', ' ').substring(0, 19)} UTC</strong>
@@ -332,7 +332,7 @@ export function AdminRoiMonitor({
         </div>
         <div className="flex items-center gap-2 rounded-xl border border-[#303136] bg-black/30 px-3.5 py-2">
           <span className="text-[10px] uppercase font-bold text-muted-foreground">Next Auto Credit In:</span>
-          <strong className="text-sm font-black text-primary tabular-nums">{getCountdownToNext06Utc(nowMs)}</strong>
+          <strong className="text-sm font-black text-primary tabular-nums">{getCountdownToNext04Utc(nowMs)}</strong>
         </div>
       </div>
 
@@ -491,7 +491,7 @@ export function AdminRoiMonitor({
                       )}
                       {row.status === 'SCHEDULED' && (
                         <span className="inline-flex items-center gap-1 rounded-full border border-[#F7A600]/40 bg-[#F7A600]/15 px-2.5 py-1 text-[10px] font-bold text-[#F7A600] uppercase">
-                          <Clock size={12} /> Scheduled 06:00 UTC
+                          <Clock size={12} /> Scheduled 04:00 UTC
                         </span>
                       )}
                     </td>
@@ -578,7 +578,7 @@ export function AdminRoiMonitor({
                               : 'border-primary/40 bg-primary/15 text-primary'
                           }`}
                         >
-                          {isManual ? 'Manual Admin' : 'Auto 06:00 UTC'}
+                          {isManual ? 'Manual Admin' : 'Auto 04:00 UTC'}
                         </span>
                       </td>
                       <td className="py-3.5 px-4 text-muted-foreground max-w-md">{tx.description || 'Daily ROI Credit'}</td>
@@ -683,7 +683,7 @@ export function AdminRoiMonitor({
                   type="text"
                   value={manualNote}
                   onChange={(e) => setManualNote(e.target.value)}
-                  placeholder="e.g. Missed 06:00 UTC distribution recovery"
+                  placeholder="e.g. Missed 04:00 UTC distribution recovery"
                   className="w-full rounded-xl border border-[#303136] bg-white/5 px-3.5 py-2.5 text-xs text-foreground outline-none focus:border-primary"
                 />
               </div>

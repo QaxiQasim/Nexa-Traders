@@ -47,7 +47,6 @@ import {
 } from 'recharts';
 import {
   syncUserProfile,
-  insertPackageToDb,
   upsertKycToDb,
   insertTransactionToDb,
   fetchUserPackagesFromDb,
@@ -56,7 +55,6 @@ import {
   fetchUserProfileFromDb,
   fetchDirectReferralsFromDb,
   fetchFullTeamHierarchyFromDb,
-  processDirectReferralCommission,
   isTxHashAlreadyUsed,
   markTxHashAsClaimed,
   formatUserId,
@@ -352,7 +350,7 @@ export function UserDashboard() {
         const profile = await fetchUserProfileFromDb(userEmail);
         if (isCancelled) return;
         let refCode = profile?.referral_code || userRefCode;
-        if (!refCode) {
+        if (!refCode && !profile) {
           const synced = await syncUserProfile(userEmail, userName || userEmail.split('@')[0], walletBalanceRef.current);
           if (synced?.referral_code) refCode = synced.referral_code;
         }
@@ -622,15 +620,15 @@ export function UserDashboard() {
     return () => clearInterval(userInterval);
   }, [userEmail]);
 
-  // Save to user-scoped localStorage & sync to Supabase Database (only after initial DB hydration to avoid overwriting real balance with 0)
+  // Cache wallet balance locally only — NEVER passively push wallet_balance back to Supabase
+  // so server-credited Daily ROI (04:00 AM UTC), 10% Direct Referral Income, and OxaPay Deposits are never overwritten.
   useEffect(() => {
     if (walletBalance === undefined || walletBalance === null || !userEmail) return;
     if (!hasHydratedFromDbRef.current) return;
     try {
       localStorage.setItem(`nexa_balance_${userEmail.toLowerCase()}`, walletBalance.toString());
     } catch (e) {}
-    syncUserProfile(userEmail, userName, walletBalance, avatarUrl || undefined);
-  }, [walletBalance, userEmail, userName, avatarUrl]);
+  }, [walletBalance, userEmail]);
 
   useEffect(() => {
     if (!userEmail) return;
@@ -708,8 +706,8 @@ export function UserDashboard() {
   const activePackagesCount = pkgsList.filter(p => p && p.status === 'ACTIVE' && Number(p.earnedRoi || 0) < Number(p.totalRoiCap || 1)).length;
 
   // ----------------------------------------------------
-  // AUTOMATED DAILY ROI DISTRIBUTION (06:00 AM UTC SERVER CRON)
-  // Server endpoint `/api/distribute-daily-roi` credits active packages daily at 06:00 AM UTC.
+  // AUTOMATED DAILY ROI DISTRIBUTION (04:00 AM UTC SERVER + PG_CRON)
+  // Supabase pg_cron + `/api/distribute-daily-roi` credit active packages daily at 04:00 AM UTC.
   // Live 10s DB polling syncs wallet balance, package ROI progress & ledger automatically.
   // ----------------------------------------------------
   const [roiAccrualToast] = useState<string>('');
@@ -719,6 +717,9 @@ export function UserDashboard() {
   const [customInvestAmount, setCustomInvestAmount] = useState<number>(1000);
   const [paymentMethod, setPaymentMethod] = useState<'WALLET' | 'USDT_BEP20'>('WALLET');
   const [buySuccessMessage, setBuySuccessMessage] = useState<string>('');
+  const [buyErrorMessage, setBuyErrorMessage] = useState<string>('');
+  const [buyAuthRequired, setBuyAuthRequired] = useState<boolean>(false);
+  const [isPurchasingPackage, setIsPurchasingPackage] = useState<boolean>(false);
 
   // Promo Code State
   const [promoCodeInput, setPromoCodeInput] = useState<string>('');
@@ -956,55 +957,68 @@ export function UserDashboard() {
 
     const amount = verifiedAmount;
     const isPromoActive = appliedPromo === 'CRYPTOEXPODUBAI' || promoCodeInput.trim().toUpperCase() === 'CRYPTOEXPODUBAI';
-    const baseCapPct = selectedPlanForBuy?.totalCapPct || 190;
-    const effectiveCapPct = isPromoActive ? baseCapPct + 5 : baseCapPct;
-    const totalCap = amount * (effectiveCapPct / 100);
+    const cleanEmailLower = (userEmail || '').trim().toLowerCase();
+    const fallbackSponsorEmail = typeof window !== 'undefined' ? localStorage.getItem(`nexa_sponsor_email_${cleanEmailLower}`) : null;
+    const fallbackSponsorCode = typeof window !== 'undefined' ? localStorage.getItem(`nexa_sponsor_code_${cleanEmailLower}`) : null;
 
-    const newPkg: PurchasedPackage = {
-      id: `PKG-${Math.floor(1000 + Math.random() * 9000)}`,
-      name: selectedPlanForBuy?.name || 'Rise',
-      amount: amount,
-      dailyRoi: selectedPlanForBuy?.dailyRoiNum || 1.3,
-      totalRoiCap: totalCap,
-      earnedRoi: 0,
-      remainingRoi: totalCap,
-      purchaseDate: new Date().toISOString().split('T')[0],
-      expiryDate: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-      status: 'ACTIVE',
-      lastRoiPayout: new Date().toISOString(),
-      promoCodeUsed: isPromoActive ? 'CRYPTOEXPODUBAI' : undefined
-    };
+    try {
+      const actRes = await fetch('/api/packages/activate', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          planName: selectedPlanForBuy?.name || 'Rise',
+          amount,
+          promoCode: isPromoActive ? 'CRYPTOEXPODUBAI' : null,
+          paymentMethod: 'USDT_BEP20',
+          txHash: cleanHash,
+          sponsorEmail: fallbackSponsorEmail,
+          sponsorCode: fallbackSponsorCode,
+        }),
+      });
+      const actData = await actRes.json().catch(() => null);
+      if (actRes.status === 401 || actData?.code === 'AUTH_REQUIRED') {
+        setBuyAuthRequired(true);
+        setBep20VerifyError('Please sign in once with OTP to verify your server session before activating a package.');
+        return;
+      }
+      if (!actRes.ok || !actData?.ok) {
+        setBep20VerifyError(actData?.error || 'Package activation failed on server. Please retry.');
+        return;
+      }
 
-    setPurchasedPackages(prev => [newPkg, ...prev]);
-    insertPackageToDb(userEmail, newPkg);
+      const [freshPkgs, freshTxs] = await Promise.all([
+        fetchUserPackagesFromDb(cleanEmailLower),
+        fetchTransactionsFromDb(cleanEmailLower),
+      ]);
+      if (Array.isArray(freshPkgs)) setPurchasedPackages(freshPkgs as any);
+      if (Array.isArray(freshTxs)) setTransactions(freshTxs);
 
-    // Trigger 10% Direct Referral Commission to Sponsor
-    processDirectReferralCommission(userEmail, amount, selectedPlanForBuy?.name || 'Rise');
+      const refNotice = actData.referral_credited && Number(actData.referral_bonus_amount) > 0
+        ? ` 10% Direct Referral Income (+$${Number(actData.referral_bonus_amount).toFixed(2)} USDT) credited instantly to sponsor!`
+        : '';
 
-    const newTx: Transaction = {
-      id: `TX-${Math.floor(80000 + Math.random() * 10000)}`,
-      date: new Date().toISOString().replace('T', ' ').substring(0, 16),
-      type: 'DEPOSIT',
-      title: `BEP20 Auto-Deposit (${selectedPlanForBuy?.name || 'Package'})${isPromoActive ? ' [Promo Applied]' : ''} [TxHash: ${cleanHash}]`,
-      amount: amount,
-      status: 'COMPLETED',
-      txHash: cleanHash
-    };
-    setTransactions(prev => [newTx, ...prev]);
-    await insertTransactionToDb(userEmail, newTx);
-
-    setBuySuccessMessage(`Verified Live on BNB Smart Chain! Activated ${selectedPlanForBuy?.name} plan with $${amount.toFixed(2)} USDT${isPromoActive ? ' (+5% Promo Bonus 🎉)' : ''}.`);
-    setTimeout(() => {
-      setSelectedPlanForBuy(null);
-      setBuySuccessMessage('');
-      setBep20TxHash('');
-      setBep20VerifySuccess('');
-    }, 3000);
+      setBuySuccessMessage(
+        `Verified Live on BNB Smart Chain! Activated ${selectedPlanForBuy?.name} plan ($${amount.toFixed(2)} USDT${isPromoActive ? ' +5% Promo Bonus' : ''}). Daily ROI credits automatically at 04:00 AM UTC.${refNotice}`
+      );
+      setTimeout(() => {
+        setSelectedPlanForBuy(null);
+        setBuySuccessMessage('');
+        setBuyErrorMessage('');
+        setBep20TxHash('');
+        setBep20VerifySuccess('');
+        setActiveTab('packages');
+      }, 2600);
+    } catch (err: any) {
+      setBep20VerifyError(err?.message || 'Network error activating package.');
+    }
   };
 
-  // Handle Buy Package Confirmation
+  // Handle Buy Package Confirmation (Atomic Server-Side Activation + Instant 10% Direct Referral Credit)
   const handleConfirmPurchase = async () => {
-    if (!selectedPlanForBuy) return;
+    if (!selectedPlanForBuy || isPurchasingPackage) return;
+    setBuyErrorMessage('');
+    setBuyAuthRequired(false);
 
     // Parse package price amount cleanly to handle numbers or strings (e.g. '$100')
     const rawPrice = selectedPlanForBuy.min ?? selectedPlanForBuy.price ?? 100;
@@ -1016,68 +1030,90 @@ export function UserDashboard() {
       if (!isNaN(parsed) && parsed > 0) amount = parsed;
     }
 
-    if (paymentMethod === 'WALLET' && walletBalance < amount) {
-      alert(`Insufficient account balance. You have $${walletBalance.toFixed(2)} USDT available, but package requires $${amount.toFixed(2)} USDT. Please deposit funds first.`);
+    if (paymentMethod === 'USDT_BEP20') {
+      setBuyErrorMessage('Please enter your BEP20 TxHash and click "Verify BEP20 Payment Live on BscScan" above.');
+      return;
+    }
+
+    if (walletBalance < amount) {
+      setBuyErrorMessage(`Insufficient wallet balance. Available: $${walletBalance.toFixed(2)} USDT, Required: $${amount.toFixed(2)} USDT. Please deposit funds first.`);
       return;
     }
 
     const isPromoActive = appliedPromo === 'CRYPTOEXPODUBAI' || promoCodeInput.trim().toUpperCase() === 'CRYPTOEXPODUBAI';
-    const baseCapPct = selectedPlanForBuy.totalCapPct || 190;
-    const effectiveCapPct = isPromoActive ? baseCapPct + 5 : baseCapPct;
-    const totalCap = amount * (effectiveCapPct / 100);
+    const cleanEmailLower = (userEmail || '').trim().toLowerCase();
+    const fallbackSponsorEmail = typeof window !== 'undefined' ? localStorage.getItem(`nexa_sponsor_email_${cleanEmailLower}`) : null;
+    const fallbackSponsorCode = typeof window !== 'undefined' ? localStorage.getItem(`nexa_sponsor_code_${cleanEmailLower}`) : null;
 
-    const newPkg: PurchasedPackage = {
-      id: `PKG-${Math.floor(1000 + Math.random() * 9000)}`,
-      name: selectedPlanForBuy.name || 'Arbitrage Plan',
-      amount: amount,
-      dailyRoi: selectedPlanForBuy.dailyRoiNum || 1.5,
-      totalRoiCap: totalCap,
-      earnedRoi: 0,
-      remainingRoi: totalCap,
-      purchaseDate: new Date().toISOString().split('T')[0],
-      expiryDate: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-      status: 'ACTIVE',
-      lastRoiPayout: new Date().toISOString(),
-      promoCodeUsed: isPromoActive ? 'CRYPTOEXPODUBAI' : undefined
-    };
+    setIsPurchasingPackage(true);
+    try {
+      const res = await fetch('/api/packages/activate', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          planName: selectedPlanForBuy.name,
+          amount,
+          promoCode: isPromoActive ? 'CRYPTOEXPODUBAI' : null,
+          paymentMethod: 'WALLET',
+          sponsorEmail: fallbackSponsorEmail,
+          sponsorCode: fallbackSponsorCode,
+        }),
+      });
 
-    setPurchasedPackages(prev => [newPkg, ...prev]);
-    await insertPackageToDb(userEmail, newPkg);
+      const data = await res.json().catch(() => null);
 
-    // Trigger 10% Direct Referral Commission to Sponsor
-    await processDirectReferralCommission(userEmail, amount, selectedPlanForBuy.name || 'Arbitrage Plan');
+      if (res.status === 401 || data?.code === 'AUTH_REQUIRED') {
+        setBuyAuthRequired(true);
+        setBuyErrorMessage('Your secure server session is required to activate a package. Please sign in once with OTP.');
+        return;
+      }
 
-    let newBal = walletBalance;
-    if (paymentMethod === 'WALLET') {
-      // Deduct package cost directly from available wallet balance
-      newBal = Math.max(0, walletBalance - amount);
+      if (!res.ok || !data?.ok) {
+        setBuyErrorMessage(data?.error || 'Could not activate package right now. Please try again.');
+        return;
+      }
+
+      const newBal = Number(data.wallet_balance ?? Math.max(0, walletBalance - amount));
       setWalletBalance(newBal);
       try {
-        localStorage.setItem(`nexa_balance_${userEmail}`, newBal.toString());
-      } catch (e) {}
-      await syncUserProfile(userEmail, userName || userEmail.split('@')[0], newBal);
+        localStorage.setItem(`nexa_balance_${cleanEmailLower}`, newBal.toString());
+      } catch {}
+
+      // Refresh authoritative packages & UTC-dated transaction ledger immediately from Supabase
+      const [freshPkgs, freshTxs] = await Promise.all([
+        fetchUserPackagesFromDb(cleanEmailLower),
+        fetchTransactionsFromDb(cleanEmailLower),
+      ]);
+      if (Array.isArray(freshPkgs)) {
+        setPurchasedPackages(freshPkgs as any);
+        try { localStorage.setItem(`nexa_packages_${cleanEmailLower}`, JSON.stringify(freshPkgs)); } catch {}
+      }
+      if (Array.isArray(freshTxs)) {
+        setTransactions(freshTxs);
+        try { localStorage.setItem(`nexa_tx_${cleanEmailLower}`, JSON.stringify(freshTxs)); } catch {}
+      }
+
+      const promoText = isPromoActive ? ' (+5% Promo Bonus Applied!)' : '';
+      const refNotice = data.referral_credited && Number(data.referral_bonus_amount) > 0
+        ? ` Sponsor received +$${Number(data.referral_bonus_amount).toFixed(2)} USDT (10% Direct Income) instantly!`
+        : '';
+
+      setBuySuccessMessage(
+        `Activated ${selectedPlanForBuy.name} Plan for $${amount.toLocaleString()} USDT${promoText}! Remaining Wallet Balance: $${newBal.toFixed(2)} USDT. Daily ROI rewards will credit automatically every day at 04:00 AM UTC.${refNotice}`
+      );
+
+      setTimeout(() => {
+        setSelectedPlanForBuy(null);
+        setBuySuccessMessage('');
+        setBuyErrorMessage('');
+        setActiveTab('packages');
+      }, 2400);
+    } catch (err: any) {
+      setBuyErrorMessage(err?.message || 'Network error while activating package.');
+    } finally {
+      setIsPurchasingPackage(false);
     }
-
-    const newTx: Transaction = {
-      id: `TX-${Math.floor(80000 + Math.random() * 10000)}`,
-      date: new Date().toISOString().replace('T', ' ').substring(0, 16),
-      type: 'PACKAGE_PURCHASE',
-      title: `Subscribed ${selectedPlanForBuy.name || 'Package'} Plan`,
-      amount: -amount,
-      status: 'COMPLETED',
-      txHash: `0x${Math.random().toString(16).substring(2, 10)}...${Math.random().toString(16).substring(2, 6)}`
-    };
-
-    setTransactions(prev => [newTx, ...prev]);
-    await insertTransactionToDb(userEmail, newTx);
-    const promoText = isPromoActive ? ' (+5% Promo Bonus Applied! 🎉)' : '';
-    setBuySuccessMessage(`Successfully purchased ${selectedPlanForBuy.name || 'Package'} Plan for $${amount.toLocaleString()}${promoText}! Remaining Balance: $${newBal.toFixed(2)} USDT.`);
-
-    setTimeout(() => {
-      setSelectedPlanForBuy(null);
-      setBuySuccessMessage('');
-      setActiveTab('packages');
-    }, 1800);
   };
 
   // Handle KYC Document File Upload & Validation
@@ -3151,7 +3187,7 @@ export function UserDashboard() {
                     Wallet &amp; Transaction History
                   </h2>
                   <p className="text-xs text-muted-foreground mt-1">
-                    Complete audit records for deposits, withdrawals, package purchases, automated 06:00 AM UTC daily ROI, and instant direct referral bonuses.
+                    Complete audit records for deposits, withdrawals, package purchases, automated 04:00 AM UTC daily ROI rewards, and instant 10% direct referral income.
                   </p>
                 </div>
               </div>
@@ -3457,20 +3493,50 @@ export function UserDashboard() {
                   </div>
                 )}
 
+                {buyErrorMessage && (
+                  <div className="rounded-xl border border-[#F6465D]/40 bg-[#F6465D]/10 p-3.5 text-xs text-[#F6465D] flex flex-col gap-2">
+                    <div className="flex items-start gap-2">
+                      <AlertCircle size={15} className="shrink-0 mt-0.5" />
+                      <span>{buyErrorMessage}</span>
+                    </div>
+                    {buyAuthRequired && (
+                      <button
+                        type="button"
+                        onClick={() => setLocation('/login')}
+                        className="self-start rounded-lg bg-[#F7A600] px-3.5 py-1.5 text-[11px] font-bold text-[#0D0E10] hover:bg-[#FFB800]"
+                      >
+                        Verify Session (Sign In)
+                      </button>
+                    )}
+                  </div>
+                )}
+
                 <div className="flex gap-3 pt-2">
                   <button
                     type="button"
-                    onClick={() => setSelectedPlanForBuy(null)}
-                    className="w-1/2 rounded-xl border border-[#303136] bg-white/5 py-3 font-bold text-muted-foreground hover:bg-white/10"
+                    disabled={isPurchasingPackage}
+                    onClick={() => {
+                      setSelectedPlanForBuy(null);
+                      setBuyErrorMessage('');
+                      setBuyAuthRequired(false);
+                    }}
+                    className="w-1/2 rounded-xl border border-[#303136] bg-white/5 py-3 font-bold text-muted-foreground hover:bg-white/10 disabled:opacity-50"
                   >
                     Cancel
                   </button>
                   <button
                     type="button"
+                    disabled={isPurchasingPackage}
                     onClick={handleConfirmPurchase}
-                    className="w-1/2 rounded-xl bg-[#F7A600] hover:bg-[#FFB800] py-3 font-black uppercase text-primary-foreground shadow-[0_0_20px_rgba(247,166,0,0.22)] hover:scale-[1.02]"
+                    className="w-1/2 rounded-xl bg-[#F7A600] hover:bg-[#FFB800] py-3 font-black uppercase text-primary-foreground shadow-[0_0_20px_rgba(247,166,0,0.22)] hover:scale-[1.02] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5"
                   >
-                    Confirm & Activate
+                    {isPurchasingPackage ? (
+                      <>
+                        <RefreshCw size={14} className="animate-spin" /> Activating...
+                      </>
+                    ) : (
+                      'Confirm & Activate'
+                    )}
                   </button>
                 </div>
               </div>

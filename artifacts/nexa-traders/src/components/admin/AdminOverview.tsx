@@ -224,7 +224,7 @@ export function AdminOverview({
             ${totalRoiDistributedSum.toLocaleString(undefined, { minimumFractionDigits: 2 })}
           </div>
           <div className="mt-1 text-[10px] text-muted-foreground">
-            {roiTxs.length} automated & manual daily ROI credits (06:00 UTC)
+            {roiTxs.length} automated & manual daily ROI credits (04:00 UTC)
           </div>
         </div>
 

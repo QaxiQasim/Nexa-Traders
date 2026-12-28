@@ -382,5 +382,84 @@ export function createSupabaseAdmin(options = {}) {
       }
       return Array.isArray(res.data) ? res.data[0] : res.data;
     },
+
+    async activatePackageAtomic({
+      userEmail,
+      packageId,
+      packageName,
+      amount,
+      dailyRoi,
+      totalRoiCap,
+      durationDays = 180,
+      paymentMethod = 'WALLET',
+      promoCode = null,
+      txHash = null,
+      fallbackSponsorEmail = null,
+      fallbackSponsorCode = null,
+    }) {
+      const payload = {
+        user_email: String(userEmail || '').trim().toLowerCase(),
+        package_id: String(packageId || '').trim(),
+        package_name: String(packageName || 'Arbitrage Plan').trim(),
+        amount,
+        daily_roi: dailyRoi,
+        total_roi_cap: totalRoiCap,
+        duration_days: durationDays,
+        payment_method: String(paymentMethod || 'WALLET').trim().toUpperCase(),
+        promo_code: promoCode || null,
+        tx_hash: txHash || null,
+        fallback_sponsor_email: fallbackSponsorEmail ? String(fallbackSponsorEmail).trim().toLowerCase() : null,
+        fallback_sponsor_code: fallbackSponsorCode ? String(fallbackSponsorCode).trim().toUpperCase() : null,
+      };
+
+      if (!useServiceRole) {
+        return await callPaymentRpc('activate_package_atomic', payload);
+      }
+
+      const res = await requestServiceRole('/rest/v1/rpc/activate_package_atomic', {
+        method: 'POST',
+        body: JSON.stringify({
+          p_user_email: payload.user_email,
+          p_package_id: payload.package_id,
+          p_package_name: payload.package_name,
+          p_amount: payload.amount,
+          p_daily_roi: payload.daily_roi,
+          p_total_roi_cap: payload.total_roi_cap,
+          p_duration_days: payload.duration_days,
+          p_payment_method: payload.payment_method,
+          p_promo_code: payload.promo_code,
+          p_tx_hash: payload.tx_hash,
+          p_fallback_sponsor_email: payload.fallback_sponsor_email,
+          p_fallback_sponsor_code: payload.fallback_sponsor_code,
+        }),
+      });
+      if (!res.ok) {
+        throw new Error(`ACTIVATE_PACKAGE_RPC_FAILED_${res.status}`);
+      }
+      return res.data;
+    },
+
+    async distributeDailyRoiAtomic({ targetDate = null, triggerSource = 'Automated Daily ROI Reward (04:00 AM UTC)' } = {}) {
+      const payload = {
+        target_date: targetDate || null,
+        trigger_source: triggerSource,
+      };
+
+      if (!useServiceRole) {
+        return await callPaymentRpc('distribute_daily_roi_atomic', payload);
+      }
+
+      const res = await requestServiceRole('/rest/v1/rpc/distribute_daily_roi_atomic', {
+        method: 'POST',
+        body: JSON.stringify({
+          p_target_date: payload.target_date,
+          p_trigger_source: payload.trigger_source,
+        }),
+      });
+      if (!res.ok) {
+        throw new Error(`DISTRIBUTE_ROI_RPC_FAILED_${res.status}`);
+      }
+      return res.data;
+    },
   };
 }

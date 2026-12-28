@@ -102,9 +102,9 @@ export function AdminLayout() {
   const pendingWithdrawalsCount = transactions.filter(t => t.type === 'WITHDRAWAL' && t.status === 'PENDING').length;
   const pendingKycCount = kycRequests.filter(k => k.status === 'PENDING').length;
 
-  // Missed Daily ROI count for today (after 06:00 AM UTC)
+  // Missed Daily ROI count for today (after 04:00 AM UTC)
   const todayUtc = new Date().toISOString().substring(0, 10);
-  const cutoffTodayMs = Date.parse(`${todayUtc}T06:00:00.000Z`);
+  const cutoffTodayMs = Date.parse(`${todayUtc}T04:00:00.000Z`);
   const missedTodayRoiCount = Date.now() >= cutoffTodayMs
     ? packages.filter(pkg => {
         const rem = Number(pkg.remaining_roi ?? (Number(pkg.total_roi_cap || 0) - Number(pkg.earned_roi || 0)));
@@ -374,7 +374,7 @@ export function AdminLayout() {
                       >
                         <div>
                           <strong className="block text-primary text-xs">Missed Daily ROI Alert</strong>
-                          <span className="text-[10px] text-muted-foreground">{missedTodayRoiCount} active package(s) missed 06:00 UTC credit</span>
+                          <span className="text-[10px] text-muted-foreground">{missedTodayRoiCount} active package(s) missed 04:00 UTC credit</span>
                         </div>
                         <ChevronRight size={14} className="text-primary" />
                       </div>

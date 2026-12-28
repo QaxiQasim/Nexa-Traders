@@ -12,6 +12,8 @@ import { createOxaPayWebhookHandler } from '../api/oxapay/webhook.js';
 import { verifyOxaPayHmac, redactSensitiveText } from '../api/_lib/oxapay.js';
 import { createSupabaseAdmin } from '../api/_lib/supabaseAdmin.js';
 import { verifyAdminCredentials } from '../api/_lib/auth.js';
+import { createPackageActivateHandler, resolveCanonicalPlan } from '../api/packages/activate.js';
+import { createDistributeDailyRoiHandler } from '../api/distribute-daily-roi.js';
 
 const TEST_MERCHANT_KEY = 'TEST-FAKE-OXAPAY-KEY-DO-NOT-USE-IN-PROD-0000';
 
@@ -896,4 +898,90 @@ test('15. Zero-leak security hardening: CSRF origin block, secret redaction, fai
       }
     }
   }
+});
+
+test('16. Package activation enforces canonical plan pricing & atomically credits sponsor 10% direct referral income', async () => {
+  // Canonical plan check (rejects invalid price tampering, applies promo +5%)
+  assert.equal(resolveCanonicalPlan('Rise', 10, null).valid, false);
+  const riseWithPromo = resolveCanonicalPlan('Rise', 1000, 'CRYPTOEXPODUBAI');
+  assert.equal(riseWithPromo.valid, true);
+  assert.equal(riseWithPromo.dailyRoi, 10.83);
+  assert.equal(riseWithPromo.totalRoiCap, 2000); // 195% + 5% = 200%
+
+  let capturedRpcArgs = null;
+  const handler = createPackageActivateHandler({
+    authenticateUser: async () => ({
+      authenticated: true,
+      user: { id: '22222222-2222-4222-8222-222222222222', email: 'bob@example.com', wallet_balance: 1200 },
+    }),
+    supabaseAdmin: {
+      async activatePackageAtomic(args) {
+        capturedRpcArgs = args;
+        return {
+          ok: true,
+          idempotent: false,
+          package: { id: args.packageId, package_name: args.packageName, amount: args.amount, daily_roi: args.dailyRoi, status: 'ACTIVE' },
+          wallet_balance: 200,
+          purchase_tx_id: 'tx-purchase-1',
+          referral_credited: true,
+          sponsor_email: 'alice@example.com',
+          referral_bonus_amount: 100,
+          sponsor_new_balance: 150,
+        };
+      },
+    },
+  });
+
+  const res = createMockRes();
+  await handler({ method: 'POST', body: { planName: 'Rise', amount: 1000, paymentMethod: 'WALLET' } }, res);
+  assert.equal(res.result.statusCode, 200);
+  assert.equal(res.result.body.ok, true);
+  assert.equal(res.result.body.wallet_balance, 200);
+  assert.equal(res.result.body.referral_credited, true);
+  assert.equal(res.result.body.referral_bonus_amount, 100);
+  assert.equal(res.result.body.daily_roi_schedule, '04:00 AM UTC');
+  assert.equal(capturedRpcArgs.userEmail, 'bob@example.com');
+  assert.equal(capturedRpcArgs.amount, 1000);
+  assert.equal(capturedRpcArgs.dailyRoi, 10.83);
+  assert.equal(capturedRpcArgs.totalRoiCap, 1950);
+});
+
+test('17. Daily ROI distribution enforces 04:00 AM UTC schedule and blocks unauthorized calls', async () => {
+  // Unauthorized request -> 401
+  const unauthHandler = createDistributeDailyRoiHandler({
+    authorize: () => ({ authorized: false }),
+    supabaseAdmin: { async distributeDailyRoiAtomic() { throw new Error('Should not execute'); } },
+  });
+  const rUnauth = createMockRes();
+  await unauthHandler({ method: 'GET', headers: {}, query: {} }, rUnauth);
+  assert.equal(rUnauth.result.statusCode, 401);
+
+  // Authorized cron trigger -> 200 with 04:00 AM UTC schedule
+  let capturedDate = null;
+  const cronHandler = createDistributeDailyRoiHandler({
+    authorize: () => ({ authorized: true, source: 'vercel_cron' }),
+    supabaseAdmin: {
+      async distributeDailyRoiAtomic({ targetDate, triggerSource }) {
+        capturedDate = targetDate;
+        return {
+          ok: true,
+          dateUtc: targetDate,
+          scheduledWindow: '04:00 AM UTC',
+          activePackagesChecked: 1,
+          creditedCount: 1,
+          skippedCount: 0,
+          totalCreditedUsd: 10.83,
+          details: [{ pkgId: 'PKG-1', userEmail: 'bob@example.com', amountCredited: 10.83, status: 'CREDITED' }],
+          triggerSource,
+        };
+      },
+    },
+  });
+  const rOk = createMockRes();
+  await cronHandler({ method: 'GET', headers: { 'x-vercel-cron': '1' }, query: { date: '2026-12-28' } }, rOk);
+  assert.equal(rOk.result.statusCode, 200);
+  assert.equal(rOk.result.body.success, true);
+  assert.equal(rOk.result.body.scheduledWindow, '04:00 AM UTC');
+  assert.equal(rOk.result.body.totalCreditedUsd, 10.83);
+  assert.equal(capturedDate, '2026-12-28');
 });

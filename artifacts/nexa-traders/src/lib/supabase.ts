@@ -109,6 +109,7 @@ export async function triggerDailyRoiDistributionApi(targetDateUtc?: string) {
   try {
     const res = await fetch('/api/distribute-daily-roi', {
       method: 'POST',
+      credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(targetDateUtc ? { targetDate: targetDateUtc } : {}),
     });
@@ -691,63 +692,11 @@ export async function processDirectReferralCommission(purchaserEmail: string, pa
 
     const sponsorEmailLower = sponsorEmail.toLowerCase().trim();
 
-    // 2. Fetch Sponsor (Person A)'s Active Packages FIRST
-    let sponsorPkgs = await fetchUserPackagesFromDb(sponsorEmailLower);
-    if (!Array.isArray(sponsorPkgs) || sponsorPkgs.length === 0) {
-      try {
-        sponsorPkgs = JSON.parse(localStorage.getItem(`nexa_packages_${sponsorEmailLower}`) || '[]');
-      } catch (e) {
-        sponsorPkgs = [];
-      }
-    }
-
-    // Filter ONLY active packages with remaining ROI cap > 0
-    const activeSponsorPkgs = (sponsorPkgs || []).filter((pkg: any) => {
-      const isAct = pkg.status === 'ACTIVE';
-      const capLeft = Number(pkg.remainingRoi !== undefined ? pkg.remainingRoi : (Number(pkg.totalRoiCap) - Number(pkg.earnedRoi)));
-      return isAct && capLeft > 0;
-    });
-
-    const rawCommAmount = Number((packageAmount * 0.10).toFixed(2));
-
-    // CRITICAL RULE: If Sponsor has NO active packages, 10% reward is LAPSED ($0 paid) & logged as MISSED_BONUS
-    if (activeSponsorPkgs.length === 0) {
-      console.log(`Sponsor ${sponsorEmailLower} has no active package or remaining ROI cap. Referral bonus lapsed.`);
-      const missedTx = {
-        id: `TX-MISSED-${Math.floor(10000 + Math.random() * 90000)}`,
-        date: new Date().toISOString().replace('T', ' ').substring(0, 16),
-        type: 'MISSED_BONUS',
-        title: 'Missed Direct Referral Income',
-        description: `⚠️ You missed $${rawCommAmount.toFixed(2)} referral income from ${emailLower} (${packageName} Plan) due to low/zero account cap`,
-        amount: 0,
-        status: 'LAPSED',
-        txHash: `0x${Math.random().toString(16).substring(2, 10)}...${Math.random().toString(16).substring(2, 6)}`
-      };
-      await insertTransactionToDb(sponsorEmailLower, missedTx);
-      try {
-        const existingTxs = JSON.parse(localStorage.getItem(`nexa_tx_${sponsorEmailLower}`) || '[]');
-        localStorage.setItem(`nexa_tx_${sponsorEmailLower}`, JSON.stringify([missedTx, ...existingTxs]));
-      } catch (e) {}
-      return;
-    }
-
-    // 3. Compute Sponsor's Total Available Remaining Cap across active packages
-    const totalAvailableCap = activeSponsorPkgs.reduce((sum: number, pkg: any) => {
-      const capLeft = Math.max(0, Number(pkg.totalRoiCap) - Number(pkg.earnedRoi));
-      return sum + capLeft;
-    }, 0);
-
-    if (totalAvailableCap <= 0) {
-      console.log(`Sponsor ${sponsorEmailLower} has zero remaining ROI cap. Referral bonus lapsed.`);
-      return;
-    }
-
-    // 4. Compute 10% Raw Bonus, Capped by Sponsor's Total Available Remaining Cap
-    const actualCommAmount = Number((Math.min(rawCommAmount, totalAvailableCap)).toFixed(2));
-
+    // Direct 10% referral bonus goes directly into the sponsor's wallet (unconditionally)
+    const actualCommAmount = Number((packageAmount * 0.10).toFixed(2));
     if (actualCommAmount <= 0) return;
 
-    // 5. Credit Sponsor (Person A)'s Wallet Balance with the Capped Commission
+    // Credit Sponsor's Wallet Balance directly with the 10% Commission
     let currentSponsorBal = 0;
     const sponsorProfile = await fetchUserProfileFromDb(sponsorEmailLower);
     if (sponsorProfile && sponsorProfile.wallet_balance !== undefined) {
@@ -759,61 +708,27 @@ export async function processDirectReferralCommission(purchaserEmail: string, pa
 
     const newSponsorBal = Number((currentSponsorBal + actualCommAmount).toFixed(2));
 
-    // Update Sponsor's Profile in Supabase DB & Local Storage
     await syncUserProfile(sponsorEmailLower, sponsorProfile?.full_name || sponsorEmailLower.split('@')[0], newSponsorBal);
     try {
       localStorage.setItem(`nexa_balance_${sponsorEmailLower}`, newSponsorBal.toString());
     } catch (e) {}
 
-    // 6. Record Transaction in Sponsor's Ledger History
+    // Record REFERRAL_BONUS Transaction in Sponsor's Ledger History with UTC timestamp
     const commTx = {
       id: `TX-COMM-${Math.floor(10000 + Math.random() * 90000)}`,
-      date: new Date().toISOString().replace('T', ' ').substring(0, 16),
+      date: formatUtcDateTime(new Date().toISOString()),
       type: 'REFERRAL_BONUS',
-      title: '10% Direct Referral Commission',
-      description: `+$${actualCommAmount.toFixed(2)} Direct Bonus from ${emailLower} (${packageName} Plan)`,
+      title: '10% Direct Referral Income',
+      description: `10% Direct Referral Income — +$${actualCommAmount.toFixed(2)} USDT from ${emailLower} (${packageName} Plan · $${packageAmount.toFixed(2)})`,
       amount: actualCommAmount,
       status: 'COMPLETED',
-      txHash: `0x${Math.random().toString(16).substring(2, 10)}...${Math.random().toString(16).substring(2, 6)}`
     };
 
     await insertTransactionToDb(sponsorEmailLower, commTx);
 
-    // Save to local storage for sponsor transactions
     try {
       const existingTxs = JSON.parse(localStorage.getItem(`nexa_tx_${sponsorEmailLower}`) || '[]');
       localStorage.setItem(`nexa_tx_${sponsorEmailLower}`, JSON.stringify([commTx, ...existingTxs]));
-    } catch (e) {}
-
-    // 7. Deduct Capped Commission from Sponsor's Active Package ROI Caps (Fills up Sponsor's Package Earned ROI)
-    let remainingToDeduct = actualCommAmount;
-    const updatedPkgs = (sponsorPkgs || []).map((pkg: any) => {
-      if (pkg.status === 'ACTIVE' && remainingToDeduct > 0 && (Number(pkg.totalRoiCap) - Number(pkg.earnedRoi)) > 0) {
-        const capLeft = Number(pkg.totalRoiCap) - Number(pkg.earnedRoi);
-        const deductAmt = Math.min(remainingToDeduct, capLeft);
-        const newEarned = Number((Number(pkg.earnedRoi) + deductAmt).toFixed(2));
-        const newRemaining = Math.max(0, Number((Number(pkg.totalRoiCap) - newEarned).toFixed(2)));
-        const newStatus = newRemaining <= 0 ? 'COMPLETED' : 'ACTIVE';
-
-        remainingToDeduct -= deductAmt;
-
-        const updatedPkg = {
-          ...pkg,
-          earnedRoi: newEarned,
-          remainingRoi: newRemaining,
-          status: newStatus
-        };
-
-        // Save package update to DB
-        insertPackageToDb(sponsorEmailLower, updatedPkg);
-        return updatedPkg;
-      }
-      return pkg;
-    });
-
-    // Save updated packages to Sponsor's Local Storage
-    try {
-      localStorage.setItem(`nexa_packages_${sponsorEmailLower}`, JSON.stringify(updatedPkgs));
     } catch (e) {}
   } catch (err) {
     console.error('Error processing direct referral commission:', err);
@@ -1010,7 +925,8 @@ export async function fetchTransactionsFromDb(email: string) {
       }
       return {
         id: tx.id || `TX-${Math.floor(1000 + Math.random() * 9000)}`,
-        date: tx.date || ((typeof tx.created_at === 'string') ? tx.created_at.replace('T', ' ').substring(0, 16) : new Date().toISOString().substring(0, 16)),
+        date: tx.created_at ? formatUtcDateTime(tx.created_at) : (tx.date || formatUtcDateTime(new Date().toISOString())),
+        created_at: tx.created_at || null,
         type: tx.type || 'DEPOSIT',
         title: descStr || tx.type || 'Transaction',
         amount: isNaN(Number(tx.amount)) ? 0 : Number(tx.amount),
