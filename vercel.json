@@ -23,6 +23,14 @@
   ],
   "rewrites": [
     {
+      "source": "/api/deposits/history",
+      "destination": "/api/deposits/create"
+    },
+    {
+      "source": "/api/auth/logout",
+      "destination": "/api/auth/verify-otp?action=logout"
+    },
+    {
       "source": "/api/(.*)",
       "destination": "/api/$1"
     },

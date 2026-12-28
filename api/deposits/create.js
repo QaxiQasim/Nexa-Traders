@@ -26,16 +26,18 @@ export function createDepositCreateHandler(deps = {}) {
       return res.status(200).end();
     }
 
-    if (req.method !== 'POST') {
-      return res.status(405).json({ error: 'Method not allowed. Use POST.' });
+    if (req.method !== 'POST' && req.method !== 'GET') {
+      return res.status(405).json({ error: 'Method not allowed.' });
     }
 
-    const originCheck = assertSameOriginRequest(req);
-    if (!originCheck.allowed) {
-      return res.status(403).json({
-        error: 'Forbidden request origin.',
-        code: 'FORBIDDEN_ORIGIN',
-      });
+    if (req.method === 'POST') {
+      const originCheck = assertSameOriginRequest(req);
+      if (!originCheck.allowed) {
+        return res.status(403).json({
+          error: 'Forbidden request origin.',
+          code: 'FORBIDDEN_ORIGIN',
+        });
+      }
     }
 
     let supabaseAdmin;
@@ -43,6 +45,27 @@ export function createDepositCreateHandler(deps = {}) {
       supabaseAdmin = deps.supabaseAdmin || createSupabaseAdmin();
     } catch {
       return res.status(500).json({ error: 'Payment database service is not configured on the server.' });
+    }
+
+    // Handle GET /api/deposits/history (rewritten here to stay within Vercel Hobby function limit)
+    if (req.method === 'GET') {
+      const auth = deps.authenticateUser
+        ? await deps.authenticateUser(req, supabaseAdmin)
+        : await authenticateUserRequest(req, supabaseAdmin);
+      if (!auth.authenticated || !auth.user?.id) {
+        return res.status(401).json({ error: 'Authentication required.', code: 'AUTH_REQUIRED' });
+      }
+      try {
+        const deposits = await supabaseAdmin.listDepositsForUser(auth.user.id);
+        return res.status(200).json({
+          success: true,
+          wallet_balance: auth.user.wallet_balance,
+          deposits,
+        });
+      } catch (err) {
+        console.error('[deposits/history] Error:', err?.message);
+        return res.status(500).json({ error: 'Failed to load deposit history.' });
+      }
     }
 
     const oxaConfig = deps.getOxaPayConfig ? deps.getOxaPayConfig() : getOxaPayConfig();

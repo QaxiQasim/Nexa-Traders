@@ -2,7 +2,12 @@
 // Verifies the server-signed OTP challenge, resolves/creates the Supabase profile,
 // and issues an HttpOnly Secure SameSite=Lax user session cookie (`nexa_session`).
 
-import { assertSameOriginRequest, setUserSessionCookie, verifyOtpChallenge } from '../_lib/auth.js';
+import {
+  assertSameOriginRequest,
+  clearUserSessionCookie,
+  setUserSessionCookie,
+  verifyOtpChallenge,
+} from '../_lib/auth.js';
 import { createSupabaseAdmin } from '../_lib/supabaseAdmin.js';
 
 export default async function handler(req, res) {
@@ -10,6 +15,17 @@ export default async function handler(req, res) {
   res.setHeader('X-Content-Type-Options', 'nosniff');
 
   if (req.method === 'OPTIONS') return res.status(200).end();
+
+  // Support /api/auth/logout (rewritten via vercel.json) to keep Vercel Hobby function count <= 12
+  if (
+    req.method === 'DELETE' ||
+    req.query?.action === 'logout' ||
+    String(req.url || '').includes('logout')
+  ) {
+    clearUserSessionCookie(res);
+    return res.status(200).json({ success: true });
+  }
+
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed.' });
 
   const originCheck = assertSameOriginRequest(req);
