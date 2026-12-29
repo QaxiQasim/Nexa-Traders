@@ -482,5 +482,346 @@ export function createSupabaseAdmin(options = {}) {
       }
       return res.data;
     },
+
+    // === MINIMAL PUBLIC PRE-LOGIN HELPERS (zero sensitive balances or bulk PII) ===
+    async publicCheckAccountExists(email) {
+      const clean = String(email || '').trim().toLowerCase();
+      if (!clean) return { exists: false, full_name: null };
+      if (!useServiceRole) {
+        const result = await callPaymentRpc('public_check_account_exists', { email: clean });
+        return { exists: Boolean(result?.exists), full_name: result?.full_name || null };
+      }
+      const res = await requestServiceRole(`/rest/v1/profiles?select=full_name&email=ilike.${encodeURIComponent(clean)}&limit=1`, {
+        method: 'GET',
+      });
+      if (!res.ok || !Array.isArray(res.data) || res.data.length === 0) {
+        return { exists: false, full_name: null };
+      }
+      return { exists: true, full_name: res.data[0].full_name || null };
+    },
+
+    async publicLookupReferralCode(code) {
+      const clean = String(code || '').trim().toUpperCase();
+      if (!clean || clean.length < 4) return null;
+      if (!useServiceRole) {
+        const result = await callPaymentRpc('public_lookup_referral_code', { code: clean });
+        return result?.data || null;
+      }
+      const res = await requestServiceRole(`/rest/v1/profiles?select=referral_code,full_name,email&referral_code=ilike.${encodeURIComponent(clean)}&limit=1`, {
+        method: 'GET',
+      });
+      if (!res.ok || !Array.isArray(res.data) || res.data.length === 0) return null;
+      return res.data[0];
+    },
+
+    // === AUTHENTICATED USER-SCOPED HELPERS ===
+    async userGetPackages(authEmail, memberEmail = null) {
+      const cleanAuth = String(authEmail || '').trim().toLowerCase();
+      const cleanMember = memberEmail ? String(memberEmail).trim().toLowerCase() : '';
+      if (!useServiceRole) {
+        return await callPaymentRpc('user_get_packages', {
+          auth_email: cleanAuth,
+          member_email: cleanMember || null,
+        });
+      }
+      // In service_role mode, delegate cross-user downline validation to payment_server_rpc if configured, or restrict to own email
+      const target = cleanMember && cleanMember !== cleanAuth ? cleanMember : cleanAuth;
+      if (target !== cleanAuth) {
+        return { ok: false, error: 'FORBIDDEN_CROSS_USER_ACCESS' };
+      }
+      const res = await requestServiceRole(
+        `/rest/v1/purchased_packages?user_email=ilike.${encodeURIComponent(cleanAuth)}&order=purchase_date.desc`,
+        { method: 'GET' }
+      );
+      if (!res.ok) throw new Error(`USER_PACKAGES_FAILED_${res.status}`);
+      return { ok: true, data: Array.isArray(res.data) ? res.data : [] };
+    },
+
+    async userGetTransactions(authEmail) {
+      const cleanAuth = String(authEmail || '').trim().toLowerCase();
+      if (!useServiceRole) {
+        const result = await callPaymentRpc('user_get_transactions', { auth_email: cleanAuth });
+        return Array.isArray(result?.data) ? result.data : [];
+      }
+      const res = await requestServiceRole(
+        `/rest/v1/transactions?user_email=ilike.${encodeURIComponent(cleanAuth)}&order=created_at.desc&limit=500`,
+        { method: 'GET' }
+      );
+      if (!res.ok) throw new Error(`USER_TRANSACTIONS_FAILED_${res.status}`);
+      return Array.isArray(res.data) ? res.data : [];
+    },
+
+    async userGetKyc(authEmail) {
+      const cleanAuth = String(authEmail || '').trim().toLowerCase();
+      if (!useServiceRole) {
+        const result = await callPaymentRpc('user_get_kyc', { auth_email: cleanAuth });
+        return result?.data || { profile_kyc_status: null, kyc_record: null };
+      }
+      const [prof, kycRes] = await Promise.all([
+        this.getProfileByEmail(cleanAuth),
+        requestServiceRole(`/rest/v1/kyc_verifications?user_email=ilike.${encodeURIComponent(cleanAuth)}&order=submitted_at.desc&limit=1`, { method: 'GET' }),
+      ]);
+      return {
+        profile_kyc_status: prof?.kyc_status || null,
+        kyc_record: kycRes.ok && Array.isArray(kycRes.data) && kycRes.data[0] ? kycRes.data[0] : null,
+      };
+    },
+
+    async userGetReferrals(authEmail) {
+      const cleanAuth = String(authEmail || '').trim().toLowerCase();
+      if (!useServiceRole) {
+        const result = await callPaymentRpc('user_get_referrals', { auth_email: cleanAuth });
+        return result?.data || { directs: [], hierarchy: [] };
+      }
+      const res = await requestServiceRole(`/rest/v1/profiles?select=id,email,full_name,referral_code,sponsor_email,sponsor_code,created_at&sponsor_email=ilike.${encodeURIComponent(cleanAuth)}&order=created_at.desc`, {
+        method: 'GET',
+      });
+      const directs = res.ok && Array.isArray(res.data) ? res.data : [];
+      return { directs, hierarchy: directs.map((u) => ({ ...u, level: 1 })) };
+    },
+
+    async userUpdateProfileSafe(authEmail, { fullName, avatarUrl }) {
+      const cleanAuth = String(authEmail || '').trim().toLowerCase();
+      if (!useServiceRole) {
+        const result = await callPaymentRpc('user_update_profile_safe', {
+          auth_email: cleanAuth,
+          full_name: fullName || null,
+          avatar_url: avatarUrl || null,
+        });
+        return result?.data || null;
+      }
+      const patch = {};
+      if (fullName && String(fullName).trim()) patch.full_name = String(fullName).trim().slice(0, 120);
+      if (avatarUrl && String(avatarUrl).trim()) patch.avatar_url = String(avatarUrl);
+      if (Object.keys(patch).length === 0) return await this.getProfileByEmail(cleanAuth);
+      const res = await requestServiceRole(`/rest/v1/profiles?email=ilike.${encodeURIComponent(cleanAuth)}`, {
+        method: 'PATCH',
+        body: JSON.stringify(patch),
+      });
+      if (!res.ok) throw new Error(`USER_PROFILE_UPDATE_FAILED_${res.status}`);
+      return Array.isArray(res.data) ? res.data[0] : res.data;
+    },
+
+    async userUpsertKyc(authEmail, { fullName, country, documentType, documentNumber, documentUrl }) {
+      const cleanAuth = String(authEmail || '').trim().toLowerCase();
+      if (!useServiceRole) {
+        return await callPaymentRpc('user_upsert_kyc', {
+          auth_email: cleanAuth,
+          full_name: fullName || null,
+          country: country || null,
+          document_type: documentType || 'PASSPORT',
+          document_number: documentNumber || 'N/A',
+          document_url: documentUrl || null,
+        });
+      }
+      await requestServiceRole(`/rest/v1/profiles?email=ilike.${encodeURIComponent(cleanAuth)}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ kyc_status: 'PENDING' }),
+      });
+      const existingRes = await requestServiceRole(`/rest/v1/kyc_verifications?user_email=ilike.${encodeURIComponent(cleanAuth)}&limit=1`, { method: 'GET' });
+      const payload = {
+        user_email: cleanAuth,
+        document_type: documentType || 'PASSPORT',
+        document_number: documentNumber || 'N/A',
+        document_url: documentUrl || null,
+        status: 'PENDING',
+        submitted_at: new Date().toISOString(),
+      };
+      if (existingRes.ok && Array.isArray(existingRes.data) && existingRes.data.length > 0) {
+        await requestServiceRole(`/rest/v1/kyc_verifications?user_email=ilike.${encodeURIComponent(cleanAuth)}`, {
+          method: 'PATCH',
+          body: JSON.stringify(payload),
+        });
+      } else {
+        await requestServiceRole('/rest/v1/kyc_verifications', {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        });
+      }
+      return { ok: true, status: 'PENDING' };
+    },
+
+    async userRequestWithdrawal(authEmail, { amount, walletAddress }) {
+      const cleanAuth = String(authEmail || '').trim().toLowerCase();
+      if (!useServiceRole) {
+        return await callPaymentRpc('user_request_withdrawal', {
+          auth_email: cleanAuth,
+          amount,
+          wallet_address: walletAddress,
+        });
+      }
+      const res = await requestServiceRole('/rest/v1/rpc/user_request_withdrawal_atomic', {
+        method: 'POST',
+        body: JSON.stringify({
+          p_user_email: cleanAuth,
+          p_amount: amount,
+          p_wallet_address: walletAddress,
+        }),
+      });
+      if (!res.ok) throw new Error(`USER_WITHDRAWAL_RPC_FAILED_${res.status}`);
+      return res.data;
+    },
+
+    async checkTxHashClaimed(txHash) {
+      const clean = String(txHash || '').trim().toLowerCase();
+      if (!clean) return false;
+      if (!useServiceRole) {
+        const result = await callPaymentRpc('check_txhash_claimed', { tx_hash: clean });
+        return Boolean(result?.used);
+      }
+      const res = await requestServiceRole(
+        `/rest/v1/transactions?select=id&description=ilike.*${encodeURIComponent(clean)}*&limit=1`,
+        { method: 'GET' }
+      );
+      return Boolean(res.ok && Array.isArray(res.data) && res.data.length > 0);
+    },
+
+    // === AUTHENTICATED ADMIN-ONLY HELPERS ===
+    async adminGetDashboardBundle() {
+      if (!useServiceRole) {
+        return await callPaymentRpc('admin_get_dashboard_bundle', {});
+      }
+      const [uRes, tRes, pRes, kRes, aRes] = await Promise.all([
+        requestServiceRole('/rest/v1/profiles?order=created_at.desc', { method: 'GET' }),
+        requestServiceRole('/rest/v1/transactions?order=created_at.desc&limit=1000', { method: 'GET' }),
+        requestServiceRole('/rest/v1/purchased_packages?order=created_at.desc&limit=500', { method: 'GET' }),
+        requestServiceRole('/rest/v1/kyc_verifications?order=submitted_at.desc', { method: 'GET' }),
+        requestServiceRole('/rest/v1/admin_audit_logs?order=created_at.desc&limit=500', { method: 'GET' }),
+      ]);
+      return {
+        ok: true,
+        users: uRes.ok && Array.isArray(uRes.data) ? uRes.data : [],
+        transactions: tRes.ok && Array.isArray(tRes.data) ? tRes.data : [],
+        packages: pRes.ok && Array.isArray(pRes.data) ? pRes.data : [],
+        kyc: kRes.ok && Array.isArray(kRes.data) ? kRes.data : [],
+        audit_logs: aRes.ok && Array.isArray(aRes.data) ? aRes.data : [],
+      };
+    },
+
+    async adminGetUser360(email) {
+      const clean = String(email || '').trim().toLowerCase();
+      if (!useServiceRole) {
+        return await callPaymentRpc('admin_get_user_360', { email: clean });
+      }
+      const [profile, pkgsRes, txsRes, kycRes, allProfRes] = await Promise.all([
+        this.getProfileByEmail(clean),
+        requestServiceRole(`/rest/v1/purchased_packages?user_email=ilike.${encodeURIComponent(clean)}&order=created_at.desc`, { method: 'GET' }),
+        requestServiceRole(`/rest/v1/transactions?user_email=ilike.${encodeURIComponent(clean)}&order=created_at.desc&limit=500`, { method: 'GET' }),
+        requestServiceRole(`/rest/v1/kyc_verifications?user_email=ilike.${encodeURIComponent(clean)}&order=submitted_at.desc`, { method: 'GET' }),
+        requestServiceRole('/rest/v1/profiles?order=created_at.desc&limit=500', { method: 'GET' }),
+      ]);
+      const refCodeUpper = String(profile?.referral_code || '').toUpperCase().trim();
+      const allProfiles = allProfRes.ok && Array.isArray(allProfRes.data) ? allProfRes.data : [];
+      const referredUsers = allProfiles.filter((u) => {
+        const uEmail = String(u?.email || '').toLowerCase().trim();
+        if (!uEmail || uEmail === clean) return false;
+        return (
+          String(u?.sponsor_email || '').toLowerCase().trim() === clean ||
+          (refCodeUpper && String(u?.sponsor_code || '').toUpperCase().trim() === refCodeUpper)
+        );
+      });
+      return {
+        ok: true,
+        profile,
+        packages: pkgsRes.ok && Array.isArray(pkgsRes.data) ? pkgsRes.data : [],
+        transactions: txsRes.ok && Array.isArray(txsRes.data) ? txsRes.data : [],
+        kyc: kycRes.ok && Array.isArray(kycRes.data) ? kycRes.data : [],
+        referred_users: referredUsers,
+      };
+    },
+
+    async adminUpdateWithdrawal({ txId, status, userEmail, amount, adminEmail }) {
+      if (!useServiceRole) {
+        return await callPaymentRpc('admin_update_withdrawal', {
+          tx_id: txId || '',
+          status,
+          user_email: userEmail || null,
+          amount: amount !== undefined ? amount : null,
+          admin_email: adminEmail || 'admin',
+        });
+      }
+      const res = await requestServiceRole('/rest/v1/rpc/admin_update_withdrawal_atomic', {
+        method: 'POST',
+        body: JSON.stringify({
+          p_tx_id: txId || '',
+          p_status: status,
+          p_user_email: userEmail || null,
+          p_amount: amount !== undefined ? amount : null,
+          p_admin_email: adminEmail || 'admin',
+        }),
+      });
+      if (!res.ok) throw new Error(`ADMIN_WITHDRAWAL_RPC_FAILED_${res.status}`);
+      return res.data;
+    },
+
+    async adminUpdateKyc({ kycId, status, userEmail, rejectionReason, adminEmail }) {
+      if (!useServiceRole) {
+        return await callPaymentRpc('admin_update_kyc', {
+          kyc_id: kycId || '',
+          status,
+          user_email: userEmail || null,
+          rejection_reason: rejectionReason || null,
+          admin_email: adminEmail || 'admin',
+        });
+      }
+      const res = await requestServiceRole('/rest/v1/rpc/admin_update_kyc_atomic', {
+        method: 'POST',
+        body: JSON.stringify({
+          p_kyc_id: kycId || '',
+          p_status: status,
+          p_user_email: userEmail || null,
+          p_rejection_reason: rejectionReason || null,
+          p_admin_email: adminEmail || 'admin',
+        }),
+      });
+      if (!res.ok) throw new Error(`ADMIN_KYC_RPC_FAILED_${res.status}`);
+      return res.data;
+    },
+
+    async adminManualRoiCredit({ pkgId, customAmount, targetDate, customNote, adminEmail }) {
+      if (!useServiceRole) {
+        return await callPaymentRpc('admin_manual_roi_credit', {
+          pkg_id: pkgId,
+          custom_amount: customAmount !== undefined ? customAmount : null,
+          target_date: targetDate || null,
+          custom_note: customNote || null,
+          admin_email: adminEmail || 'admin',
+        });
+      }
+      const res = await requestServiceRole('/rest/v1/rpc/admin_manual_roi_credit_atomic', {
+        method: 'POST',
+        body: JSON.stringify({
+          p_pkg_id: pkgId,
+          p_custom_amount: customAmount !== undefined ? customAmount : null,
+          p_target_date: targetDate || null,
+          p_custom_note: customNote || null,
+          p_admin_email: adminEmail || 'admin',
+        }),
+      });
+      if (!res.ok) throw new Error(`ADMIN_MANUAL_ROI_RPC_FAILED_${res.status}`);
+      return res.data;
+    },
+
+    async adminLogAudit({ adminEmail, action, targetUser, details }) {
+      if (!useServiceRole) {
+        return await callPaymentRpc('admin_log_audit', {
+          admin_email: adminEmail || 'admin',
+          action,
+          target_user: targetUser || null,
+          details: details || null,
+        });
+      }
+      const res = await requestServiceRole('/rest/v1/admin_audit_logs', {
+        method: 'POST',
+        body: JSON.stringify({
+          admin_email: adminEmail || 'admin',
+          action,
+          target_user: targetUser || null,
+          details: details || null,
+          created_at: new Date().toISOString(),
+        }),
+      });
+      return { ok: res.ok };
+    },
   };
 }

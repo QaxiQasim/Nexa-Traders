@@ -48,7 +48,7 @@ import {
 import {
   syncUserProfile,
   upsertKycToDb,
-  insertTransactionToDb,
+  submitWithdrawalRequestToDb,
   fetchUserPackagesFromDb,
   fetchKycFromDb,
   fetchTransactionsFromDb,
@@ -407,36 +407,20 @@ export function UserDashboard() {
     setIsSubmittingWithdraw(true);
 
     try {
-      // Deduct balance locally and in DB
-      const newBal = Math.max(0, walletBalance - num);
-      const txId = `TX-W-${Math.floor(100000 + Math.random() * 900000)}`;
-
-      // Record transaction in Supabase DB
-      const txPayload = {
-        id: txId,
-        user_email: userEmail,
-        type: 'WITHDRAWAL',
-        amount: -num,
-        status: 'PENDING',
-        description: `USDT BEP20 Withdrawal Request to ${cleanWallet} [Address: ${cleanWallet}]`,
-        created_at: new Date().toISOString()
-      };
-      await insertTransactionToDb(txPayload);
-
-      // Save to global persistent withdrawal cache for instant admin visibility
-      try {
-        const allWJson = localStorage.getItem('nexa_all_withdrawals');
-        let allWList: any[] = [];
-        if (allWJson) {
-          try { allWList = JSON.parse(allWJson); } catch (e) {}
+      // Execute atomic server-side withdrawal (row-locked balance validation, deduction & PENDING tx)
+      const wRes = await submitWithdrawalRequestToDb(num, cleanWallet);
+      if (!wRes.ok) {
+        if (wRes.code === 'AUTH_REQUIRED') {
+          setWithdrawError('Your secure session expired. Please sign in once with OTP before submitting a withdrawal.');
+        } else {
+          setWithdrawError(wRes.error || 'Failed to submit withdrawal request.');
         }
-        if (!Array.isArray(allWList)) allWList = [];
-        allWList.unshift(txPayload);
-        localStorage.setItem('nexa_all_withdrawals', JSON.stringify(allWList));
-      } catch (e) {}
+        return;
+      }
 
-      // Update Profile Balance in DB
-      await syncUserProfile(userEmail, userName || userEmail.split('@')[0], newBal);
+      const newBal = Number.isFinite(Number(wRes.wallet_balance)) ? Number(wRes.wallet_balance) : Math.max(0, walletBalance - num);
+      const txId = wRes.transaction?.id || `TX-W-${Math.floor(100000 + Math.random() * 900000)}`;
+
       setWalletBalance(newBal);
       try {
         localStorage.setItem(`nexa_balance_${userEmail}`, newBal.toString());
@@ -445,7 +429,7 @@ export function UserDashboard() {
       // Update Local Transactions
       const newTx: Transaction = {
         id: txId,
-        date: new Date().toISOString().replace('T', ' ').substring(0, 16),
+        date: formatUtcDateTime(wRes.transaction?.created_at || new Date().toISOString()),
         type: 'WITHDRAWAL',
         title: `USDT BEP20 Withdrawal Request (${cleanWallet.substring(0, 6)}...${cleanWallet.substring(cleanWallet.length - 4)})`,
         amount: -num,

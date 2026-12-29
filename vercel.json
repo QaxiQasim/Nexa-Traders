@@ -31,6 +31,14 @@
       "destination": "/api/auth/verify-otp?action=logout"
     },
     {
+      "source": "/api/admin/data",
+      "destination": "/api/admin/deposits?scope=admin_data"
+    },
+    {
+      "source": "/api/claim-txhash",
+      "destination": "/api/user/data?action=claim_txhash"
+    },
+    {
       "source": "/api/(.*)",
       "destination": "/api/$1"
     },

@@ -53,7 +53,7 @@ export async function establishServerOtpSession(params: {
   fullName?: string;
   sponsorEmail?: string;
   sponsorCode?: string;
-}): Promise<{ ok: boolean; error?: string }> {
+}): Promise<{ ok: boolean; user?: any; error?: string }> {
   try {
     const otpToken = typeof window !== 'undefined' ? sessionStorage.getItem('nexa_otp_challenge') : null;
     if (!otpToken) {
@@ -72,14 +72,14 @@ export async function establishServerOtpSession(params: {
         sponsorCode: params.sponsorCode,
       }),
     });
+    const resData = await res.json().catch(() => null);
     if (res.ok) {
       try {
         sessionStorage.removeItem('nexa_otp_challenge');
       } catch {}
-      return { ok: true };
+      return { ok: true, user: resData?.user || null };
     }
-    const errData = await res.json().catch(() => null);
-    return { ok: false, error: errData?.error || `HTTP ${res.status}` };
+    return { ok: false, error: resData?.error || `HTTP ${res.status}` };
   } catch (err: any) {
     return { ok: false, error: err?.message || 'Network error establishing secure session' };
   }

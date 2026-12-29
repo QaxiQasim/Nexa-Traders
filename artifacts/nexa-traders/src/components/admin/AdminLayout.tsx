@@ -4,11 +4,7 @@ import {
   Search, Bell, LogOut, RefreshCw, X, ChevronRight, Coins 
 } from 'lucide-react';
 import { 
-  fetchAllUsersFromDb, 
-  fetchAllAdminTransactions, 
-  fetchAllAdminPackages, 
-  fetchAllAdminKyc, 
-  fetchAdminAuditLogs,
+  fetchAdminDashboardBundle,
   matchesUserSearch,
   isRoiTransaction,
   getRoiTransactionDateTag,
@@ -59,23 +55,22 @@ export function AdminLayout() {
     }
   }, [adminSession]);
 
-  // Load All Live Supabase Data
+  // Load All Live Supabase Data via Authenticated Admin Server API
   const loadDatabaseData = async () => {
     setIsRefreshing(true);
     try {
-      const [uData, tData, pData, kData, aData] = await Promise.all([
-        fetchAllUsersFromDb(),
-        fetchAllAdminTransactions(),
-        fetchAllAdminPackages(),
-        fetchAllAdminKyc(),
-        fetchAdminAuditLogs()
-      ]);
+      const bundle = await fetchAdminDashboardBundle();
+      if (bundle.unauthorized) {
+        localStorage.removeItem('nexa_admin_session');
+        window.location.href = '/admin/login';
+        return;
+      }
 
-      if (Array.isArray(uData)) setUsers(uData);
-      if (Array.isArray(tData)) setTransactions(tData);
-      if (Array.isArray(pData)) setPackages(pData);
-      if (Array.isArray(kData)) setKycRequests(kData);
-      if (Array.isArray(aData)) setAuditLogs(aData);
+      if (Array.isArray(bundle.users)) setUsers(bundle.users);
+      if (Array.isArray(bundle.transactions)) setTransactions(bundle.transactions);
+      if (Array.isArray(bundle.packages)) setPackages(bundle.packages);
+      if (Array.isArray(bundle.kyc)) setKycRequests(bundle.kyc);
+      if (Array.isArray(bundle.auditLogs)) setAuditLogs(bundle.auditLogs);
     } catch (e) {
       console.error('Error loading database telemetry:', e);
     } finally {

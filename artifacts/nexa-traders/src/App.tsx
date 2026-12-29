@@ -45,7 +45,7 @@ import { faqs, packages } from '@/data/content';
 import NotFound from '@/pages/not-found';
 import AboutPage from '@/pages/AboutPage';
 import { UserDashboard } from '@/components/UserDashboard';
-import { fetchUserProfileFromDb, syncUserProfile, fetchProfileByReferralCode } from '@/lib/supabase';
+import { checkUserAccountExists, fetchProfileByReferralCode } from '@/lib/supabase';
 import { establishServerOtpSession, generateOtpCode, sendOtpEmail } from '@/lib/otpService';
 import { AdminLoginPage } from '@/components/admin/AdminLoginPage';
 import { AdminLayout } from '@/components/admin/AdminLayout';
@@ -2389,10 +2389,10 @@ function AuthPage({ mode }: { mode: 'login' | 'register' }) {
     setLoading(true);
 
     try {
-      const dbProfile = await fetchUserProfileFromDb(finalEmail);
+      const accountInfo = await checkUserAccountExists(finalEmail);
 
       // UNREGISTERED USER LOGIN CHECK:
-      if (!isRegister && !dbProfile) {
+      if (!isRegister && !accountInfo.exists) {
         setLoading(false);
         setAuthError(`Invalid Login: No account exists with email "${finalEmail}". Please Sign Up first to create your account.`);
         return;
@@ -2400,13 +2400,8 @@ function AuthPage({ mode }: { mode: 'login' | 'register' }) {
 
       const rawName = isRegister
         ? (name.trim() || finalEmail.split('@')[0])
-        : (dbProfile?.full_name || finalEmail.split('@')[0]);
+        : (accountInfo.full_name || finalEmail.split('@')[0]);
       const formattedName = rawName.charAt(0).toUpperCase() + rawName.slice(1);
-
-      let balanceToKeep = 0;
-      if (dbProfile && dbProfile.wallet_balance !== undefined) {
-        balanceToKeep = Number(dbProfile.wallet_balance) || 0;
-      }
 
       let activeSponsorEmail = sponsorInfo?.email;
       let activeSponsorCode = sponsorInfo?.code;
@@ -2429,7 +2424,6 @@ function AuthPage({ mode }: { mode: 'login' | 'register' }) {
       setPendingUserData({
         finalEmail,
         formattedName,
-        balanceToKeep,
         activeSponsorEmail,
         activeSponsorCode
       });
@@ -2530,7 +2524,7 @@ function AuthPage({ mode }: { mode: 'login' | 'register' }) {
     // OTP Successfully Verified! Proceed to Login/Register Completion
     setLoading(true);
     try {
-      const { finalEmail, formattedName, balanceToKeep, activeSponsorEmail, activeSponsorCode } = pendingUserData;
+      const { finalEmail, formattedName, activeSponsorEmail, activeSponsorCode } = pendingUserData;
 
       localStorage.setItem('nexa_user_name', formattedName);
       localStorage.setItem('nexa_user_email', finalEmail);
@@ -2543,17 +2537,8 @@ function AuthPage({ mode }: { mode: 'login' | 'register' }) {
         try { localStorage.setItem(`nexa_sponsor_code_${finalEmail}`, activeSponsorCode); } catch (e) {}
       }
 
-      const userProfile = await syncUserProfile(
-        finalEmail,
-        formattedName,
-        balanceToKeep,
-        undefined,
-        activeSponsorEmail,
-        activeSponsorCode
-      );
-
-      // Establish HttpOnly signed server session cookie for secure OxaPay deposits
-      await establishServerOtpSession({
+      // Establish HttpOnly signed server session cookie & create/resolve profile atomically on server
+      const sessionRes = await establishServerOtpSession({
         email: finalEmail,
         otpCode: enteredOtp,
         fullName: formattedName,
@@ -2561,8 +2546,18 @@ function AuthPage({ mode }: { mode: 'login' | 'register' }) {
         sponsorCode: activeSponsorCode,
       });
 
+      if (!sessionRes.ok) {
+        setLoading(false);
+        setAuthError(sessionRes.error || 'Failed to establish secure server session. Please request a new OTP.');
+        return;
+      }
+
+      const userProfile = sessionRes.user;
       if (userProfile?.referral_code) {
         localStorage.setItem(`nexa_ref_code_${finalEmail}`, userProfile.referral_code);
+      }
+      if (userProfile?.wallet_balance !== undefined) {
+        try { localStorage.setItem(`nexa_balance_${finalEmail}`, String(userProfile.wallet_balance)); } catch {}
       }
 
       localStorage.removeItem('nexa_pending_ref_code');

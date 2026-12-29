@@ -15,6 +15,8 @@ import { verifyAdminCredentials } from '../api/_lib/auth.js';
 import { createPackageActivateHandler, resolveCanonicalPlan } from '../api/packages/activate.js';
 import { createDistributeDailyRoiHandler } from '../api/distribute-daily-roi.js';
 import { createHealthDbHandler } from '../api/health-db.js';
+import { createUserDataHandler } from '../api/user/data.js';
+import { createAdminDepositsHandler } from '../api/admin/deposits.js';
 
 const TEST_MERCHANT_KEY = 'TEST-FAKE-OXAPAY-KEY-DO-NOT-USE-IN-PROD-0000';
 
@@ -1061,4 +1063,155 @@ test('18. Scheduled automation retry recovery & read-only DB health check authen
   await healthDown({ method: 'GET', headers: { authorization: 'Bearer test-health-secret-value-12345' } }, hDown);
   assert.equal(hDown.result.statusCode, 503);
   assert.equal(hDown.result.body.database, 'unreachable');
+});
+
+test('19. User data API: strict session auth, cross-user isolation, CSRF & anti-tampering', async () => {
+  let capturedUpdatePayload = null;
+  let capturedWithdrawalPayload = null;
+  const mockDb = {
+    async publicCheckAccountExists(email) {
+      return email === 'alice@example.com' ? { exists: true, full_name: 'Alice' } : { exists: false, full_name: null };
+    },
+    async publicLookupReferralCode(code) {
+      return code === 'NEXA1234' ? { referral_code: 'NEXA1234', full_name: 'Alice', email: 'alice@example.com' } : null;
+    },
+    async getProfileByEmail(email) {
+      return { id: '11111111-1111-4111-8111-111111111111', email, full_name: 'Alice', wallet_balance: 100 };
+    },
+    async userGetPackages(authEmail, memberEmail) {
+      if (memberEmail && memberEmail === 'stranger@example.com') {
+        return { ok: false, error: 'FORBIDDEN_CROSS_USER_ACCESS' };
+      }
+      return { ok: true, data: [{ id: 'PKG-1', user_email: authEmail, amount: 100 }] };
+    },
+    async userUpdateProfileSafe(authEmail, fields) {
+      capturedUpdatePayload = { authEmail, ...fields };
+      return { id: '11111111-1111-4111-8111-111111111111', email: authEmail, full_name: fields.fullName || 'Alice', wallet_balance: 100 };
+    },
+    async userRequestWithdrawal(authEmail, payload) {
+      capturedWithdrawalPayload = { authEmail, ...payload };
+      return { ok: true, wallet_balance: 80, transaction: { id: 'tx-uuid-1', amount: -20, status: 'PENDING' } };
+    },
+  };
+
+  // 19a. Unauthenticated user cannot read profile, packages, transactions, or submit withdrawal
+  const unauthHandler = createUserDataHandler({
+    supabaseAdmin: mockDb,
+    authenticateUser: async () => ({ authenticated: false, error: 'AUTHENTICATION_REQUIRED' }),
+  });
+
+  const rUnauthProfile = createMockRes();
+  await unauthHandler({ method: 'GET', query: { action: 'profile' }, headers: {} }, rUnauthProfile);
+  assert.equal(rUnauthProfile.result.statusCode, 401);
+
+  const rUnauthWithdraw = createMockRes();
+  await unauthHandler({ method: 'POST', headers: { host: 'www.nexatraders.io', origin: 'https://www.nexatraders.io' }, body: { action: 'request_withdrawal', amount: 20, walletAddress: '0x1234567890abcdef' } }, rUnauthWithdraw);
+  assert.equal(rUnauthWithdraw.result.statusCode, 401);
+
+  // 19b. Minimal public check_account returns ONLY exists + full_name (never wallet_balance)
+  const rPublic = createMockRes();
+  await unauthHandler({ method: 'GET', query: { action: 'check_account', email: 'alice@example.com' }, headers: {} }, rPublic);
+  assert.equal(rPublic.result.statusCode, 200);
+  assert.equal(rPublic.result.body.exists, true);
+  assert.equal(rPublic.result.body.wallet_balance, undefined);
+
+  // 19c. Authenticated Alice blocked from reading stranger's packages (403)
+  const aliceHandler = createUserDataHandler({
+    supabaseAdmin: mockDb,
+    authenticateUser: async () => ({ authenticated: true, user: { id: '11111111-1111-4111-8111-111111111111', email: 'alice@example.com' } }),
+  });
+  const rCrossUser = createMockRes();
+  await aliceHandler({ method: 'GET', query: { action: 'packages', member_email: 'stranger@example.com' }, headers: {} }, rCrossUser);
+  assert.equal(rCrossUser.result.statusCode, 403);
+  assert.equal(rCrossUser.result.body.code, 'FORBIDDEN_CROSS_USER_ACCESS');
+
+  // 19d. Cross-site CSRF POST rejected (403)
+  const rCsrf = createMockRes();
+  await aliceHandler({ method: 'POST', headers: { host: 'www.nexatraders.io', origin: 'https://evil.example', 'sec-fetch-site': 'cross-site' }, body: { action: 'update_profile', fullName: 'Hacked' } }, rCsrf);
+  assert.equal(rCsrf.result.statusCode, 403);
+
+  // 19e. Forged wallet_balance / email in update_profile is stripped; only authEmail + fullName/avatarUrl passed
+  const rUpdate = createMockRes();
+  await aliceHandler({
+    method: 'POST',
+    headers: { host: 'www.nexatraders.io', origin: 'https://www.nexatraders.io' },
+    body: { action: 'update_profile', email: 'bob@example.com', wallet_balance: 999999, kyc_status: 'APPROVED', fullName: 'Alice Updated' },
+  }, rUpdate);
+  assert.equal(rUpdate.result.statusCode, 200);
+  assert.equal(capturedUpdatePayload.authEmail, 'alice@example.com');
+  assert.equal(capturedUpdatePayload.fullName, 'Alice Updated');
+  assert.equal('wallet_balance' in capturedUpdatePayload, false);
+
+  // 19f. Withdrawal binds to authenticated Alice (never forged email) and enforces >= $15 minimum
+  const rWithdrawLow = createMockRes();
+  await aliceHandler({
+    method: 'POST',
+    headers: { host: 'www.nexatraders.io', origin: 'https://www.nexatraders.io' },
+    body: { action: 'request_withdrawal', amount: 5, walletAddress: '0x1234567890abcdef' },
+  }, rWithdrawLow);
+  assert.equal(rWithdrawLow.result.statusCode, 400);
+
+  const rWithdrawOk = createMockRes();
+  await aliceHandler({
+    method: 'POST',
+    headers: { host: 'www.nexatraders.io', origin: 'https://www.nexatraders.io' },
+    body: { action: 'request_withdrawal', user_email: 'bob@example.com', amount: 20, walletAddress: '0x1234567890abcdef' },
+  }, rWithdrawOk);
+  assert.equal(rWithdrawOk.result.statusCode, 200);
+  assert.equal(capturedWithdrawalPayload.authEmail, 'alice@example.com');
+  assert.equal(rWithdrawOk.result.body.wallet_balance, 80);
+});
+
+test('20. Admin data API: server-side admin cookie enforcement, CSRF & atomic mutations', async () => {
+  let capturedAdminAction = null;
+  const mockDb = {
+    async adminGetDashboardBundle() {
+      return { ok: true, users: [{ email: 'alice@example.com' }], transactions: [], packages: [], kyc: [], audit_logs: [] };
+    },
+    async adminUpdateWithdrawal(payload) {
+      capturedAdminAction = payload;
+      return { ok: true, refunded_amount: 20, wallet_balance: 100 };
+    },
+  };
+
+  // 20a. Unauthenticated caller blocked with 401
+  const unauthAdmin = createAdminDepositsHandler({
+    supabaseAdmin: mockDb,
+    authenticateAdmin: () => ({ authenticated: false, error: 'ADMIN_AUTH_REQUIRED' }),
+  });
+  const rUnauth = createMockRes();
+  await unauthAdmin({ method: 'GET', url: '/api/admin/data?action=bundle', query: { scope: 'admin_data', action: 'bundle' }, headers: {} }, rUnauth);
+  assert.equal(rUnauth.result.statusCode, 401);
+
+  // 20b. Authenticated admin succeeds and uses verified cookie email (ignoring spoofed body adminEmail)
+  const authAdmin = createAdminDepositsHandler({
+    supabaseAdmin: mockDb,
+    authenticateAdmin: () => ({ authenticated: true, admin: { email: 'admin@nexatraders.io' } }),
+  });
+  const rBundle = createMockRes();
+  await authAdmin({ method: 'GET', url: '/api/admin/data?action=bundle', query: { scope: 'admin_data', action: 'bundle' }, headers: {} }, rBundle);
+  assert.equal(rBundle.result.statusCode, 200);
+  assert.equal(rBundle.result.body.users.length, 1);
+
+  const rMutate = createMockRes();
+  await authAdmin({
+    method: 'POST',
+    url: '/api/admin/data',
+    query: { scope: 'admin_data' },
+    headers: { host: 'www.nexatraders.io', origin: 'https://www.nexatraders.io' },
+    body: { action: 'update_withdrawal', txId: 'tx-1', status: 'REJECTED', userEmail: 'alice@example.com', amount: 20, adminEmail: 'spoofed@evil.com' },
+  }, rMutate);
+  assert.equal(rMutate.result.statusCode, 200);
+  assert.equal(capturedAdminAction.adminEmail, 'admin@nexatraders.io');
+
+  // 20c. Cross-site CSRF POST to admin endpoint blocked (403)
+  const rAdminCsrf = createMockRes();
+  await authAdmin({
+    method: 'POST',
+    url: '/api/admin/data',
+    query: { scope: 'admin_data' },
+    headers: { host: 'www.nexatraders.io', origin: 'https://evil.example' },
+    body: { action: 'update_withdrawal', txId: 'tx-1', status: 'COMPLETED' },
+  }, rAdminCsrf);
+  assert.equal(rAdminCsrf.result.statusCode, 403);
 });
