@@ -14,6 +14,7 @@ import { createSupabaseAdmin } from '../api/_lib/supabaseAdmin.js';
 import { verifyAdminCredentials } from '../api/_lib/auth.js';
 import { createPackageActivateHandler, resolveCanonicalPlan } from '../api/packages/activate.js';
 import { createDistributeDailyRoiHandler } from '../api/distribute-daily-roi.js';
+import { createHealthDbHandler } from '../api/health-db.js';
 
 const TEST_MERCHANT_KEY = 'TEST-FAKE-OXAPAY-KEY-DO-NOT-USE-IN-PROD-0000';
 
@@ -988,4 +989,76 @@ test('17. Daily ROI distribution enforces 04:00 AM UTC schedule and blocks unaut
   assert.equal(rOk.result.body.scheduledWindow, '04:00 AM UTC');
   assert.equal(rOk.result.body.totalCreditedUsd, 10.83);
   assert.equal(capturedDate, '2026-12-28');
+});
+
+test('18. Scheduled automation retry recovery & read-only DB health check authentication', async () => {
+  // 18a. Daily ROI handler retries cleanly after transient error without duplicating payouts
+  let attempts = 0;
+  const retryHandler = createDistributeDailyRoiHandler({
+    authorize: () => ({ authorized: true, source: 'vercel_cron' }),
+    maxAttempts: 3,
+    retryDelayMs: 0,
+    supabaseAdmin: {
+      async distributeDailyRoiAtomic({ targetDate }) {
+        attempts++;
+        if (attempts < 2) throw new Error('TRANSIENT_NETWORK_BLIP');
+        return {
+          ok: true,
+          dateUtc: targetDate,
+          scheduledWindow: '04:00 AM UTC',
+          activePackagesChecked: 2,
+          creditedCount: 2,
+          skippedCount: 0,
+          totalCreditedUsd: 11.86,
+          details: [],
+        };
+      },
+    },
+  });
+  const rRetry = createMockRes();
+  await retryHandler({ method: 'GET', headers: {}, query: { date: '2026-12-29' } }, rRetry);
+  assert.equal(rRetry.result.statusCode, 200);
+  assert.equal(rRetry.result.body.attemptCount, 2);
+  assert.equal(attempts, 2);
+
+  // 18b. Read-only /api/health-db rejects unauthorized (401), returns 200 when healthy, 503 when DB down
+  const healthOk = createHealthDbHandler({
+    expectedSecret: 'test-health-secret-value-12345',
+    retryDelayMs: 0,
+    supabaseAdmin: {
+      async getDbHealthReadonly() {
+        return {
+          ok: true,
+          probe: 1,
+          healthCheck: { id: 1, status: 'active' },
+          cronJobs: [{ jobname: 'nexa-daily-roi-0400-utc', schedule: '0 4 * * *', active: true }],
+          recentLogs: [],
+        };
+      },
+    },
+  });
+
+  const hUnauth = createMockRes();
+  await healthOk({ method: 'GET', headers: {} }, hUnauth);
+  assert.equal(hUnauth.result.statusCode, 401);
+
+  const hAuth = createMockRes();
+  await healthOk({ method: 'GET', headers: { authorization: 'Bearer test-health-secret-value-12345' } }, hAuth);
+  assert.equal(hAuth.result.statusCode, 200);
+  assert.equal(hAuth.result.body.database, 'connected');
+  assert.equal(hAuth.result.body.readOnly, true);
+
+  const healthDown = createHealthDbHandler({
+    expectedSecret: 'test-health-secret-value-12345',
+    retryDelayMs: 0,
+    supabaseAdmin: {
+      async getDbHealthReadonly() {
+        throw new Error('CONNECTION_REFUSED');
+      },
+    },
+  });
+  const hDown = createMockRes();
+  await healthDown({ method: 'GET', headers: { authorization: 'Bearer test-health-secret-value-12345' } }, hDown);
+  assert.equal(hDown.result.statusCode, 503);
+  assert.equal(hDown.result.body.database, 'unreachable');
 });

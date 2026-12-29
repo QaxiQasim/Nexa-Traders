@@ -439,25 +439,46 @@ export function createSupabaseAdmin(options = {}) {
       return res.data;
     },
 
-    async distributeDailyRoiAtomic({ targetDate = null, triggerSource = 'Automated Daily ROI Reward (04:00 AM UTC)' } = {}) {
+    async distributeDailyRoiAtomic({
+      targetDate = null,
+      triggerSource = 'Automated Daily ROI Reward (04:00 AM UTC)',
+      executionSource = 'vercel_cron',
+    } = {}) {
       const payload = {
         target_date: targetDate || null,
         trigger_source: triggerSource,
+        execution_source: executionSource,
       };
 
       if (!useServiceRole) {
         return await callPaymentRpc('distribute_daily_roi_atomic', payload);
       }
 
-      const res = await requestServiceRole('/rest/v1/rpc/distribute_daily_roi_atomic', {
+      const res = await requestServiceRole('/rest/v1/rpc/run_scheduled_daily_roi', {
         method: 'POST',
         body: JSON.stringify({
           p_target_date: payload.target_date,
-          p_trigger_source: payload.trigger_source,
+          p_execution_source: payload.execution_source,
+          p_max_attempts: 3,
         }),
       });
       if (!res.ok) {
         throw new Error(`DISTRIBUTE_ROI_RPC_FAILED_${res.status}`);
+      }
+      return res.data;
+    },
+
+    async getDbHealthReadonly() {
+      if (!useServiceRole) {
+        return await callPaymentRpc('get_db_health_readonly', {});
+      }
+
+      const res = await requestServiceRole('/rest/v1/rpc/get_db_health_readonly', {
+        method: 'POST',
+        body: JSON.stringify({}),
+      });
+      if (!res.ok) {
+        throw new Error(`DB_HEALTH_READONLY_RPC_FAILED_${res.status}`);
       }
       return res.data;
     },
