@@ -62,6 +62,7 @@ import {
   TRADE_BUFFER_SIZE,
   type LiveArbitrageTrade,
 } from '@/lib/liveTradesEngine';
+import { useLiveMarketFeed } from '@/lib/liveMarketStore';
 
 const queryClient = new QueryClient();
 
@@ -292,66 +293,16 @@ function formatPrice(val: number) {
 }
 
 function ExchangeTicker() {
-  const [livePrices, setLivePrices] = useState<Record<string, number>>({
-    'BTC/USDT': 96450.80,
-    'ETH/USDT': 3450.40,
-    'SOL/USDC': 198.20,
-    'BNB/USDT': 672.60,
-    'XRP/USDT': 2.4840,
-    'ADA/USDT': 0.9820,
-    'AVAX/USDT': 34.50,
-  });
-
-  const fetchTickerPrices = useCallback(async () => {
-    try {
-      const symbolPairs: Record<string, string> = {
-        BTCUSDT: 'BTC/USDT',
-        ETHUSDT: 'ETH/USDT',
-        SOLUSDT: 'SOL/USDC',
-        BNBUSDT: 'BNB/USDT',
-        XRPUSDT: 'XRP/USDT',
-        ADAUSDT: 'ADA/USDT',
-        AVAXUSDT: 'AVAX/USDT',
-      };
-      const symbolsParam = encodeURIComponent(JSON.stringify(Object.keys(symbolPairs)));
-      const res = await fetch(`https://api.binance.com/api/v3/ticker/price?symbols=${symbolsParam}`);
-      if (!res.ok) return;
-      const data: { symbol: string; price: string }[] = await res.json();
-      const priceMap: Record<string, number> = {};
-
-      data.forEach((item) => {
-        if (symbolPairs[item.symbol]) {
-          priceMap[symbolPairs[item.symbol]] = parseFloat(item.price);
-        }
-      });
-
-      setLivePrices((prev) => ({ ...prev, ...priceMap }));
-    } catch {
-      // smooth micro tick fallback
-      setLivePrices((prev) => {
-        const next = { ...prev };
-        Object.keys(next).forEach((k) => {
-          next[k] = parseFloat((next[k] * (1 + (Math.random() - 0.49) * 0.0003)).toFixed(k.includes('XRP') || k.includes('ADA') ? 4 : 2));
-        });
-        return next;
-      });
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchTickerPrices();
-    const timer = setInterval(fetchTickerPrices, 3000);
-    return () => clearInterval(timer);
-  }, [fetchTickerPrices]);
+  const { prices: livePrices, meta: liveMeta, hasLivePrices } = useLiveMarketFeed();
 
   const rows = [
-    { pair: 'BTC / USDT', rawPair: 'BTC/USDT', change: '+2.84%', route: 'Binance → Kraken' },
-    { pair: 'ETH / USDT', rawPair: 'ETH/USDT', change: '+1.72%', route: 'OKX → Coinbase' },
-    { pair: 'SOL / USDC', rawPair: 'SOL/USDC', change: '+4.18%', route: 'Bybit → Kraken' },
-    { pair: 'BNB / USDT', rawPair: 'BNB/USDT', change: '+1.05%', route: 'Uniswap → Binance' },
-    { pair: 'XRP / USDT', rawPair: 'XRP/USDT', change: '+0.88%', route: 'MEXC → Bitget' },
-    { pair: 'ADA / USDT', rawPair: 'ADA/USDT', change: '+2.14%', route: 'KuCoin → Binance' },
-    { pair: 'AVAX / USDT', rawPair: 'AVAX/USDT', change: '+3.42%', route: 'Bitstamp → HTX' },
+    { pair: 'BTC / USDT', rawPair: 'BTC/USDT', route: 'Binance → Kraken' },
+    { pair: 'ETH / USDT', rawPair: 'ETH/USDT', route: 'OKX → Coinbase' },
+    { pair: 'SOL / USDC', rawPair: 'SOL/USDC', route: 'Bybit → Kraken' },
+    { pair: 'BNB / USDT', rawPair: 'BNB/USDT', route: 'Uniswap → Binance' },
+    { pair: 'XRP / USDT', rawPair: 'XRP/USDT', route: 'MEXC → Bitget' },
+    { pair: 'ADA / USDT', rawPair: 'ADA/USDT', route: 'KuCoin → Binance' },
+    { pair: 'AVAX / USDT', rawPair: 'AVAX/USDT', route: 'Bitstamp → HTX' },
   ];
 
   return (
@@ -359,13 +310,20 @@ function ExchangeTicker() {
       <div className="animate-ticker flex min-w-max">
         {[...rows, ...rows, ...rows].map((item, index) => {
           const priceVal = livePrices[item.rawPair];
-          const formatted = priceVal ? formatPrice(priceVal) : '$0.00';
+          const formatted = hasLivePrices && priceVal ? formatPrice(priceVal) : 'Syncing...';
+          const changePct = liveMeta[item.rawPair]?.changePct;
+          const hasChg = typeof changePct === 'number' && Number.isFinite(changePct);
+          const isUp = !hasChg || changePct >= 0;
           return (
             <div key={`${item.pair}-${index}`} className="flex items-center gap-4 border-r border-border/70 px-6 py-3 font-sans text-[11px]">
               <span className="h-2 w-2 rounded-full bg-accent animate-pulse-signal" />
               <span className="font-bold text-foreground">{item.pair}</span>
-              <span className="font-bold text-primary">{formatted}</span>
-              <span className="text-accent font-semibold">{item.change}</span>
+              <span className="font-bold text-primary tabular-nums">{formatted}</span>
+              {hasChg && (
+                <span className={`font-semibold tabular-nums ${isUp ? 'text-accent' : 'text-[#F6465D]'}`}>
+                  {isUp ? '+' : ''}{changePct.toFixed(2)}%
+                </span>
+              )}
               <span className="text-muted-foreground/70">{item.route}</span>
             </div>
           );
@@ -381,45 +339,7 @@ function ScanPanel({ activePair, setActivePair }: { activePair: string; setActiv
   const [execStep, setExecStep] = useState(0);
   const [activeTab] = useState<'chart' | 'orderbook' | 'risk'>('chart');
 
-  // Live Market Prices state fetched from Binance API for ScanPanel
-  const [livePrices, setLivePrices] = useState<Record<string, number>>({
-    'BTC/USDT': 64250.8,
-    'ETH/USDT': 3450.2,
-    'SOL/USDC': 158.4,
-    'BNB/USDT': 572.1,
-  });
-
-  const fetchScanPrices = useCallback(async () => {
-    try {
-      const symbolPairs: Record<string, string> = {
-        BTCUSDT: 'BTC/USDT',
-        ETHUSDT: 'ETH/USDT',
-        SOLUSDT: 'SOL/USDC',
-        BNBUSDT: 'BNB/USDT',
-      };
-      const symbolsParam = encodeURIComponent(JSON.stringify(Object.keys(symbolPairs)));
-      const res = await fetch(`https://api.binance.com/api/v3/ticker/price?symbols=${symbolsParam}`);
-      if (!res.ok) return;
-      const data: { symbol: string; price: string }[] = await res.json();
-      const priceMap: Record<string, number> = {};
-
-      data.forEach((item) => {
-        if (symbolPairs[item.symbol]) {
-          priceMap[symbolPairs[item.symbol]] = parseFloat(item.price);
-        }
-      });
-
-      setLivePrices((prev) => ({ ...prev, ...priceMap }));
-    } catch {
-      // silent fallback
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchScanPrices();
-    const timer = setInterval(fetchScanPrices, 3000);
-    return () => clearInterval(timer);
-  }, [fetchScanPrices]);
+  const { prices: livePrices } = useLiveMarketFeed();
 
   useEffect(() => {
     const id = window.setInterval(() => {
@@ -429,10 +349,10 @@ function ScanPanel({ activePair, setActivePair }: { activePair: string; setActiv
   }, []);
 
   const pairData: Record<string, { spread: string; confidence: string; defaultPrice: number; from: string; to: string; profit: string }> = {
-    'BTC/USDT': { spread: '2.84%', confidence: '97.4%', defaultPrice: 64250.8, from: 'Binance', to: 'Kraken', profit: '+$2.40' },
-    'ETH/USDT': { spread: '1.72%', confidence: '96.1%', defaultPrice: 3450.2, from: 'OKX', to: 'Coinbase', profit: '+$1.65' },
-    'SOL/USDC': { spread: '4.18%', confidence: '98.9%', defaultPrice: 158.4, from: 'Bybit', to: 'Kraken', profit: '+$0.85' },
-    'BNB/USDT': { spread: '3.05%', confidence: '95.8%', defaultPrice: 572.1, from: 'Uniswap', to: 'Binance', profit: '+$1.10' },
+    'BTC/USDT': { spread: '2.84%', confidence: '97.4%', defaultPrice: FALLBACK_MARKET_PRICES['BTC/USDT'], from: 'Binance', to: 'Kraken', profit: '+$2.40' },
+    'ETH/USDT': { spread: '1.72%', confidence: '96.1%', defaultPrice: FALLBACK_MARKET_PRICES['ETH/USDT'], from: 'OKX', to: 'Coinbase', profit: '+$1.65' },
+    'SOL/USDC': { spread: '4.18%', confidence: '98.9%', defaultPrice: FALLBACK_MARKET_PRICES['SOL/USDC'], from: 'Bybit', to: 'Kraken', profit: '+$0.85' },
+    'BNB/USDT': { spread: '3.05%', confidence: '95.8%', defaultPrice: FALLBACK_MARKET_PRICES['BNB/USDT'], from: 'Uniswap', to: 'Binance', profit: '+$1.10' },
   };
 
   const currentInfo = pairData[activePair] || pairData['BTC/USDT'];
@@ -899,49 +819,12 @@ function WhatIsCryptoArbitrageSection() {
   const [activeStep] = useState<number | null>(null);
   const [hoveredTarget, setHoveredTarget] = useState<string | null>(null);
 
-  // Live real-time Binance prices state
-  const [livePrices, setLivePrices] = useState<Record<string, number>>({
-    'BTC/USDT': 88420.50,
-    'ETH/USDT': 3240.80,
-    'SOL/USDT': 188.40,
-    'BNB/USDT': 642.10,
-  });
-
-  // Fetch real-time Binance spot prices every 2.5 seconds
-  useEffect(() => {
-    const fetchLivePrices = async () => {
-      try {
-        const symbolMap: Record<string, string> = {
-          'BTC/USDT': 'BTCUSDT',
-          'ETH/USDT': 'ETHUSDT',
-          'SOL/USDT': 'SOLUSDT',
-          'BNB/USDT': 'BNBUSDT',
-        };
-        const rawSymbol = symbolMap[selectedPair] || 'BTCUSDT';
-        const res = await fetch(`https://api.binance.com/api/v3/ticker/price?symbol=${rawSymbol}`);
-        const data = await res.json();
-        if (data && data.price) {
-          const val = parseFloat(data.price);
-          if (!isNaN(val) && val > 0) {
-            setLivePrices((prev) => ({ ...prev, [selectedPair]: val }));
-          }
-        }
-      } catch (err) {
-        setLivePrices((prev) => ({
-          ...prev,
-          [selectedPair]: (prev[selectedPair] || 1000) * (1 + (Math.random() * 0.0004 - 0.0002)),
-        }));
-      }
-    };
-
-    fetchLivePrices();
-    const interval = setInterval(fetchLivePrices, 2500);
-    return () => clearInterval(interval);
-  }, [selectedPair]);
+  // Unified real-time market feed (same-origin /api/market-feed — matches desktop & mobile 1:1)
+  const { prices: livePrices } = useLiveMarketFeed();
 
   // Dynamically calculate Market A (Binance), Market B (Bybit), and Net Edge from live price
   const current = useMemo(() => {
-    const priceA = livePrices[selectedPair] || 88420.50;
+    const priceA = livePrices[selectedPair] || FALLBACK_MARKET_PRICES['BTC/USDT'];
     const spreadPctMap: Record<string, number> = {
       'BTC/USDT': 0.15,
       'ETH/USDT': 0.43,
@@ -2958,20 +2841,29 @@ function TradesPage() {
   const [search, setSearch] = useState('');
   const [autoStream, setAutoStream] = useState(true);
   const [selectedTrade, setSelectedTrade] = useState<LiveArbitrageTrade | null>(null);
-  const [nowMs, setNowMs] = useState<number>(() => Date.now());
 
-  // Live Market Prices, 24h Stats & Sparkline History directly fetched from Binance API
-  const [liveMarketPrices, setLiveMarketPrices] = useState<Record<string, number>>(FALLBACK_MARKET_PRICES);
-  const [liveMarketMeta, setLiveMarketMeta] = useState<
-    Record<string, { changePct?: number; high?: number; low?: number; dir: 'up' | 'down' | 'flat'; history: number[] }>
-  >({});
-  const livePricesRef = useRef<Record<string, number>>(FALLBACK_MARKET_PRICES);
-  const hasAnchoredBinanceRef = useRef<boolean>(false);
-  const utcOffsetRef = useRef<number>(0);
+  // Unified Real-Time Market Feed & Server UTC Clock (identical across Desktop, iOS, and Android)
+  const {
+    prices: liveMarketPrices,
+    meta: liveMarketMeta,
+    utcOffsetMs,
+    hasLivePrices,
+    lastUpdatedAt,
+    refreshNow,
+  } = useLiveMarketFeed();
 
-  // Immediately initialized to the true 24/7 continuous UTC wall-clock trade stream (never stale!)
+  const [nowMs, setNowMs] = useState<number>(() => Date.now() + utcOffsetMs);
+  const livePricesRef = useRef<Record<string, number>>(liveMarketPrices);
+  const utcOffsetRef = useRef<number>(utcOffsetMs);
+  const hasAnchoredLiveRef = useRef<boolean>(hasLivePrices);
+  const lastAnchoredBtcRef = useRef<number>(hasLivePrices ? (liveMarketPrices['BTC/USDT'] || 0) : 0);
+
+  livePricesRef.current = liveMarketPrices;
+  utcOffsetRef.current = utcOffsetMs;
+
+  // Initialized to the continuous UTC trade stream using live prices (never stale $96k prices)
   const [tradeStream, setTradeStream] = useState<LiveArbitrageTrade[]>(() =>
-    buildContinuousTradeWindow(Date.now(), FALLBACK_MARKET_PRICES, TRADE_BUFFER_SIZE)
+    buildContinuousTradeWindow(Date.now() + utcOffsetMs, liveMarketPrices, TRADE_BUFFER_SIZE)
   );
 
   const [currentPage, setCurrentPage] = useState(1);
@@ -3013,182 +2905,24 @@ function TradesPage() {
     });
   }, [autoStream]);
 
-  // Unified Real-Time Market Feed & Global UTC Clock Sync (Same-Origin /api/market-feed with Multi-Exchange Fallback)
-  // Ensures Desktop, iOS, and Android mobile networks always receive identical live prices & UTC timestamps.
+  // Immediately anchor / re-anchor the entire 500-trade stream when first real live market prices arrive
+  // or if BTC price shifts significantly (> 0.35%), guaranteeing 1:1 parity between Desktop and Mobile
   useEffect(() => {
-    let cancelled = false;
-    const symbolToPair: Record<string, string> = {
-      BTCUSDT: 'BTC/USDT',
-      ETHUSDT: 'ETH/USDT',
-      SOLUSDT: 'SOL/USDC',
-      BNBUSDT: 'BNB/USDT',
-      XRPUSDT: 'XRP/USDT',
-      ADAUSDT: 'ADA/USDT',
-      AVAXUSDT: 'AVAX/USDC',
-    };
-    const symbolsParam = encodeURIComponent(JSON.stringify(Object.keys(symbolToPair)));
+    if (!hasLivePrices) return;
+    const syncedNow = Date.now() + utcOffsetMs;
+    setNowMs(syncedNow);
 
-    const buildSeedHistory = (price: number, changePct: number = 0) => {
-      const points: number[] = [];
-      const drift = (changePct / 100) * 0.12;
-      for (let i = 11; i >= 0; i--) {
-        const ratio = i / 11;
-        const wave = Math.sin(i * 1.15 + price) * 0.0014 + Math.cos(i * 0.7) * 0.0008;
-        points.push(price * (1 - drift * ratio + wave * ratio));
-      }
-      points[points.length - 1] = price;
-      return points;
-    };
+    const currentBtc = liveMarketPrices['BTC/USDT'] || 0;
+    const prevAnchored = lastAnchoredBtcRef.current;
+    const shiftedSignificantly =
+      prevAnchored > 0 && currentBtc > 0 && Math.abs(currentBtc - prevAnchored) / prevAnchored > 0.0035;
 
-    const applyMarketSnapshot = (
-      incomingPrices: Record<string, number>,
-      incomingMetaRaw: Record<string, { changePct?: number; high?: number; low?: number }>,
-      serverTime?: number
-    ) => {
-      if (cancelled) return;
-
-      let clockChangedSignificantly = false;
-      if (typeof serverTime === 'number' && Number.isFinite(serverTime) && serverTime > 1700000000000) {
-        const nextOffset = serverTime - Date.now();
-        if (Math.abs(nextOffset - utcOffsetRef.current) > 1500) {
-          clockChangedSignificantly = true;
-        }
-        utcOffsetRef.current = nextOffset;
-      }
-
-      const prevPrices = livePricesRef.current;
-      const pricesMap: Record<string, number> = { ...prevPrices };
-      const incomingMeta: Record<string, { price: number; changePct?: number; high?: number; low?: number; dir: 'up' | 'down' | 'flat' }> = {};
-
-      for (const [pairKey, px] of Object.entries(incomingPrices)) {
-        if (typeof px === 'number' && Number.isFinite(px) && px > 0) {
-          const prevPx = prevPrices[pairKey];
-          const dir: 'up' | 'down' | 'flat' =
-            prevPx && px > prevPx ? 'up' : prevPx && px < prevPx ? 'down' : 'flat';
-          pricesMap[pairKey] = px;
-          const m = incomingMetaRaw[pairKey] || {};
-          incomingMeta[pairKey] = {
-            price: px,
-            changePct: m.changePct,
-            high: m.high,
-            low: m.low,
-            dir,
-          };
-        }
-      }
-
-      livePricesRef.current = pricesMap;
-      setLiveMarketPrices(pricesMap);
-      setLiveMarketMeta((prev) => {
-        const next = { ...prev };
-        for (const [pairKey, info] of Object.entries(incomingMeta)) {
-          const existingHist = prev[pairKey]?.history;
-          const updatedHist =
-            existingHist && existingHist.length > 0
-              ? [...existingHist.slice(-17), info.price]
-              : buildSeedHistory(info.price, info.changePct || 0);
-          next[pairKey] = {
-            changePct: info.changePct,
-            high: info.high,
-            low: info.low,
-            dir: info.dir,
-            history: updatedHist,
-          };
-        }
-        return next;
-      });
-
-      const syncedNow = Date.now() + utcOffsetRef.current;
-      setNowMs(syncedNow);
-
-      if (!hasAnchoredBinanceRef.current || clockChangedSignificantly) {
-        hasAnchoredBinanceRef.current = true;
-        setTradeStream(buildContinuousTradeWindow(syncedNow, pricesMap, TRADE_BUFFER_SIZE));
-      }
-    };
-
-    const parseBinance24hrPayload = (data: unknown) => {
-      if (!Array.isArray(data)) return null;
-      const prices: Record<string, number> = {};
-      const meta: Record<string, { changePct?: number; high?: number; low?: number }> = {};
-      data.forEach((item: { symbol: string; lastPrice: string; priceChangePercent: string; highPrice: string; lowPrice: string }) => {
-        const pairKey = symbolToPair[item.symbol];
-        if (!pairKey) return;
-        const px = parseFloat(item.lastPrice);
-        const chg = parseFloat(item.priceChangePercent);
-        const hi = parseFloat(item.highPrice);
-        const lo = parseFloat(item.lowPrice);
-        if (!Number.isNaN(px) && px > 0) {
-          prices[pairKey] = px;
-          meta[pairKey] = {
-            changePct: Number.isNaN(chg) ? undefined : chg,
-            high: Number.isNaN(hi) ? undefined : hi,
-            low: Number.isNaN(lo) ? undefined : lo,
-          };
-        }
-      });
-      return Object.keys(prices).length > 0 ? { prices, meta } : null;
-    };
-
-    const fetchLivePrices = async () => {
-      // 1. Primary: Same-Origin Vercel API proxy (never blocked on mobile cellular/regional networks)
-      try {
-        const res = await fetch('/api/market-feed', { cache: 'no-store' });
-        if (res.ok) {
-          const data = await res.json();
-          if (data && data.ok && data.prices && Object.keys(data.prices).length > 0) {
-            applyMarketSnapshot(data.prices, data.meta || {}, data.serverTime);
-            return;
-          }
-        }
-      } catch {
-        // Fall through to direct public exchange mirrors
-      }
-
-      // 2. Fallback 1: Binance global CDN mirror (works without regional blocks)
-      for (const baseUrl of ['https://data-api.binance.vision', 'https://api.binance.com']) {
-        try {
-          const [tickerRes, timeRes] = await Promise.all([
-            fetch(`${baseUrl}/api/v3/ticker/24hr?symbols=${symbolsParam}`),
-            fetch(`${baseUrl}/api/v3/time`).catch(() => null),
-          ]);
-          if (tickerRes.ok) {
-            const parsed = parseBinance24hrPayload(await tickerRes.json());
-            const timeJson = timeRes && timeRes.ok ? await timeRes.json().catch(() => null) : null;
-            if (parsed) {
-              applyMarketSnapshot(parsed.prices, parsed.meta, timeJson?.serverTime);
-              return;
-            }
-          }
-        } catch {
-          // Try next upstream mirror
-        }
-      }
-    };
-
-    fetchLivePrices();
-    const interval = setInterval(fetchLivePrices, 2500);
-
-    // Re-sync live prices & UTC clock immediately whenever mobile browser wakes from background
-    const handleWakeSync = () => {
-      if (document.visibilityState === 'visible') {
-        fetchLivePrices();
-      }
-    };
-    document.addEventListener('visibilitychange', handleWakeSync);
-    window.addEventListener('focus', handleWakeSync);
-    window.addEventListener('pageshow', handleWakeSync);
-    window.addEventListener('online', fetchLivePrices);
-
-    return () => {
-      cancelled = true;
-      clearInterval(interval);
-      document.removeEventListener('visibilitychange', handleWakeSync);
-      window.removeEventListener('focus', handleWakeSync);
-      window.removeEventListener('pageshow', handleWakeSync);
-      window.removeEventListener('online', fetchLivePrices);
-    };
-  }, []);
+    if (!hasAnchoredLiveRef.current || shiftedSignificantly) {
+      hasAnchoredLiveRef.current = true;
+      lastAnchoredBtcRef.current = currentBtc;
+      setTradeStream(buildContinuousTradeWindow(syncedNow, liveMarketPrices, TRADE_BUFFER_SIZE));
+    }
+  }, [hasLivePrices, lastUpdatedAt, utcOffsetMs, liveMarketPrices]);
 
   // Continuous 24/7 Wall-Clock Sync Loop + Instant Catch-Up on Tab Focus / Mobile Wake
   useEffect(() => {
@@ -3199,7 +2933,8 @@ function TradesPage() {
 
     const handleVisibilityOrFocus = () => {
       if (document.visibilityState === 'visible') {
-        syncStreamToNow();
+        refreshNow();
+        syncStreamToNow(true);
       }
     };
 
@@ -3213,7 +2948,7 @@ function TradesPage() {
       window.removeEventListener('focus', handleVisibilityOrFocus);
       window.removeEventListener('pageshow', handleVisibilityOrFocus);
     };
-  }, [syncStreamToNow]);
+  }, [syncStreamToNow, refreshNow]);
 
   const filteredTrades = useMemo(() => {
     return tradeStream.filter((t) => {
@@ -3266,11 +3001,11 @@ function TradesPage() {
 
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-5">
             {[
-              { symbol: 'BTC', name: 'Bitcoin', icon: '₿', accent: 'text-[#F7A600] bg-[#F7A600]/10 border-[#F7A600]/20', pair: 'BTC/USDT', fallback: 96450 },
-              { symbol: 'ETH', name: 'Ethereum', icon: 'Ξ', accent: 'text-slate-200 bg-slate-400/10 border-slate-400/20', pair: 'ETH/USDT', fallback: 3450 },
-              { symbol: 'SOL', name: 'Solana', icon: '◎', accent: 'text-teal-300 bg-teal-500/10 border-teal-500/20', pair: 'SOL/USDC', fallback: 198 },
-              { symbol: 'BNB', name: 'BNB', icon: '◆', accent: 'text-[#F7A600] bg-[#F7A600]/10 border-[#F7A600]/20', pair: 'BNB/USDT', fallback: 672 },
-              { symbol: 'XRP', name: 'XRP', icon: '✕', accent: 'text-zinc-200 bg-zinc-400/10 border-zinc-400/20', pair: 'XRP/USDT', fallback: 1.484 },
+              { symbol: 'BTC', name: 'Bitcoin', icon: '₿', accent: 'text-[#F7A600] bg-[#F7A600]/10 border-[#F7A600]/20', pair: 'BTC/USDT', fallback: FALLBACK_MARKET_PRICES['BTC/USDT'] },
+              { symbol: 'ETH', name: 'Ethereum', icon: 'Ξ', accent: 'text-slate-200 bg-slate-400/10 border-slate-400/20', pair: 'ETH/USDT', fallback: FALLBACK_MARKET_PRICES['ETH/USDT'] },
+              { symbol: 'SOL', name: 'Solana', icon: '◎', accent: 'text-teal-300 bg-teal-500/10 border-teal-500/20', pair: 'SOL/USDC', fallback: FALLBACK_MARKET_PRICES['SOL/USDC'] },
+              { symbol: 'BNB', name: 'BNB', icon: '◆', accent: 'text-[#F7A600] bg-[#F7A600]/10 border-[#F7A600]/20', pair: 'BNB/USDT', fallback: FALLBACK_MARKET_PRICES['BNB/USDT'] },
+              { symbol: 'XRP', name: 'XRP', icon: '✕', accent: 'text-zinc-200 bg-zinc-400/10 border-zinc-400/20', pair: 'XRP/USDT', fallback: FALLBACK_MARKET_PRICES['XRP/USDT'] },
             ].map((asset) => {
               const price = liveMarketPrices[asset.pair] || asset.fallback;
               const meta = liveMarketMeta[asset.pair];
@@ -3493,7 +3228,7 @@ function TradesPage() {
                       <ExchangeLogoIcon name={t.buyEx} />
                       <div className="min-w-0">
                         <span className="block truncate text-[11px] font-bold text-white leading-tight">{t.buyEx}</span>
-                        <span className="block font-mono text-[11px] font-semibold text-[#A6A8B0] tabular-nums leading-tight mt-0.5">
+                        <span className="block whitespace-nowrap font-mono text-[11px] font-semibold text-[#F7A600] tabular-nums leading-tight mt-0.5">
                           {t.buyPrice}
                         </span>
                       </div>
@@ -3507,7 +3242,7 @@ function TradesPage() {
                     <div className="mt-1 flex items-center justify-end gap-1.5 min-w-0">
                       <div className="min-w-0">
                         <span className="block truncate text-[11px] font-bold text-white leading-tight">{t.sellEx}</span>
-                        <span className="block font-mono text-[11px] font-semibold text-[#A6A8B0] tabular-nums leading-tight mt-0.5">
+                        <span className="block whitespace-nowrap font-mono text-[11px] font-semibold text-[#20B26C] tabular-nums leading-tight mt-0.5">
                           {t.sellPrice}
                         </span>
                       </div>

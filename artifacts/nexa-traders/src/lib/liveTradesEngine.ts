@@ -41,13 +41,13 @@ export const TRADE_EXCHANGES = [
 ] as const;
 
 export const FALLBACK_MARKET_PRICES: Record<string, number> = {
-  'BTC/USDT': 96450.8,
-  'ETH/USDT': 3450.4,
-  'SOL/USDC': 198.2,
-  'BNB/USDT': 672.6,
-  'XRP/USDT': 1.484,
-  'ADA/USDT': 0.882,
-  'AVAX/USDC': 34.5,
+  'BTC/USDT': 48200.0,
+  'ETH/USDT': 1545.0,
+  'SOL/USDC': 59.7,
+  'BNB/USDT': 458.5,
+  'XRP/USDT': 0.752,
+  'ADA/USDT': 0.123,
+  'AVAX/USDC': 5.55,
 };
 
 // Fixed global UTC launch epoch so the bot runs continuously 24/7 across all sessions/devices
