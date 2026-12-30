@@ -190,7 +190,7 @@ export async function syncUserProfile(
 
 function mapPackageRow(item: any) {
   const earnedRoi = isNaN(Number(item.earned_roi ?? item.earnedRoi)) ? 0 : Number(item.earned_roi ?? item.earnedRoi);
-  const totalRoiCap = isNaN(Number(item.total_roi_cap ?? item.totalRoiCap)) ? 185 : Number(item.total_roi_cap ?? item.totalRoiCap);
+  const totalRoiCap = isNaN(Number(item.total_roi_cap ?? item.totalRoiCap)) ? 175 : Number(item.total_roi_cap ?? item.totalRoiCap);
   const computedRemaining = Math.max(0, Number((totalRoiCap - earnedRoi).toFixed(2)));
   const isCompleted = computedRemaining <= 0 || item.status === 'COMPLETED';
 

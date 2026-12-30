@@ -12,46 +12,61 @@ import crypto from 'crypto';
 import { assertSameOriginRequest, authenticateUserRequest } from '../_lib/auth.js';
 import { createSupabaseAdmin } from '../_lib/supabaseAdmin.js';
 
+// Canonical Investment Plans (6 Tiers — 30% Monthly Rate, 6-Month Duration, Unlimited Active Slots)
 export const CANONICAL_PLANS = {
   spark: {
     name: 'Spark',
     min: 100,
     max: 100,
-    dailyRoiFixed: 1.03,
-    totalCapPct: 185,
+    dailyRoiFixed: 1.00,
+    monthlyRatePct: 30,
+    totalCapPct: 175, // 75% Total ROI -> $175 Total Return
     durationDays: 180,
   },
   boost: {
     name: 'Boost',
     min: 300,
     max: 300,
-    dailyRoiFixed: 3.17,
-    totalCapPct: 190,
+    dailyRoiFixed: 3.00,
+    monthlyRatePct: 30,
+    totalCapPct: 180, // 80% Total ROI -> $540 Total Return
+    durationDays: 180,
+  },
+  pulse: {
+    name: 'Pulse',
+    min: 500,
+    max: 500,
+    dailyRoiFixed: 5.10,
+    monthlyRatePct: 30,
+    totalCapPct: 185, // 85% Total ROI -> $925 Total Return
     durationDays: 180,
   },
   rise: {
     name: 'Rise',
     min: 1000,
     max: 1000,
-    dailyRoiFixed: 10.83,
-    totalCapPct: 195,
+    dailyRoiFixed: 10.50,
+    monthlyRatePct: 30,
+    totalCapPct: 190, // 90% Total ROI -> $1,900 Total Return
     durationDays: 180,
   },
   titan: {
     name: 'Titan',
     min: 5000,
     max: 5000,
-    dailyRoiFixed: 66.67,
-    totalCapPct: 200,
-    durationDays: 150,
+    dailyRoiFixed: 54.10,
+    monthlyRatePct: 30,
+    totalCapPct: 195, // 95% Total ROI -> $9,750 Total Return
+    durationDays: 180,
   },
   supreme: {
     name: 'Supreme',
     min: 10000,
     max: 100000,
-    dailyRoiRate: 0.018333, // $183.33/day per $10,000
-    totalCapPct: 220,
-    durationDays: 120,
+    dailyRoiRate: 0.01111, // $111.10/day per $10,000
+    monthlyRatePct: 30,
+    totalCapPct: 200, // 100% Total ROI -> $20,000 Total Return
+    durationDays: 180,
   },
 };
 

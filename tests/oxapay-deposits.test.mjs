@@ -904,18 +904,46 @@ test('15. Zero-leak security hardening: CSRF origin block, secret redaction, fai
 });
 
 test('16. Package activation enforces canonical plan pricing & atomically credits sponsor 10% direct referral income', async () => {
-  // Canonical plan check (rejects invalid price tampering, applies promo +5%)
+  // Canonical plan checks across all 6 tiers (30% monthly rate, 6 months, unlimited active slots)
+  assert.equal(resolveCanonicalPlan('UnknownPlan', 100, null).valid, false);
   assert.equal(resolveCanonicalPlan('Rise', 10, null).valid, false);
+
+  const spark = resolveCanonicalPlan('Spark', 100, null);
+  assert.equal(spark.valid, true);
+  assert.equal(spark.dailyRoi, 1.00);
+  assert.equal(spark.totalRoiCap, 175);
+  assert.equal(spark.durationDays, 180);
+
+  const boost = resolveCanonicalPlan('Boost', 300, null);
+  assert.equal(boost.valid, true);
+  assert.equal(boost.dailyRoi, 3.00);
+  assert.equal(boost.totalRoiCap, 540);
+
+  const pulse = resolveCanonicalPlan('Pulse', 500, null);
+  assert.equal(pulse.valid, true);
+  assert.equal(pulse.dailyRoi, 5.10);
+  assert.equal(pulse.totalRoiCap, 925);
+
   const riseWithPromo = resolveCanonicalPlan('Rise', 1000, 'CRYPTOEXPODUBAI');
   assert.equal(riseWithPromo.valid, true);
-  assert.equal(riseWithPromo.dailyRoi, 10.83);
-  assert.equal(riseWithPromo.totalRoiCap, 2000); // 195% + 5% = 200%
+  assert.equal(riseWithPromo.dailyRoi, 10.50);
+  assert.equal(riseWithPromo.totalRoiCap, 1950); // 190% + 5% = 195%
+
+  const titan = resolveCanonicalPlan('Titan', 5000, null);
+  assert.equal(titan.valid, true);
+  assert.equal(titan.dailyRoi, 54.10);
+  assert.equal(titan.totalRoiCap, 9750);
+
+  const supreme = resolveCanonicalPlan('Supreme', 10000, null);
+  assert.equal(supreme.valid, true);
+  assert.equal(supreme.dailyRoi, 111.10);
+  assert.equal(supreme.totalRoiCap, 20000);
 
   let capturedRpcArgs = null;
   const handler = createPackageActivateHandler({
     authenticateUser: async () => ({
       authenticated: true,
-      user: { id: '22222222-2222-4222-8222-222222222222', email: 'bob@example.com', wallet_balance: 1200 },
+      user: { id: '22222222-2222-4222-8222-222222222222', email: 'bob@example.com', wallet_balance: 10200 },
     }),
     supabaseAdmin: {
       async activatePackageAtomic(args) {
@@ -928,10 +956,10 @@ test('16. Package activation enforces canonical plan pricing & atomically credit
           purchase_tx_id: 'tx-purchase-1',
           referral_credited: true,
           sponsor_email: 'alice@example.com',
-          referral_bonus_amount: 185,
+          referral_bonus_amount: 175,
           referral_raw_amount: 1000,
-          referral_lapsed_amount: 815,
-          sponsor_new_balance: 235,
+          referral_lapsed_amount: 825,
+          sponsor_new_balance: 225,
         };
       },
     },
@@ -943,14 +971,14 @@ test('16. Package activation enforces canonical plan pricing & atomically credit
   assert.equal(res.result.body.ok, true);
   assert.equal(res.result.body.wallet_balance, 200);
   assert.equal(res.result.body.referral_credited, true);
-  assert.equal(res.result.body.referral_bonus_amount, 185);
+  assert.equal(res.result.body.referral_bonus_amount, 175);
   assert.equal(res.result.body.referral_raw_amount, 1000);
-  assert.equal(res.result.body.referral_lapsed_amount, 815);
+  assert.equal(res.result.body.referral_lapsed_amount, 825);
   assert.equal(res.result.body.daily_roi_schedule, '04:00 AM UTC');
   assert.equal(capturedRpcArgs.userEmail, 'bob@example.com');
   assert.equal(capturedRpcArgs.amount, 10000);
-  assert.equal(capturedRpcArgs.dailyRoi, 183.33);
-  assert.equal(capturedRpcArgs.totalRoiCap, 22000);
+  assert.equal(capturedRpcArgs.dailyRoi, 111.10);
+  assert.equal(capturedRpcArgs.totalRoiCap, 20000);
 });
 
 test('17. Daily ROI distribution enforces 04:00 AM UTC schedule and blocks unauthorized calls', async () => {

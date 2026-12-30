@@ -108,13 +108,13 @@ const AVAILABLE_PLANS = [
     price: '$100',
     min: 100,
     max: 100,
-    totalRoi: '85%',
-    totalReturn: '$185',
-    dailyRoi: '$1.03/day',
-    dailyRoiNum: 1.03,
-    totalCapPct: 185,
+    monthlyRate: '30%',
+    totalRoi: '75%',
+    totalReturn: '$175',
+    dailyRoi: '$1.00/day',
+    dailyRoiNum: 1.00,
+    totalCapPct: 175,
     duration: '6 Months',
-    slots: '2 active',
     features: ['Standard AI Execution', 'Daily ROI Credits', '24/7 Live Monitoring', 'Standard Withdrawal Speed']
   },
   {
@@ -123,14 +123,29 @@ const AVAILABLE_PLANS = [
     price: '$300',
     min: 300,
     max: 300,
-    totalRoi: '90%',
-    totalReturn: '$570',
-    dailyRoi: '$3.17/day',
-    dailyRoiNum: 3.17,
-    totalCapPct: 190,
+    monthlyRate: '30%',
+    totalRoi: '80%',
+    totalReturn: '$540',
+    dailyRoi: '$3.00/day',
+    dailyRoiNum: 3.00,
+    totalCapPct: 180,
     duration: '6 Months',
-    slots: '4 active',
     features: ['Multi-Exchange Spreads', 'Institutional Liquidity', 'Dedicated Account Assistant', 'Instant Capital Compound']
+  },
+  {
+    name: 'Pulse',
+    tagline: 'Accelerate consistent daily returns.',
+    price: '$500',
+    min: 500,
+    max: 500,
+    monthlyRate: '30%',
+    totalRoi: '85%',
+    totalReturn: '$925',
+    dailyRoi: '$5.10/day',
+    dailyRoiNum: 5.10,
+    totalCapPct: 185,
+    duration: '6 Months',
+    features: ['Multi-Exchange Arbitrage', 'Automated Daily Payouts', 'Low-Latency Execution', 'Priority Support']
   },
   {
     name: 'Rise',
@@ -138,13 +153,13 @@ const AVAILABLE_PLANS = [
     price: '$1,000',
     min: 1000,
     max: 1000,
-    totalRoi: '95%',
-    totalReturn: '$1,950',
-    dailyRoi: '$10.83/day',
-    dailyRoiNum: 10.83,
-    totalCapPct: 195,
+    monthlyRate: '30%',
+    totalRoi: '90%',
+    totalReturn: '$1,900',
+    dailyRoi: '$10.50/day',
+    dailyRoiNum: 10.50,
+    totalCapPct: 190,
     duration: '6 Months',
-    slots: '5 active',
     popular: true,
     badgeText: 'MOST SELECTED',
     features: ['High-Frequency Arbitrage', 'Automated Daily Payouts', 'Priority Execution Latency', 'Fast 15-Min Withdrawal']
@@ -155,13 +170,13 @@ const AVAILABLE_PLANS = [
     price: '$5,000',
     min: 5000,
     max: 5000,
-    totalRoi: '100%',
-    totalReturn: '$10,000',
-    dailyRoi: '$66.67/day',
-    dailyRoiNum: 66.67,
-    totalCapPct: 200,
-    duration: '5 Months',
-    slots: '6 active',
+    monthlyRate: '30%',
+    totalRoi: '95%',
+    totalReturn: '$9,750',
+    dailyRoi: '$54.10/day',
+    dailyRoiNum: 54.10,
+    totalCapPct: 195,
+    duration: '6 Months',
     features: ['VIP Flash Loans Integration', 'Maximum Daily Spread Yield', 'Zero Withdrawal Fees', 'Direct Trader Desk Access']
   },
   {
@@ -170,13 +185,13 @@ const AVAILABLE_PLANS = [
     price: '$10,000',
     min: 10000,
     max: 100000,
-    totalRoi: '120%',
-    totalReturn: '$22,000',
-    dailyRoi: '$183.33/day',
-    dailyRoiNum: 183.33,
-    totalCapPct: 220,
-    duration: '4 Months',
-    slots: '8 active',
+    monthlyRate: '30%',
+    totalRoi: '100%',
+    totalReturn: '$20,000',
+    dailyRoi: '$111.10/day',
+    dailyRoiNum: 111.10,
+    totalCapPct: 200,
+    duration: '6 Months',
     supreme: true,
     badgeText: 'VIP TIER 👑',
     features: ['Institutional AI Quantum Engine', 'Custom Yield Strategy', 'VIP Concierge Service', 'Uncapped Compounding Power']
@@ -661,17 +676,18 @@ export function UserDashboard() {
 
   const getDailyRoiAmountForPackage = (pkg: any): number => {
   if (!pkg) return 0;
-  const nameLower = (pkg.name || '').toLowerCase();
-  if (nameLower.includes('spark')) return 1.03;
-  if (nameLower.includes('boost')) return 3.17;
-  if (nameLower.includes('rise')) return 10.83;
-  if (nameLower.includes('titan')) return 66.67;
-  if (nameLower.includes('supreme')) return 183.33;
-
   if (typeof pkg.dailyRoi === 'number' && pkg.dailyRoi > 0) {
     if (pkg.dailyRoi >= 1.0) return pkg.dailyRoi;
     return (pkg.amount * pkg.dailyRoi) / 100;
   }
+  const nameLower = (pkg.name || '').toLowerCase();
+  if (nameLower.includes('spark')) return 1.00;
+  if (nameLower.includes('boost')) return 3.00;
+  if (nameLower.includes('pulse')) return 5.10;
+  if (nameLower.includes('rise')) return 10.50;
+  if (nameLower.includes('titan')) return 54.10;
+  if (nameLower.includes('supreme')) return 111.10;
+
   return pkg.amount ? pkg.amount * 0.01 : 1.0;
 }
 
@@ -681,7 +697,7 @@ export function UserDashboard() {
   const totalEarnedRoi = pkgsList.reduce((acc, p) => acc + Number(p?.earnedRoi || 0), 0);
   const totalRemainingRoi = pkgsList.reduce((acc, p) => {
     if (!p || p.status === 'COMPLETED') return acc;
-    const cap = Number(p.totalRoiCap) || (Number(p.amount) * 1.85) || 0;
+    const cap = Number(p.totalRoiCap) || (Number(p.amount) * 1.75) || 0;
     const earned = Number(p.earnedRoi) || 0;
     if (earned >= cap) return acc;
     const rem = Math.max(0, Number((cap - earned).toFixed(2)));
@@ -2109,7 +2125,7 @@ export function UserDashboard() {
                     Use Code <span className="text-primary tracking-wider underline">CRYPTOEXPODUBAI</span> for +5% Extra Total ROI!
                   </h3>
                   <p className="text-xs text-muted-foreground mt-0.5">
-                    Get 5% higher profit cap on all packages (e.g. 85% ➔ 90%, 95% ➔ 100%, 120% ➔ 125%). Enter code in checkout box.
+                    Get 5% higher profit cap on all packages (e.g. 75% ➔ 80%, 90% ➔ 95%, 100% ➔ 105%). Enter code in checkout box.
                   </p>
                 </div>
               </div>
@@ -2127,21 +2143,15 @@ export function UserDashboard() {
               </button>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-5 sm:gap-6 items-stretch">
-              {AVAILABLE_PLANS.map((plan, idx) => {
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 items-stretch">
+              {AVAILABLE_PLANS.map((plan) => {
                 const isRise = Boolean(plan.popular);
                 const isSupreme = Boolean(plan.supreme);
-                const gridPlacement =
-                  idx === 3
-                    ? 'lg:col-span-2 lg:col-start-2'
-                    : idx === 4
-                    ? 'md:col-span-2 md:max-w-[calc(50%-0.75rem)] md:mx-auto md:w-full lg:col-span-2 lg:max-w-none lg:mx-0'
-                    : 'lg:col-span-2';
 
                 return (
                   <div
                     key={plan.name}
-                    className={`group relative flex flex-col justify-between overflow-hidden rounded-2xl p-6 sm:p-7 transition-all duration-300 font-sans ${gridPlacement} ${
+                    className={`group relative flex flex-col justify-between overflow-hidden rounded-2xl p-6 sm:p-7 transition-all duration-300 font-sans ${
                       isRise
                         ? 'border border-[#F7A600]/80 bg-gradient-to-b from-[#1C1D21] via-[#17181C] to-[#0D0E10] shadow-[0_20px_50px_-28px_rgba(247,166,0,0.22)] hover:-translate-y-1 hover:border-[#FFB800]'
                         : isSupreme
@@ -2171,6 +2181,7 @@ export function UserDashboard() {
                           >
                             {plan.name === 'Spark' && <Zap size={19} strokeWidth={1.75} />}
                             {plan.name === 'Boost' && <Layers size={19} strokeWidth={1.75} />}
+                            {plan.name === 'Pulse' && <Sparkles size={19} strokeWidth={1.75} />}
                             {plan.name === 'Rise' && <TrendingUp size={19} strokeWidth={1.75} />}
                             {plan.name === 'Titan' && <Gem size={19} strokeWidth={1.75} />}
                             {plan.name === 'Supreme' && <Crown size={19} strokeWidth={1.75} />}
@@ -2222,6 +2233,10 @@ export function UserDashboard() {
                           <span className="font-medium text-[#F7A600] tabular-nums">{plan.dailyRoi}</span>
                         </div>
                         <div className="flex items-center justify-between gap-3">
+                          <span className="text-white/55">Monthly Rate</span>
+                          <span className="font-medium text-[#F7A600] tabular-nums">{plan.monthlyRate}</span>
+                        </div>
+                        <div className="flex items-center justify-between gap-3">
                           <span className="text-white/55">Total ROI</span>
                           <span className="font-medium text-[#F7A600] tabular-nums">{plan.totalRoi}</span>
                         </div>
@@ -2232,10 +2247,6 @@ export function UserDashboard() {
                         <div className="flex items-center justify-between gap-3">
                           <span className="text-white/55">Duration</span>
                           <span className="font-medium text-white/80">{plan.duration}</span>
-                        </div>
-                        <div className="flex items-center justify-between gap-3">
-                          <span className="text-white/55">Max active slots</span>
-                          <span className="font-medium text-white/80">{plan.slots}</span>
                         </div>
                         <div className="flex items-center justify-between gap-3">
                           <span className="text-white/55">Account wallet funding</span>
@@ -3319,7 +3330,11 @@ export function UserDashboard() {
                   </div>
                   <div className="flex justify-between items-center border-b border-white/5 pb-2">
                     <span className="text-muted-foreground">Daily ROI Yield</span>
-                    <strong className="text-accent font-bold">+{selectedPlanForBuy.dailyRoi} / Day</strong>
+                    <strong className="text-accent font-bold">+{selectedPlanForBuy.dailyRoi}</strong>
+                  </div>
+                  <div className="flex justify-between items-center border-b border-white/5 pb-2">
+                    <span className="text-muted-foreground">Monthly Rate</span>
+                    <strong className="text-primary font-bold">{selectedPlanForBuy.monthlyRate || '30%'}</strong>
                   </div>
                   <div className="flex justify-between items-center">
                     <span className="text-muted-foreground">Total Return Cap</span>

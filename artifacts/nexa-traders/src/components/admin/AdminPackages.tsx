@@ -18,7 +18,7 @@ export function AdminPackages({ packages, onRefreshData }: AdminPackagesProps) {
   const activeCount = packages.filter(p => p.status === 'ACTIVE' || !p.status).length;
 
   // Breakdown by actual platform plan tier names
-  const tiers = ['Spark', 'Boost', 'Rise', 'Titan', 'Supreme'];
+  const tiers = ['Spark', 'Boost', 'Pulse', 'Rise', 'Titan', 'Supreme'];
   const tierStats = tiers.map(tierName => {
     const matching = packages.filter(p => (p.package_name || p.name || '').toLowerCase().includes(tierName.toLowerCase()));
     const count = matching.length;
@@ -38,7 +38,7 @@ export function AdminPackages({ packages, onRefreshData }: AdminPackagesProps) {
 
   const handleOpenRoiModal = (pkg: any) => {
     setSelectedPkgForRoi(pkg);
-    const defaultAmount = Number(pkg.daily_roi ?? pkg.dailyRoi) || (Number(pkg.amount) * 0.013) || 1.3;
+    const defaultAmount = Number(pkg.daily_roi ?? pkg.dailyRoi) || (Number(pkg.amount) * 0.01) || 1.0;
     setRoiCreditAmount(defaultAmount.toFixed(2));
     setStatusMessage(null);
   };
@@ -120,7 +120,7 @@ export function AdminPackages({ packages, onRefreshData }: AdminPackagesProps) {
       </div>
 
       {/* Tier Sales Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
         {tierStats.map(tier => (
           <div key={tier.name} className="rounded-2xl border border-[#303136] bg-[#1C1D21] p-4 text-center space-y-1 hover:border-primary/50 transition-all">
             <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest">{tier.name} Tier</span>
@@ -174,7 +174,7 @@ export function AdminPackages({ packages, onRefreshData }: AdminPackagesProps) {
                     <td className="py-3.5 px-4 text-purple-400 font-bold">{pkg.package_name || pkg.name}</td>
                     <td className="py-3.5 px-4 text-muted-foreground">{pkg.purchase_date || 'Recent'}</td>
                     <td className="py-3.5 px-4 font-bold text-primary">${Number(pkg.amount).toFixed(2)} USDT</td>
-                    <td className="py-3.5 px-4 text-accent font-bold">${Number(pkg.daily_roi || pkg.dailyRoi || (pkg.amount * 0.013)).toFixed(2)} / day</td>
+                    <td className="py-3.5 px-4 text-accent font-bold">${Number(pkg.daily_roi || pkg.dailyRoi || (pkg.amount * 0.01)).toFixed(2)} / day</td>
                     <td className="py-3.5 px-4">
                       <span className={`rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase ${
                         pkg.status === 'COMPLETED'
@@ -235,11 +235,11 @@ export function AdminPackages({ packages, onRefreshData }: AdminPackagesProps) {
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Standard 1-Day ROI Rate:</span>
-                <strong className="text-accent">${Number(selectedPkgForRoi.daily_roi || selectedPkgForRoi.dailyRoi || (selectedPkgForRoi.amount * 0.013)).toFixed(2)} USDT</strong>
+                <strong className="text-accent">${Number(selectedPkgForRoi.daily_roi || selectedPkgForRoi.dailyRoi || (selectedPkgForRoi.amount * 0.01)).toFixed(2)} USDT</strong>
               </div>
               <div className="flex justify-between border-t border-[#303136] pt-2">
                 <span className="text-muted-foreground">Current Earned ROI:</span>
-                <span className="text-foreground">${Number(selectedPkgForRoi.earned_roi || selectedPkgForRoi.earnedRoi || 0).toFixed(2)} / ${(Number(selectedPkgForRoi.total_roi_cap || selectedPkgForRoi.totalRoiCap || (selectedPkgForRoi.amount * 1.85))).toFixed(2)} USDT</span>
+                <span className="text-foreground">${Number(selectedPkgForRoi.earned_roi || selectedPkgForRoi.earnedRoi || 0).toFixed(2)} / ${(Number(selectedPkgForRoi.total_roi_cap || selectedPkgForRoi.totalRoiCap || (selectedPkgForRoi.amount * 1.75))).toFixed(2)} USDT</span>
               </div>
             </div>
 

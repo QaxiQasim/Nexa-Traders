@@ -2,7 +2,7 @@ export type PackageTier = {
   name: string;
   tagline: string;
   amount: string;
-  slots: number;
+  monthlyRate: string;
   roi: string;
   returnAmount: string;
   duration: string;
@@ -12,11 +12,12 @@ export type PackageTier = {
 };
 
 export const packages: PackageTier[] = [
-  { name: 'Spark', tagline: 'Your first step with Nexa Traders.', amount: '$100', slots: 2, roi: '85%', returnAmount: '$185', duration: '6 Months', daily: '$1.03/day', accent: 'gold' },
-  { name: 'Boost', tagline: 'Build your arbitrage foundation.', amount: '$300', slots: 4, roi: '90%', returnAmount: '$570', duration: '6 Months', daily: '$3.17/day', accent: 'blue' },
-  { name: 'Rise', tagline: 'Bring your growth goals into focus.', amount: '$1,000', slots: 5, roi: '95%', returnAmount: '$1,950', duration: '6 Months', daily: '$10.83/day', accent: 'green', featured: true },
-  { name: 'Titan', tagline: 'Scale with a larger trading account.', amount: '$5,000', slots: 6, roi: '100%', returnAmount: '$10,000', duration: '5 Months', daily: '$66.67/day', accent: 'orange' },
-  { name: 'Supreme', tagline: 'Explore the highest institutional tier.', amount: '$10,000', slots: 8, roi: '120%', returnAmount: '$22,000', duration: '4 Months', daily: '$183.33/day', accent: 'plum' },
+  { name: 'Spark', tagline: 'Your first step with Nexa Traders.', amount: '$100', monthlyRate: '30%', roi: '75%', returnAmount: '$175', duration: '6 Months', daily: '$1.00/day', accent: 'gold' },
+  { name: 'Boost', tagline: 'Build your arbitrage foundation.', amount: '$300', monthlyRate: '30%', roi: '80%', returnAmount: '$540', duration: '6 Months', daily: '$3.00/day', accent: 'blue' },
+  { name: 'Pulse', tagline: 'Accelerate consistent daily returns.', amount: '$500', monthlyRate: '30%', roi: '85%', returnAmount: '$925', duration: '6 Months', daily: '$5.10/day', accent: 'cyan' },
+  { name: 'Rise', tagline: 'Bring your growth goals into focus.', amount: '$1,000', monthlyRate: '30%', roi: '90%', returnAmount: '$1,900', duration: '6 Months', daily: '$10.50/day', accent: 'green', featured: true },
+  { name: 'Titan', tagline: 'Scale with a larger trading account.', amount: '$5,000', monthlyRate: '30%', roi: '95%', returnAmount: '$9,750', duration: '6 Months', daily: '$54.10/day', accent: 'orange' },
+  { name: 'Supreme', tagline: 'Explore the highest institutional tier.', amount: '$10,000', monthlyRate: '30%', roi: '100%', returnAmount: '$20,000', duration: '6 Months', daily: '$111.10/day', accent: 'plum' },
 ];
 
 export type Article = {

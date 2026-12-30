@@ -30,6 +30,7 @@ import {
   Search,
   Send,
   ShieldCheck,
+  Sparkles,
   TrendingUp,
   Twitter,
   Users,
@@ -1417,7 +1418,7 @@ function PackagesPage() {
   const [modalOpen, setModalOpen] = useState<boolean>(false);
   const [modalTier, setModalTier] = useState<string>('Rise');
 
-  const modalTierData = useMemo(() => packages.find((p) => p.name === modalTier) || packages[2], [modalTier]);
+  const modalTierData = useMemo(() => packages.find((p) => p.name === modalTier) || packages[3] || packages[0], [modalTier]);
 
   const openTerminalModal = (tierName: string) => {
     setModalTier(tierName);
@@ -1558,7 +1559,7 @@ function PackagesPage() {
         </div>
       </section>
 
-      {/* 2. PACKAGE OVERVIEW (5 SUBSCRIPTION PLANS CARDS) */}
+      {/* 2. PACKAGE OVERVIEW (6 SUBSCRIPTION PLANS CARDS) */}
       <section id="package-cards" className="relative overflow-hidden w-full py-14 sm:py-24 lg:py-28 bg-[#0D0E10]" data-testid="section-packages">
         <div className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-[780px] h-[340px] bg-[#F7A600]/[0.05] blur-[150px] rounded-full" />
 
@@ -1574,21 +1575,15 @@ function PackagesPage() {
             </div>
           </Reveal>
 
-          {/* 5 INSTITUTIONAL DARK-GOLD CARDS (3 TOP + 2 CENTERED BELOW ON DESKTOP) */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-5 sm:gap-6 items-stretch">
-            {packages.map((tier, idx) => {
+          {/* 6 INSTITUTIONAL DARK-GOLD CARDS (3×2 SYMMETRICAL GRID ON DESKTOP) */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 items-stretch">
+            {packages.map((tier) => {
               const isSelected = selectedTier === tier.name;
               const isRise = tier.name === 'Rise';
               const isSupreme = tier.name === 'Supreme';
-              const gridPlacement =
-                idx === 3
-                  ? 'lg:col-span-2 lg:col-start-2'
-                  : idx === 4
-                  ? 'md:col-span-2 md:max-w-[calc(50%-0.75rem)] md:mx-auto md:w-full lg:col-span-2 lg:max-w-none lg:mx-0'
-                  : 'lg:col-span-2';
 
               return (
-                <Reveal key={tier.name} className={`h-full ${gridPlacement}`}>
+                <Reveal key={tier.name} className="h-full">
                   <div
                     onClick={() => openTerminalModal(tier.name)}
                     className={`group relative flex h-full cursor-pointer flex-col justify-between overflow-hidden rounded-2xl p-6 sm:p-7 transition-all duration-300 font-sans ${
@@ -1624,6 +1619,7 @@ function PackagesPage() {
                           >
                             {tier.name === 'Spark' && <Zap size={19} strokeWidth={1.75} />}
                             {tier.name === 'Boost' && <Layers size={19} strokeWidth={1.75} />}
+                            {tier.name === 'Pulse' && <Sparkles size={19} strokeWidth={1.75} />}
                             {tier.name === 'Rise' && <TrendingUp size={19} strokeWidth={1.75} />}
                             {tier.name === 'Titan' && <Gem size={19} strokeWidth={1.75} />}
                             {tier.name === 'Supreme' && <Crown size={19} strokeWidth={1.75} />}
@@ -1675,6 +1671,10 @@ function PackagesPage() {
                           <span className="font-medium text-[#F7A600] tabular-nums">{tier.daily}</span>
                         </div>
                         <div className="flex items-center justify-between gap-3">
+                          <span className="text-white/55">Monthly Rate</span>
+                          <span className="font-medium text-[#F7A600] tabular-nums">{tier.monthlyRate}</span>
+                        </div>
+                        <div className="flex items-center justify-between gap-3">
                           <span className="text-white/55">Total ROI</span>
                           <span className="font-medium text-[#F7A600] tabular-nums">{tier.roi}</span>
                         </div>
@@ -1685,10 +1685,6 @@ function PackagesPage() {
                         <div className="flex items-center justify-between gap-3">
                           <span className="text-white/55">Duration</span>
                           <span className="font-medium text-white/80">{tier.duration}</span>
-                        </div>
-                        <div className="flex items-center justify-between gap-3">
-                          <span className="text-white/55">Max active slots</span>
-                          <span className="font-medium text-white/80">{tier.slots} active</span>
                         </div>
                         <div className="flex items-center justify-between gap-3">
                           <span className="text-white/55">Account wallet funding</span>
@@ -2010,8 +2006,8 @@ function PackagesPage() {
                   <span className="font-bold text-primary">{modalTierData.daily}</span>
                 </div>
                 <div className="flex justify-between items-center">
-                  <span className="text-muted-foreground">MAX SLOTS PER USER</span>
-                  <span className="text-foreground">{modalTierData.slots} Active</span>
+                  <span className="text-muted-foreground">MONTHLY RATE</span>
+                  <span className="font-bold text-primary">{modalTierData.monthlyRate}</span>
                 </div>
               </div>
 
