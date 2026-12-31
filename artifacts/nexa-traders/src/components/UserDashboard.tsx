@@ -25,6 +25,12 @@ import {
   Sparkles,
   RefreshCw,
   Zap,
+  ChevronRight,
+  ChevronDown,
+  Bell,
+  User,
+  Shield,
+  Power,
   ExternalLink,
   UserCheck,
   LogOut,
@@ -294,6 +300,36 @@ export function UserDashboard() {
   const [withdrawMessage, setWithdrawMessage] = useState<string | null>(null);
   const [withdrawError, setWithdrawError] = useState<string | null>(null);
   const [isSubmittingWithdraw, setIsSubmittingWithdraw] = useState<boolean>(false);
+
+  // Top-right Profile & Notifications Dropdown States
+  const [profileMenuOpen, setProfileMenuOpen] = useState<boolean>(false);
+  const [notificationsOpen, setNotificationsOpen] = useState<boolean>(false);
+  const headerMenusRef = useRef<HTMLDivElement | null>(null);
+  const mobileMenusRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const handleOutsideClick = (e: MouseEvent) => {
+      const target = e.target as Node;
+      const inDesktop = headerMenusRef.current?.contains(target);
+      const inMobile = mobileMenusRef.current?.contains(target);
+      if (!inDesktop && !inMobile) {
+        setProfileMenuOpen(false);
+        setNotificationsOpen(false);
+      }
+    };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setProfileMenuOpen(false);
+        setNotificationsOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    document.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+      document.removeEventListener('keydown', handleEsc);
+    };
+  }, []);
 
   const walletBalanceRef = useRef<number>(walletBalance);
   walletBalanceRef.current = walletBalance;
@@ -1253,6 +1289,14 @@ export function UserDashboard() {
   ];
 
   const firstName = (userName || userEmail.split('@')[0] || 'Trader').trim().split(/\s+/)[0];
+  const userInitials = (() => {
+    const parts = (userName || userEmail.split('@')[0] || 'U').trim().split(/\s+/).filter(Boolean);
+    if (parts.length >= 2) {
+      return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+    }
+    return (parts[0] || 'U').slice(0, 2).toUpperCase();
+  })();
+  const recentNotifications = (Array.isArray(transactions) ? transactions : []).slice(0, 5);
   const formattedHeaderDate = currentNow.toLocaleDateString('en-GB', {
     weekday: 'short',
     day: '2-digit',
@@ -1294,32 +1338,215 @@ export function UserDashboard() {
 
   return (
     <div className="min-h-screen bg-[#080B0F] text-[#E6ECF5] font-sans antialiased selection:bg-[#F5B82E] selection:text-[#080B0F] flex flex-col lg:flex-row relative overflow-x-hidden">
-      {/* MOBILE TOP BAR WITH MENU TOGGLE + 1-TAP HORIZONTAL TAB STRIP */}
-      <div className="lg:hidden sticky top-16 z-30 border-b border-white/[0.08] bg-[#0B0F14]/95 backdrop-blur-xl">
-        <div className="px-4 py-2.5 flex items-center justify-between">
+      {/* MOBILE TOP BAR WITH MENU TOGGLE + NEXA ORANGE PROFILE DROPDOWN + 1-TAP TAB STRIP */}
+      <div className="lg:hidden sticky top-16 z-40 border-b border-white/[0.08] bg-[#0B0F14]/95 backdrop-blur-xl">
+        <div className="px-4 py-2.5 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#F5B82E]/15 text-[#F5B82E] border border-[#F5B82E]/35 font-semibold text-xs overflow-hidden">
-              {avatarUrl ? (
-                <img src={avatarUrl} alt={userName} className="h-full w-full object-cover" />
-              ) : (
-                (firstName || 'U').charAt(0).toUpperCase()
-              )}
-            </div>
+            <button
+              onClick={() => setSidebarOpen(!sidebarOpen)}
+              aria-label="Toggle dashboard menu"
+              className="rounded-xl border border-white/[0.1] bg-[#0F1318] p-2 text-[#9AA6B8] hover:text-white hover:bg-white/[0.06] shrink-0"
+            >
+              {sidebarOpen ? <X size={18} /> : <Menu size={18} />}
+            </button>
             <div className="min-w-0">
-              <h2 className="text-[13px] font-semibold text-white truncate">{userName || firstName}</h2>
-              <span className="text-[11px] text-[#F5B82E] font-medium tabular-nums">
+              <div className="text-[11px] text-[#8E98A8] leading-none">Balance</div>
+              <span className="text-[13px] text-[#F7A600] font-semibold tabular-nums">
                 {(walletBalance || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDT
               </span>
             </div>
           </div>
 
-          <button
-            onClick={() => setSidebarOpen(!sidebarOpen)}
-            aria-label="Toggle dashboard menu"
-            className="rounded-lg border border-white/[0.08] bg-white/[0.03] p-2 text-[#9AA6B8] hover:text-white hover:bg-white/[0.06]"
-          >
-            {sidebarOpen ? <X size={18} /> : <Menu size={18} />}
-          </button>
+          <div ref={mobileMenusRef} className="relative flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                setNotificationsOpen((prev) => !prev);
+                setProfileMenuOpen(false);
+              }}
+              aria-label="Notifications"
+              className="relative grid h-9 w-9 place-items-center rounded-xl border border-white/[0.1] bg-[#0F1318] text-white/85 hover:text-white hover:border-white/[0.2] transition-colors"
+            >
+              <Bell size={16} strokeWidth={1.8} />
+              {recentNotifications.length > 0 && (
+                <span className="absolute top-2 right-2 h-1.5 w-1.5 rounded-full bg-[#F7A600]" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setProfileMenuOpen((prev) => !prev);
+                setNotificationsOpen(false);
+              }}
+              className="flex items-center gap-2 rounded-xl border border-[#F7A600]/45 bg-[#12151B] hover:border-[#F7A600]/80 pl-1.5 pr-2.5 py-1 transition-all"
+              data-testid="button-mobile-profile-menu"
+            >
+              <div className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#F7A600] text-[#0D0E10] font-bold text-[11px] overflow-hidden">
+                {avatarUrl ? (
+                  <img src={avatarUrl} alt={userName} className="h-full w-full object-cover" />
+                ) : (
+                  userInitials
+                )}
+              </div>
+              <span className="text-xs font-semibold text-white max-w-[78px] truncate">{firstName}</span>
+              <ChevronDown
+                size={14}
+                className={`text-white/80 transition-transform duration-200 ${profileMenuOpen ? 'rotate-180' : ''}`}
+              />
+            </button>
+
+            {/* MOBILE NOTIFICATIONS DROPDOWN */}
+            {notificationsOpen && (
+              <div className="absolute right-0 top-full mt-2.5 w-[290px] rounded-2xl border border-white/[0.1] bg-[#0E1116] shadow-[0_24px_60px_rgba(0,0,0,0.85)] overflow-hidden z-50">
+                <div className="px-4 py-3 border-b border-white/[0.07] flex items-center justify-between">
+                  <span className="text-xs font-semibold text-white">Notifications</span>
+                  <span className="text-[10px] text-[#8E98A8]">{recentNotifications.length} recent</span>
+                </div>
+                <div className="max-h-64 overflow-y-auto divide-y divide-white/[0.05]">
+                  {recentNotifications.length === 0 ? (
+                    <div className="px-4 py-6 text-center text-xs text-[#8E98A8]">No recent notifications yet.</div>
+                  ) : (
+                    recentNotifications.map((tx) => (
+                      <div key={tx.id} className="px-4 py-3 hover:bg-white/[0.03] transition-colors">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-medium text-white truncate">{tx.title || tx.type}</span>
+                          <span className={`text-xs font-semibold tabular-nums shrink-0 ${tx.amount >= 0 ? 'text-[#20B26C]' : 'text-[#F6465D]'}`}>
+                            {tx.amount >= 0 ? `+$${Math.abs(tx.amount).toFixed(2)}` : `-$${Math.abs(tx.amount).toFixed(2)}`}
+                          </span>
+                        </div>
+                        <div className="text-[10px] text-[#6E7A8A] mt-0.5">{tx.date}</div>
+                      </div>
+                    ))
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNotificationsOpen(false);
+                    setActiveTab('transactions');
+                  }}
+                  className="w-full border-t border-white/[0.07] px-4 py-2.5 text-center text-xs font-medium text-[#F7A600] hover:bg-white/[0.03] transition-colors"
+                >
+                  View all activity →
+                </button>
+              </div>
+            )}
+
+            {/* MOBILE PROFILE DROPDOWN */}
+            {profileMenuOpen && (
+              <div className="absolute right-0 top-full mt-2.5 w-[295px] rounded-2xl border border-white/[0.1] bg-[#0E1116] shadow-[0_24px_60px_rgba(0,0,0,0.85)] overflow-hidden z-50">
+                <div className="p-4 border-b border-white/[0.07] flex items-center gap-3.5">
+                  <div className="relative group cursor-pointer shrink-0" title="Click to upload profile photo">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleAvatarFileChange}
+                      className="absolute inset-0 w-full h-full opacity-0 z-20 cursor-pointer"
+                    />
+                    <div className="grid h-12 w-12 place-items-center rounded-full bg-[#F7A600] text-[#0D0E10] font-bold text-base overflow-hidden relative">
+                      {avatarUrl ? (
+                        <img src={avatarUrl} alt={userName} className="h-full w-full object-cover" />
+                      ) : (
+                        userInitials
+                      )}
+                      <div className="absolute inset-0 bg-black/55 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity z-10">
+                        <Camera size={14} className="text-[#F7A600]" />
+                      </div>
+                    </div>
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#F7A600]">USER</div>
+                    <div className="text-[15px] font-semibold text-white truncate mt-0.5">{userName || firstName}</div>
+                    <div className="text-xs text-[#8E98A8] truncate mt-0.5">{userEmail}</div>
+                  </div>
+                </div>
+
+                <div className="p-2.5 space-y-1">
+                  <div className="px-2.5 pt-1 pb-1.5 text-[10px] font-medium uppercase tracking-[0.14em] text-[#6E7A8A]">
+                    ACCOUNT
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProfileMenuOpen(false);
+                      setActiveTab('kyc');
+                    }}
+                    className="w-full flex items-center justify-between gap-3 rounded-xl px-2.5 py-2.5 text-left hover:bg-white/[0.04] transition-colors"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/[0.08] bg-[#13171E] text-[#F7A600]">
+                        <User size={17} strokeWidth={1.75} />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-[13px] font-semibold text-white">Profile</div>
+                        <div className="text-[11px] text-[#8E98A8] truncate">Personal information</div>
+                      </div>
+                    </div>
+                    <ChevronRight size={15} className="text-[#6E7A8A] shrink-0" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProfileMenuOpen(false);
+                      setActiveTab('deposit');
+                    }}
+                    className="w-full flex items-center justify-between gap-3 rounded-xl px-2.5 py-2.5 text-left hover:bg-white/[0.04] transition-colors"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/[0.08] bg-[#13171E] text-[#F7A600]">
+                        <Wallet size={17} strokeWidth={1.75} />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-[13px] font-semibold text-white">Wallet</div>
+                        <div className="text-[11px] text-[#8E98A8] truncate">Balances and transactions</div>
+                      </div>
+                    </div>
+                    <ChevronRight size={15} className="text-[#6E7A8A] shrink-0" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProfileMenuOpen(false);
+                      setLocation(`/forgot-password${userEmail ? `?email=${encodeURIComponent(userEmail)}` : ''}`);
+                    }}
+                    className="w-full flex items-center justify-between gap-3 rounded-xl px-2.5 py-2.5 text-left hover:bg-white/[0.04] transition-colors"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/[0.08] bg-[#13171E] text-[#F7A600]">
+                        <Shield size={17} strokeWidth={1.75} />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-[13px] font-semibold text-white">Security</div>
+                        <div className="text-[11px] text-[#8E98A8] truncate">Password and 2FA</div>
+                      </div>
+                    </div>
+                    <ChevronRight size={15} className="text-[#6E7A8A] shrink-0" />
+                  </button>
+                </div>
+
+                <div className="border-t border-white/[0.07] p-2.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProfileMenuOpen(false);
+                      handleLogout();
+                    }}
+                    className="w-full flex items-center justify-between rounded-xl px-2.5 py-2.5 text-[#F6465D] hover:bg-[#F6465D]/10 transition-colors"
+                  >
+                    <span className="inline-flex items-center gap-2.5 text-[13px] font-medium">
+                      <Power size={16} strokeWidth={1.8} />
+                      Log out
+                    </span>
+                    <LogOut size={16} strokeWidth={1.8} />
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
 
         {/* 1-Tap Scrollable Mobile Quick Tabs */}
@@ -1510,14 +1737,14 @@ export function UserDashboard() {
                 onChange={handleAvatarFileChange}
                 className="absolute inset-0 w-full h-full opacity-0 z-20 cursor-pointer"
               />
-              <div className="grid h-9 w-9 place-items-center rounded-lg border border-[#F5B82E]/35 bg-[#F5B82E]/10 text-[#F5B82E] font-semibold text-xs overflow-hidden relative">
+              <div className="grid h-9 w-9 place-items-center rounded-full bg-[#F7A600] text-[#0D0E10] font-bold text-xs overflow-hidden relative">
                 {avatarUrl ? (
                   <img src={avatarUrl} alt={userName} className="h-full w-full object-cover" />
                 ) : (
-                  (firstName || 'U').charAt(0).toUpperCase()
+                  userInitials
                 )}
                 <div className="absolute inset-0 bg-black/60 flex items-center justify-center text-white opacity-0 group-hover:opacity-100 transition-opacity z-10">
-                  <Camera size={12} className="text-[#F5B82E]" />
+                  <Camera size={12} className="text-[#F7A600]" />
                 </div>
               </div>
             </div>
@@ -1562,6 +1789,214 @@ export function UserDashboard() {
 
       {/* MAIN DASHBOARD CONTENT AREA */}
       <main className="flex-1 min-w-0 relative">
+        {/* DESKTOP TOP UTILITY BAR WITH NOTIFICATIONS BELL & NEXA ORANGE PROFILE DROPDOWN */}
+        <div className="hidden lg:flex items-center justify-end gap-3 h-14 border-b border-white/[0.06] bg-[#080B0F] px-6 lg:px-8 relative z-40">
+          <div ref={headerMenusRef} className="relative flex items-center gap-2.5">
+            {/* Notification Bell */}
+            <button
+              type="button"
+              onClick={() => {
+                setNotificationsOpen((prev) => !prev);
+                setProfileMenuOpen(false);
+              }}
+              aria-label="Notifications"
+              className="relative grid h-10 w-10 place-items-center rounded-xl border border-white/[0.1] bg-[#0F1318] text-white/85 hover:text-white hover:border-white/[0.2] transition-colors"
+              data-testid="button-dashboard-notifications"
+            >
+              <Bell size={18} strokeWidth={1.75} />
+              {recentNotifications.length > 0 && (
+                <span className="absolute top-2.5 right-2.5 h-1.5 w-1.5 rounded-full bg-[#F7A600]" />
+              )}
+            </button>
+
+            {/* Nexa Orange Circular Profile Pill */}
+            <button
+              type="button"
+              onClick={() => {
+                setProfileMenuOpen((prev) => !prev);
+                setNotificationsOpen(false);
+              }}
+              className={`flex items-center gap-2.5 rounded-xl border px-2.5 py-1.5 transition-all ${
+                profileMenuOpen
+                  ? 'border-[#F7A600]/80 bg-[#15181F]'
+                  : 'border-[#F7A600]/45 bg-[#11141A] hover:border-[#F7A600]/75'
+              }`}
+              data-testid="button-dashboard-profile-menu"
+            >
+              <div className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#F7A600] text-[#0D0E10] font-bold text-xs overflow-hidden">
+                {avatarUrl ? (
+                  <img src={avatarUrl} alt={userName} className="h-full w-full object-cover" />
+                ) : (
+                  userInitials
+                )}
+              </div>
+              <span className="text-[13px] font-semibold text-white max-w-[120px] truncate">{firstName}</span>
+              <ChevronDown
+                size={16}
+                strokeWidth={1.9}
+                className={`text-white/85 transition-transform duration-200 ${profileMenuOpen ? 'rotate-180' : ''}`}
+              />
+            </button>
+
+            {/* DESKTOP NOTIFICATIONS POPOVER */}
+            {notificationsOpen && (
+              <div className="absolute right-0 top-full mt-2.5 w-[320px] rounded-2xl border border-white/[0.1] bg-[#0E1116] shadow-[0_24px_60px_rgba(0,0,0,0.85)] overflow-hidden z-50">
+                <div className="px-4 py-3.5 border-b border-white/[0.07] flex items-center justify-between">
+                  <span className="text-xs font-semibold text-white">Recent Activity</span>
+                  <span className="text-[10px] text-[#8E98A8]">{recentNotifications.length} updates</span>
+                </div>
+                <div className="max-h-72 overflow-y-auto divide-y divide-white/[0.05]">
+                  {recentNotifications.length === 0 ? (
+                    <div className="px-4 py-6 text-center text-xs text-[#8E98A8]">No notifications yet.</div>
+                  ) : (
+                    recentNotifications.map((tx) => (
+                      <div key={tx.id} className="px-4 py-3 hover:bg-white/[0.03] transition-colors">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-medium text-white truncate">{tx.title || tx.type}</span>
+                          <span className={`text-xs font-semibold tabular-nums shrink-0 ${tx.amount >= 0 ? 'text-[#20B26C]' : 'text-[#F6465D]'}`}>
+                            {tx.amount >= 0 ? `+$${Math.abs(tx.amount).toFixed(2)}` : `-$${Math.abs(tx.amount).toFixed(2)}`}
+                          </span>
+                        </div>
+                        <div className="text-[10px] text-[#6E7A8A] mt-0.5">{tx.date}</div>
+                      </div>
+                    ))
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNotificationsOpen(false);
+                    setActiveTab('transactions');
+                  }}
+                  className="w-full border-t border-white/[0.07] px-4 py-2.5 text-center text-xs font-medium text-[#F7A600] hover:bg-white/[0.03] transition-colors"
+                >
+                  View all transactions →
+                </button>
+              </div>
+            )}
+
+            {/* DESKTOP PROFILE DROPDOWN MENU (Exact Reference Design in Nexa Orange) */}
+            {profileMenuOpen && (
+              <div
+                className="absolute right-0 top-full mt-2.5 w-[320px] rounded-2xl border border-white/[0.1] bg-[#0E1116] shadow-[0_24px_60px_rgba(0,0,0,0.85)] overflow-hidden z-50"
+                data-testid="menu-dashboard-profile-dropdown"
+              >
+                {/* Header: Nexa Orange Circular Avatar + USER + Full Name + Email */}
+                <div className="p-5 border-b border-white/[0.07] flex items-center gap-3.5">
+                  <div className="relative group cursor-pointer shrink-0" title="Click to upload profile photo">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleAvatarFileChange}
+                      className="absolute inset-0 w-full h-full opacity-0 z-20 cursor-pointer"
+                    />
+                    <div className="grid h-12 w-12 place-items-center rounded-full bg-[#F7A600] text-[#0D0E10] font-bold text-base overflow-hidden relative">
+                      {avatarUrl ? (
+                        <img src={avatarUrl} alt={userName} className="h-full w-full object-cover" />
+                      ) : (
+                        userInitials
+                      )}
+                      <div className="absolute inset-0 bg-black/55 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity z-10">
+                        <Camera size={15} className="text-[#F7A600]" />
+                      </div>
+                    </div>
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#F7A600]">USER</div>
+                    <div className="text-[15px] font-semibold text-white truncate mt-0.5">{userName || firstName}</div>
+                    <div className="text-xs text-[#8E98A8] truncate mt-0.5">{userEmail}</div>
+                  </div>
+                </div>
+
+                {/* ACCOUNT Settings List */}
+                <div className="p-3 space-y-1">
+                  <div className="px-2.5 pt-1 pb-2 text-[10px] font-medium uppercase tracking-[0.14em] text-[#6E7A8A]">
+                    ACCOUNT
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProfileMenuOpen(false);
+                      setActiveTab('kyc');
+                    }}
+                    className="w-full flex items-center justify-between gap-3 rounded-xl px-2.5 py-2.5 text-left hover:bg-white/[0.04] transition-colors"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/[0.08] bg-[#13171E] text-[#F7A600]">
+                        <User size={18} strokeWidth={1.75} />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-[13px] font-semibold text-white">Profile</div>
+                        <div className="text-xs text-[#8E98A8] truncate">Personal information</div>
+                      </div>
+                    </div>
+                    <ChevronRight size={15} className="text-[#6E7A8A] shrink-0" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProfileMenuOpen(false);
+                      setActiveTab('deposit');
+                    }}
+                    className="w-full flex items-center justify-between gap-3 rounded-xl px-2.5 py-2.5 text-left hover:bg-white/[0.04] transition-colors"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/[0.08] bg-[#13171E] text-[#F7A600]">
+                        <Wallet size={18} strokeWidth={1.75} />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-[13px] font-semibold text-white">Wallet</div>
+                        <div className="text-xs text-[#8E98A8] truncate">Balances and transactions</div>
+                      </div>
+                    </div>
+                    <ChevronRight size={15} className="text-[#6E7A8A] shrink-0" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProfileMenuOpen(false);
+                      setLocation(`/forgot-password${userEmail ? `?email=${encodeURIComponent(userEmail)}` : ''}`);
+                    }}
+                    className="w-full flex items-center justify-between gap-3 rounded-xl px-2.5 py-2.5 text-left hover:bg-white/[0.04] transition-colors"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/[0.08] bg-[#13171E] text-[#F7A600]">
+                        <Shield size={18} strokeWidth={1.75} />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-[13px] font-semibold text-white">Security</div>
+                        <div className="text-xs text-[#8E98A8] truncate">Password and 2FA</div>
+                      </div>
+                    </div>
+                    <ChevronRight size={15} className="text-[#6E7A8A] shrink-0" />
+                  </button>
+                </div>
+
+                {/* Log out Footer */}
+                <div className="border-t border-white/[0.07] p-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProfileMenuOpen(false);
+                      handleLogout();
+                    }}
+                    className="w-full flex items-center justify-between rounded-xl px-2.5 py-2.5 text-[#F6465D] hover:bg-[#F6465D]/10 transition-colors"
+                  >
+                    <span className="inline-flex items-center gap-2.5 text-[13px] font-medium">
+                      <Power size={16} strokeWidth={1.8} />
+                      Log out
+                    </span>
+                    <LogOut size={16} strokeWidth={1.8} />
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
         {/* TOP WELCOME BANNER WITH SUBTLE GOLDEN MOUNTAIN TOPOGRAPHY ART (Reference Match) */}
         <div className="relative overflow-hidden border-b border-white/[0.06] bg-gradient-to-r from-[#080B0F] via-[#0B0F15] to-[#0E1114] px-4 sm:px-6 lg:px-8 pt-6 pb-5 sm:pt-7 sm:pb-6">
           {/* Subtle Golden Mountain Wireframe Backdrop on Right */}
