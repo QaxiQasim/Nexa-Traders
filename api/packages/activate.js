@@ -94,9 +94,9 @@ export function resolveCanonicalPlan(planName, rawAmount, promoCode) {
     };
   }
 
-  const normalizedPromo = String(promoCode || '').trim().toUpperCase();
-  const promoApplied = normalizedPromo === 'CRYPTOEXPODUBAI' ? 'CRYPTOEXPODUBAI' : null;
-  const effectiveCapPct = plan.totalCapPct + (promoApplied ? 5 : 0);
+  // Promo codes retired — all packages use canonical return caps strictly
+  const promoApplied = null;
+  const effectiveCapPct = plan.totalCapPct;
   const totalRoiCap = Math.round(parsedAmount * (effectiveCapPct / 100) * 100) / 100;
   const dailyRoi = plan.dailyRoiFixed
     ? plan.dailyRoiFixed

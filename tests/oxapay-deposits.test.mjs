@@ -925,10 +925,11 @@ test('16. Package activation enforces canonical plan pricing & atomically credit
   assert.equal(pulse.dailyRoi, 5.10);
   assert.equal(pulse.totalRoiCap, 925);
 
-  const riseWithPromo = resolveCanonicalPlan('Rise', 1000, 'CRYPTOEXPODUBAI');
-  assert.equal(riseWithPromo.valid, true);
-  assert.equal(riseWithPromo.dailyRoi, 10.50);
-  assert.equal(riseWithPromo.totalRoiCap, 1950); // 190% + 5% = 195%
+  const riseWithRetiredPromo = resolveCanonicalPlan('Rise', 1000, 'CRYPTOEXPODUBAI');
+  assert.equal(riseWithRetiredPromo.valid, true);
+  assert.equal(riseWithRetiredPromo.dailyRoi, 10.50);
+  assert.equal(riseWithRetiredPromo.totalRoiCap, 1900); // Retired promo grants 0% extra cap
+  assert.equal(riseWithRetiredPromo.promoCode, null);
 
   const titan = resolveCanonicalPlan('Titan', 5000, null);
   assert.equal(titan.valid, true);

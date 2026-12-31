@@ -810,32 +810,6 @@ export function UserDashboard() {
   const [buyAuthRequired, setBuyAuthRequired] = useState<boolean>(false);
   const [isPurchasingPackage, setIsPurchasingPackage] = useState<boolean>(false);
 
-  // Promo Code State
-  const [promoCodeInput, setPromoCodeInput] = useState<string>('');
-  const [appliedPromo, setAppliedPromo] = useState<string | null>(null);
-  const [promoError, setPromoError] = useState<string>('');
-  const [promoSuccessMsg, setPromoSuccessMsg] = useState<string>('');
-
-  const handleApplyPromoCode = () => {
-    setPromoError('');
-    setPromoSuccessMsg('');
-    const cleanCode = promoCodeInput.trim().toUpperCase();
-    if (!cleanCode) {
-      setPromoError('Please enter a promo code.');
-      return;
-    }
-    if (cleanCode === 'CRYPTOEXPODUBAI') {
-      setAppliedPromo('CRYPTOEXPODUBAI');
-      setPromoSuccessMsg('🎉 Code CRYPTOEXPODUBAI Applied! +5% Extra Total ROI unlocked!');
-      try {
-        localStorage.setItem('nexa_promo_code', 'CRYPTOEXPODUBAI');
-      } catch (e) {}
-    } else {
-      setAppliedPromo(null);
-      setPromoError('Invalid promo code. Use CRYPTOEXPODUBAI for +5% extra ROI bonus.');
-    }
-  };
-
   // KYC Form State
   const [kycForm, setKycForm] = useState({
     fullName: '',
@@ -1045,7 +1019,6 @@ export function UserDashboard() {
     setBep20VerifySuccess(res.message);
 
     const amount = verifiedAmount;
-    const isPromoActive = appliedPromo === 'CRYPTOEXPODUBAI' || promoCodeInput.trim().toUpperCase() === 'CRYPTOEXPODUBAI';
     const cleanEmailLower = (userEmail || '').trim().toLowerCase();
     const fallbackSponsorEmail = typeof window !== 'undefined' ? localStorage.getItem(`nexa_sponsor_email_${cleanEmailLower}`) : null;
     const fallbackSponsorCode = typeof window !== 'undefined' ? localStorage.getItem(`nexa_sponsor_code_${cleanEmailLower}`) : null;
@@ -1058,7 +1031,7 @@ export function UserDashboard() {
         body: JSON.stringify({
           planName: selectedPlanForBuy?.name || 'Rise',
           amount,
-          promoCode: isPromoActive ? 'CRYPTOEXPODUBAI' : null,
+          promoCode: null,
           paymentMethod: 'USDT_BEP20',
           txHash: cleanHash,
           sponsorEmail: fallbackSponsorEmail,
@@ -1088,7 +1061,7 @@ export function UserDashboard() {
         : '';
 
       setBuySuccessMessage(
-        `Verified Live on BNB Smart Chain! Activated ${selectedPlanForBuy?.name} plan ($${amount.toFixed(2)} USDT${isPromoActive ? ' +5% Promo Bonus' : ''}). Daily ROI credits automatically at 04:00 AM UTC.${refNotice}`
+        `Verified Live on BNB Smart Chain! Activated ${selectedPlanForBuy?.name} plan ($${amount.toFixed(2)} USDT). Daily ROI credits automatically at 04:00 AM UTC.${refNotice}`
       );
       setTimeout(() => {
         setSelectedPlanForBuy(null);
@@ -1129,7 +1102,6 @@ export function UserDashboard() {
       return;
     }
 
-    const isPromoActive = appliedPromo === 'CRYPTOEXPODUBAI' || promoCodeInput.trim().toUpperCase() === 'CRYPTOEXPODUBAI';
     const cleanEmailLower = (userEmail || '').trim().toLowerCase();
     const fallbackSponsorEmail = typeof window !== 'undefined' ? localStorage.getItem(`nexa_sponsor_email_${cleanEmailLower}`) : null;
     const fallbackSponsorCode = typeof window !== 'undefined' ? localStorage.getItem(`nexa_sponsor_code_${cleanEmailLower}`) : null;
@@ -1143,7 +1115,7 @@ export function UserDashboard() {
         body: JSON.stringify({
           planName: selectedPlanForBuy.name,
           amount,
-          promoCode: isPromoActive ? 'CRYPTOEXPODUBAI' : null,
+          promoCode: null,
           paymentMethod: 'WALLET',
           sponsorEmail: fallbackSponsorEmail,
           sponsorCode: fallbackSponsorCode,
@@ -1183,13 +1155,12 @@ export function UserDashboard() {
         try { localStorage.setItem(`nexa_tx_${cleanEmailLower}`, JSON.stringify(freshTxs)); } catch {}
       }
 
-      const promoText = isPromoActive ? ' (+5% Promo Bonus Applied!)' : '';
       const refNotice = data.referral_credited && Number(data.referral_bonus_amount) > 0
         ? ` Sponsor received +$${Number(data.referral_bonus_amount).toFixed(2)} USDT (Direct Referral Income) instantly!`
         : '';
 
       setBuySuccessMessage(
-        `Activated ${selectedPlanForBuy.name} Plan for $${amount.toLocaleString()} USDT${promoText}! Remaining Wallet Balance: $${newBal.toFixed(2)} USDT. Daily ROI rewards will credit automatically every day at 04:00 AM UTC.${refNotice}`
+        `Activated ${selectedPlanForBuy.name} Plan for $${amount.toLocaleString()} USDT! Remaining Wallet Balance: $${newBal.toFixed(2)} USDT. Daily ROI rewards will credit automatically every day at 04:00 AM UTC.${refNotice}`
       );
 
       setTimeout(() => {
@@ -3318,41 +3289,6 @@ export function UserDashboard() {
               </p>
             </div>
 
-            {/* EXCLUSIVE PROMO CODE BANNER */}
-            <div className="max-w-4xl mx-auto rounded-2xl border border-[#F7A600]/35 bg-[#1C1D21] p-5 shadow-lg flex flex-col sm:flex-row items-center justify-between gap-4 font-sans">
-              <div className="flex items-center gap-3 text-left">
-                <div className="rounded-2xl bg-primary/20 p-3 text-primary border border-primary/30 flex-shrink-0">
-                  <Gift size={24} className="animate-bounce" />
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-[10px] font-black uppercase text-accent bg-accent/20 px-2 py-0.5 rounded-full border border-accent/40">
-                      SPECIAL EVENT PROMO
-                    </span>
-                    <span className="text-[10px] text-muted-foreground font-bold">LIMITED TIME</span>
-                  </div>
-                  <h3 className="text-base font-black text-foreground mt-1">
-                    Use Code <span className="text-primary tracking-wider underline">CRYPTOEXPODUBAI</span> for +5% Extra Total ROI!
-                  </h3>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    Get 5% higher profit cap on all packages (e.g. 75% ➔ 80%, 90% ➔ 95%, 100% ➔ 105%). Enter code in checkout box.
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setPromoCodeInput('CRYPTOEXPODUBAI');
-                  setAppliedPromo('CRYPTOEXPODUBAI');
-                  setPromoSuccessMsg('🎉 Code CRYPTOEXPODUBAI Applied! +5% Extra Total ROI unlocked!');
-                  try { localStorage.setItem('nexa_promo_code', 'CRYPTOEXPODUBAI'); } catch(e){}
-                }}
-                className="rounded-2xl bg-[#F7A600] hover:bg-[#FFB800] px-5 py-3 font-sans text-xs font-black uppercase text-primary-foreground shadow-lg hover:scale-105 transition-all flex-shrink-0"
-              >
-                Apply Code Now 🎁
-              </button>
-            </div>
-
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 items-stretch">
               {AVAILABLE_PLANS.map((plan) => {
                 const isRise = Boolean(plan.popular);
@@ -4549,67 +4485,12 @@ export function UserDashboard() {
                       <strong className="text-primary font-bold text-sm">
                         ${(
                           (typeof selectedPlanForBuy.min === 'number' ? selectedPlanForBuy.min : parseFloat(String(selectedPlanForBuy.price || 100).replace(/[^0-9.]/g, '')) || 100) *
-                          (((selectedPlanForBuy.totalCapPct || 190) + ((appliedPromo === 'CRYPTOEXPODUBAI' || promoCodeInput.trim().toUpperCase() === 'CRYPTOEXPODUBAI') ? 5 : 0)) / 100)
+                          ((selectedPlanForBuy.totalCapPct || 190) / 100)
                         ).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}{' '}
-                        ({(selectedPlanForBuy.totalCapPct || 190) + ((appliedPromo === 'CRYPTOEXPODUBAI' || promoCodeInput.trim().toUpperCase() === 'CRYPTOEXPODUBAI') ? 5 : 0)}%)
+                        ({selectedPlanForBuy.totalCapPct || 190}%)
                       </strong>
-                      {(appliedPromo === 'CRYPTOEXPODUBAI' || promoCodeInput.trim().toUpperCase() === 'CRYPTOEXPODUBAI') && (
-                        <span className="block text-[10px] text-accent font-black uppercase mt-0.5">
-                          ⚡ +5% Promo Code Bonus Included
-                        </span>
-                      )}
                     </div>
                   </div>
-                </div>
-
-                {/* PROMO CODE INPUT BOX */}
-                <div className="rounded-2xl border border-primary/40 bg-gradient-to-r from-primary/10 via-accent/5 to-primary/10 p-4 space-y-2.5 shadow-md">
-                  <div className="flex items-center justify-between">
-                    <label className="text-[11px] font-bold text-foreground uppercase tracking-wider flex items-center gap-1.5 font-sans">
-                      <Gift size={15} className="text-primary animate-pulse" /> Add Promo Code
-                    </label>
-                    {(appliedPromo === 'CRYPTOEXPODUBAI' || promoCodeInput.trim().toUpperCase() === 'CRYPTOEXPODUBAI') && (
-                      <span className="text-[9px] font-black text-accent bg-accent/20 border border-accent/40 rounded-full px-2.5 py-0.5 uppercase tracking-wider font-sans">
-                        +5% EXTRA ROI ACTIVE
-                      </span>
-                    )}
-                  </div>
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      value={promoCodeInput}
-                      onChange={e => {
-                        setPromoCodeInput(e.target.value);
-                        if (promoError) setPromoError('');
-                        if (e.target.value.trim().toUpperCase() === 'CRYPTOEXPODUBAI') {
-                          setAppliedPromo('CRYPTOEXPODUBAI');
-                          setPromoSuccessMsg('🎉 Code CRYPTOEXPODUBAI Applied! +5% Extra Total ROI Unlocked!');
-                        } else if (appliedPromo) {
-                          setAppliedPromo(null);
-                          setPromoSuccessMsg('');
-                        }
-                      }}
-                      placeholder="ENTER PROMO CODE (e.g. CRYPTOEXPODUBAI)"
-                      className="flex-1 rounded-xl border border-[#303136] bg-black/60 px-3.5 py-2.5 text-xs text-foreground font-sans uppercase tracking-wider outline-none focus:border-primary focus:ring-1 focus:ring-primary placeholder:text-muted-foreground/60"
-                    />
-                    <button
-                      type="button"
-                      onClick={handleApplyPromoCode}
-                      className="rounded-xl bg-[#F7A600] hover:bg-[#FFB800] px-4 py-2.5 text-xs font-black text-primary-foreground uppercase font-sans shadow-md hover:scale-[1.03] transition-all"
-                    >
-                      Apply
-                    </button>
-                  </div>
-                  {promoError && (
-                    <p className="text-[11px] text-[#F6465D] font-sans flex items-center gap-1 mt-1">
-                      <AlertCircle size={13} className="flex-shrink-0" /> {promoError}
-                    </p>
-                  )}
-                  {(promoSuccessMsg || appliedPromo === 'CRYPTOEXPODUBAI' || promoCodeInput.trim().toUpperCase() === 'CRYPTOEXPODUBAI') && (
-                    <p className="text-[11px] text-accent font-sans flex items-center gap-1.5 mt-1 font-bold">
-                      <CheckCircle2 size={13} className="flex-shrink-0 text-accent" /> Code CRYPTOEXPODUBAI Applied! You get +5% Extra Total ROI Bonus!
-                    </p>
-                  )}
                 </div>
 
                 <div>
