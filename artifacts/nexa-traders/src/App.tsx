@@ -1683,14 +1683,6 @@ function PackagesPage() {
                           <span className="font-medium text-white/90 tabular-nums">{tier.returnAmount}</span>
                         </div>
                         <div className="flex items-center justify-between gap-3">
-                          <span className="text-white/55">Duration</span>
-                          <span className="font-medium text-white/80">{tier.duration}</span>
-                        </div>
-                        <div className="flex items-center justify-between gap-3">
-                          <span className="text-white/55">Account wallet funding</span>
-                          <Check size={14} className="text-[#F7A600]" />
-                        </div>
-                        <div className="flex items-center justify-between gap-3">
                           <span className="text-white/55">Activity in your dashboard</span>
                           <Check size={14} className="text-[#F7A600]" />
                         </div>
@@ -1996,10 +1988,6 @@ function PackagesPage() {
                 <div className="flex justify-between items-center border-b border-[#303136] pb-2">
                   <span className="text-muted-foreground">TOTAL RETURN</span>
                   <strong className="text-foreground font-bold">{modalTierData.returnAmount}</strong>
-                </div>
-                <div className="flex justify-between items-center border-b border-[#303136] pb-2">
-                  <span className="text-muted-foreground">DURATION</span>
-                  <span className="text-foreground">{modalTierData.duration}</span>
                 </div>
                 <div className="flex justify-between items-center border-b border-[#303136] pb-2">
                   <span className="text-muted-foreground">DAILY ROI</span>

@@ -2245,14 +2245,6 @@ export function UserDashboard() {
                           <span className="font-medium text-white/90 tabular-nums">{plan.totalReturn}</span>
                         </div>
                         <div className="flex items-center justify-between gap-3">
-                          <span className="text-white/55">Duration</span>
-                          <span className="font-medium text-white/80">{plan.duration}</span>
-                        </div>
-                        <div className="flex items-center justify-between gap-3">
-                          <span className="text-white/55">Account wallet funding</span>
-                          <Check size={14} className="text-[#F7A600]" />
-                        </div>
-                        <div className="flex items-center justify-between gap-3">
                           <span className="text-white/55">Activity in your dashboard</span>
                           <Check size={14} className="text-[#F7A600]" />
                         </div>
@@ -3331,10 +3323,6 @@ export function UserDashboard() {
                   <div className="flex justify-between items-center border-b border-[#303136] pb-2.5">
                     <span className="text-muted-foreground">Investment Capital (Fixed)</span>
                     <strong className="text-primary text-base font-black">${(selectedPlanForBuy.min || selectedPlanForBuy.price || 100).toLocaleString()}.00 USDT</strong>
-                  </div>
-                  <div className="flex justify-between items-center border-b border-white/5 pb-2">
-                    <span className="text-muted-foreground">Contract Duration</span>
-                    <span className="text-foreground font-bold">{selectedPlanForBuy.duration || '6 Months'}</span>
                   </div>
                   <div className="flex justify-between items-center border-b border-white/5 pb-2">
                     <span className="text-muted-foreground">Daily ROI Yield</span>
