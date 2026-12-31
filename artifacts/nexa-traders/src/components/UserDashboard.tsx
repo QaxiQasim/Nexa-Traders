@@ -8,6 +8,8 @@ import {
   ArrowRight,
   ArrowUpRight,
   ArrowDownRight,
+  ArrowDown,
+  ArrowUp,
   Clock,
   CheckCircle2,
   AlertCircle,
@@ -18,12 +20,11 @@ import {
   Gem,
   Layers,
   UploadCloud,
-  DollarSign,
+  FileText,
   History,
   Sparkles,
   RefreshCw,
   Zap,
-  ChevronRight,
   ExternalLink,
   UserCheck,
   LogOut,
@@ -35,17 +36,9 @@ import {
   Share2,
   Calendar,
   Gift,
-  KeyRound
+  KeyRound,
+  BarChart2
 } from 'lucide-react';
-import {
-  AreaChart,
-  Area,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer
-} from 'recharts';
 import {
   syncUserProfile,
   upsertKycToDb,
@@ -199,21 +192,11 @@ const AVAILABLE_PLANS = [
   }
 ];
 
-const YIELD_GRAPH_DATA = [
-  { day: 'Mon', yield: 120 },
-  { day: 'Tue', yield: 240 },
-  { day: 'Wed', yield: 410 },
-  { day: 'Thu', yield: 680 },
-  { day: 'Fri', yield: 1150 },
-  { day: 'Sat', yield: 2800 },
-  { day: 'Sun', yield: 4680 }
-];
-
 export function UserDashboard() {
   const [, setLocation] = useLocation();
   const [activeTab, setActiveTab] = useState<'overview' | 'deposit' | 'packages' | 'buy' | 'team' | 'kyc' | 'withdraw' | 'transactions'>('overview');
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [isMounted, setIsMounted] = useState(false);
+  const [currentNow, setCurrentNow] = useState<Date>(() => new Date());
 
   // 1. Core User Info States
   const [userName, setUserName] = useState<string>(() => localStorage.getItem('nexa_user_name') || '');
@@ -348,13 +331,14 @@ export function UserDashboard() {
     }
   };
 
-  // 4. Authentication Check
+  // 4. Authentication Check & Live Header Clock
   useEffect(() => {
-    setIsMounted(true);
     const email = localStorage.getItem('nexa_user_email');
     if (!email) {
       setLocation('/login');
     }
+    const clock = setInterval(() => setCurrentNow(new Date()), 30000);
+    return () => clearInterval(clock);
   }, [setLocation]);
 
   // 5. Load Referral & Team Database Telemetry
@@ -692,19 +676,19 @@ export function UserDashboard() {
   return pkg.amount ? pkg.amount * 0.01 : 1.0;
 }
 
-  // Aggregate Metrics
+  // Aggregate Metrics (100% live user data)
   const pkgsList = Array.isArray(purchasedPackages) ? purchasedPackages : [];
   const totalInvested = pkgsList.reduce((acc, p) => acc + Number(p?.amount || 0), 0);
   const totalEarnedRoi = pkgsList.reduce((acc, p) => acc + Number(p?.earnedRoi || 0), 0);
-  const totalRemainingRoi = pkgsList.reduce((acc, p) => {
-    if (!p || p.status === 'COMPLETED') return acc;
-    const cap = Number(p.totalRoiCap) || (Number(p.amount) * 1.75) || 0;
-    const earned = Number(p.earnedRoi) || 0;
-    if (earned >= cap) return acc;
-    const rem = Math.max(0, Number((cap - earned).toFixed(2)));
-    return acc + rem;
-  }, 0);
+  const totalRefBonusTx = transactions
+    .filter(isReferralBonusTransaction)
+    .reduce((acc, t) => acc + Math.abs(Number(t?.amount || 0)), 0);
+  const totalRoiTx = transactions
+    .filter(isRoiTransaction)
+    .reduce((acc, t) => acc + Math.abs(Number(t?.amount || 0)), 0);
+  const totalLifetimeIncome = Number(Math.max(totalEarnedRoi, totalRoiTx + totalRefBonusTx).toFixed(2));
   const activePackagesCount = pkgsList.filter(p => p && p.status === 'ACTIVE' && Number(p.earnedRoi || 0) < Number(p.totalRoiCap || 1)).length;
+  const completedPackagesCount = Math.max(0, pkgsList.length - activePackagesCount);
 
   // ----------------------------------------------------
   // AUTOMATED DAILY ROI DISTRIBUTION (04:00 AM UTC SERVER + PG_CRON)
@@ -1237,46 +1221,77 @@ export function UserDashboard() {
 
 
   const navMenuItems = [
-    { id: 'overview', label: 'Dashboard Overview', icon: LayoutDashboard },
-    { id: 'deposit', label: 'Deposit Funds (BEP20)', icon: Wallet, badgeText: 'AUTO', badgeColor: 'bg-accent text-accent-foreground font-bold' },
-    { id: 'packages', label: 'My Packages', icon: Package, badge: `${activePackagesCount}` },
-    { id: 'buy', label: 'Packages Store', icon: Sparkles, badgeText: 'HOT', badgeColor: 'bg-primary text-primary-foreground' },
-    { id: 'team', label: 'My Team & Referral', icon: Users, badge: `${teamHierarchy.length}` },
-    { id: 'kyc', label: 'KYC Verification', icon: ShieldCheck, statusBadge: (kycData && kycData.status) || 'UNVERIFIED' },
-    { id: 'withdraw', label: 'Withdrawal Portal', icon: ArrowUpRight },
-    { id: 'transactions', label: 'Transactions History', icon: History }
+    { id: 'overview', label: 'Dashboard', icon: LayoutDashboard, group: 'workspace' as const },
+    { id: 'packages', label: 'Packages', icon: Package, badge: activePackagesCount > 0 ? `${activePackagesCount}` : undefined, group: 'workspace' as const },
+    { id: 'buy', label: 'Add Package', icon: Layers, group: 'workspace' as const },
+    { id: 'deposit', label: 'Wallet', icon: Wallet, group: 'workspace' as const },
+    { id: 'withdraw', label: 'Withdraw', icon: ArrowUpRight, group: 'workspace' as const },
+    { id: 'team', label: 'Team', icon: Users, badge: teamHierarchy.length > 0 ? `${teamHierarchy.length}` : undefined, group: 'workspace' as const },
+    { id: 'transactions', label: 'Overview & Ledger', icon: BarChart2, group: 'performance' as const },
+    { id: 'kyc', label: 'KYC & Profile', icon: ShieldCheck, statusBadge: (kycData && kycData.status) || 'UNVERIFIED', group: 'account' as const },
   ];
 
-  return (
-    <div className="min-h-screen bg-[#0D0E10] text-foreground font-sans selection:bg-primary selection:text-primary-foreground flex flex-col lg:flex-row relative overflow-x-hidden">
-      {/* Glow Ambient Backdrop Orbs */}
-      <div className="fixed top-0 left-1/4 w-[800px] h-[500px] bg-primary/10 blur-[180px] pointer-events-none rounded-full" />
-      <div className="fixed bottom-0 right-1/4 w-[700px] h-[500px] bg-accent/5 blur-[200px] pointer-events-none rounded-full" />
+  const firstName = (userName || userEmail.split('@')[0] || 'Trader').trim().split(/\s+/)[0];
+  const formattedHeaderDate = currentNow.toLocaleDateString('en-GB', {
+    weekday: 'short',
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+  const formattedHeaderTime = `${currentNow.toLocaleTimeString('en-US', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+  })} (local)`;
 
+  // Primary package preview & Account Allocation Donut math (100% live user balances)
+  const featuredPkg = pkgsList.find((p) => p && p.status === 'ACTIVE') || pkgsList[0] || null;
+  const totalAccountValue = Number((Number(walletBalance || 0) + Number(totalInvested || 0)).toFixed(2));
+  const walletSharePct = totalAccountValue > 0 ? (Number(walletBalance || 0) / totalAccountValue) * 100 : 0;
+  const packagesSharePct = totalAccountValue > 0 ? (Number(totalInvested || 0) / totalAccountValue) * 100 : 0;
+  const donutRadius = 64;
+  const donutCircumference = 2 * Math.PI * donutRadius;
+  const walletDashLen = (walletSharePct / 100) * donutCircumference;
+  const packagesDashLen = (packagesSharePct / 100) * donutCircumference;
+  const userRankLabel =
+    pkgsList.length > 0
+      ? (pkgsList[0]?.name || 'Active')
+      : directTeam.length > 0
+      ? 'Partner'
+      : 'Starter';
+
+  return (
+    <div className="min-h-screen bg-[#080B0F] text-[#E6ECF5] font-sans antialiased selection:bg-[#F5B82E] selection:text-[#080B0F] flex flex-col lg:flex-row relative overflow-x-hidden">
       {/* MOBILE TOP BAR WITH MENU TOGGLE + 1-TAP HORIZONTAL TAB STRIP */}
-      <div className="lg:hidden sticky top-16 z-30 border-b border-[#303136] bg-[#17181C]/95 backdrop-blur-xl">
+      <div className="lg:hidden sticky top-16 z-30 border-b border-white/[0.08] bg-[#0B0F14]/95 backdrop-blur-xl">
         <div className="px-4 py-2.5 flex items-center justify-between">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-primary/20 text-primary border border-primary/40 font-bold text-sm">
-              {(userName || 'User').charAt(0)}
+            <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#F5B82E]/15 text-[#F5B82E] border border-[#F5B82E]/35 font-semibold text-xs overflow-hidden">
+              {avatarUrl ? (
+                <img src={avatarUrl} alt={userName} className="h-full w-full object-cover" />
+              ) : (
+                (firstName || 'U').charAt(0).toUpperCase()
+              )}
             </div>
             <div className="min-w-0">
-              <h2 className="text-sm font-bold text-foreground truncate">{userName || 'User'}</h2>
-              <span className="text-[11px] text-primary font-mono font-bold tabular-nums">${(walletBalance || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })} USDT</span>
+              <h2 className="text-[13px] font-semibold text-white truncate">{userName || firstName}</h2>
+              <span className="text-[11px] text-[#F5B82E] font-medium tabular-nums">
+                {(walletBalance || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDT
+              </span>
             </div>
           </div>
 
           <button
             onClick={() => setSidebarOpen(!sidebarOpen)}
             aria-label="Toggle dashboard menu"
-            className="rounded-xl border border-[#303136] bg-white/5 p-2 text-foreground hover:bg-white/10"
+            className="rounded-lg border border-white/[0.08] bg-white/[0.03] p-2 text-[#9AA6B8] hover:text-white hover:bg-white/[0.06]"
           >
-            {sidebarOpen ? <X size={20} /> : <Menu size={20} />}
+            {sidebarOpen ? <X size={18} /> : <Menu size={18} />}
           </button>
         </div>
 
         {/* 1-Tap Scrollable Mobile Quick Tabs */}
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar px-3 pb-2.5 border-t border-white/5 pt-2">
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar px-3 pb-2.5 border-t border-white/[0.06] pt-2">
           {navMenuItems.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;
@@ -1285,10 +1300,10 @@ export function UserDashboard() {
                 key={item.id}
                 type="button"
                 onClick={() => setActiveTab(item.id as any)}
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[11px] font-semibold transition-all ${
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[11px] font-medium transition-all ${
                   isActive
-                    ? 'border-[#F7A600] bg-[#F7A600]/15 text-[#F7A600]'
-                    : 'border-[#303136] bg-[#1C1D21]/80 text-[#A6A8B0] hover:text-white'
+                    ? 'border-[#F5B82E]/50 bg-[#F5B82E]/15 text-[#F5B82E]'
+                    : 'border-white/[0.07] bg-[#0F1318] text-[#8E98A8] hover:text-white'
                 }`}
               >
                 <Icon size={13} />
@@ -1307,377 +1322,651 @@ export function UserDashboard() {
         />
       )}
 
-      {/* LEFT SIDEBAR NAVIGATION */}
+      {/* CLEAN MINIMALIST LEFT SIDEBAR (Matches Reference Structure) */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-72 sm:w-80 bg-[#17181C]/95 backdrop-blur-2xl border-r border-[#303136] flex flex-col justify-between p-4 sm:p-5 overflow-y-auto transition-transform duration-300 lg:translate-x-0 lg:static ${
+        className={`fixed inset-y-0 left-0 z-50 w-64 bg-[#0A0D12] border-r border-white/[0.07] flex flex-col justify-between px-3.5 py-5 overflow-y-auto transition-transform duration-300 lg:translate-x-0 lg:static ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
         <div className="space-y-6">
-          {/* Brand & User Profile Card */}
-          <div className="rounded-2xl border border-[#303136] bg-gradient-to-b from-[#1C1D21] to-[#17181C] p-4 relative overflow-hidden">
-            <div className="absolute top-0 right-0 h-16 w-16 bg-primary/10 blur-xl pointer-events-none" />
-            <div className="flex items-center gap-3">
-              {/* Clickable Profile Image Upload Box */}
-              <div className="relative group cursor-pointer flex-shrink-0" title="Click to upload profile picture">
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={handleAvatarFileChange}
-                  className="absolute inset-0 w-full h-full opacity-0 z-20 cursor-pointer"
-                />
-                <div className="grid h-12 w-12 place-items-center rounded-2xl border border-primary/50 bg-gradient-to-br from-primary/30 to-primary/10 text-primary font-black text-xl shadow-[0_0_20px_rgba(247,166,0,0.16)] overflow-hidden relative">
-                  {avatarUrl ? (
-                    <img src={avatarUrl} alt={userName} className="h-full w-full object-cover" />
-                  ) : (
-                    (userName || 'User').charAt(0)
-                  )}
-                  {/* Camera Hover Overlay */}
-                  <div className="absolute inset-0 bg-black/65 flex items-center justify-center text-white opacity-0 group-hover:opacity-100 transition-opacity z-10">
-                    <Camera size={16} className="text-primary animate-pulse" />
-                  </div>
-                </div>
-                <div className="absolute -bottom-1 -right-1 grid h-5 w-5 place-items-center rounded-full bg-primary text-black shadow-md z-10 pointer-events-none">
-                  <Camera size={10} className="font-bold" />
-                </div>
-              </div>
+          {/* WORKSPACE GROUP */}
+          <div>
+            <div className="px-3 pb-2.5 text-[10px] font-medium uppercase tracking-[0.14em] text-[#647082]">
+              WORKSPACE
+            </div>
+            <nav className="space-y-1">
+              {navMenuItems
+                .filter((i) => i.group === 'workspace')
+                .map((item) => {
+                  const Icon = item.icon;
+                  const isActive = activeTab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      onClick={() => {
+                        setActiveTab(item.id as any);
+                        setSidebarOpen(false);
+                      }}
+                      className={`w-full flex items-center justify-between rounded-lg px-3.5 py-2.5 text-[13px] font-medium transition-all duration-200 ${
+                        isActive
+                          ? 'bg-gradient-to-r from-[#EAB308]/25 via-[#EAB308]/14 to-[#EAB308]/5 border border-[#EAB308]/45 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
+                          : 'border border-transparent text-[#8E98A8] hover:bg-white/[0.035] hover:text-white'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <Icon size={16} strokeWidth={1.75} className={isActive ? 'text-[#F5B82E]' : 'text-[#6E7A8A]'} />
+                        <span>{item.label}</span>
+                      </div>
+                      {item.badge && (
+                        <span
+                          className={`rounded-md px-1.5 py-0.5 text-[10px] font-medium tabular-nums ${
+                            isActive
+                              ? 'bg-[#F5B82E]/20 text-[#F5B82E]'
+                              : 'bg-white/[0.05] text-[#8E98A8]'
+                          }`}
+                        >
+                          {item.badge}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+            </nav>
+          </div>
 
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center justify-between">
-                  <h2 className="text-sm font-extrabold text-foreground truncate">{userName || 'User'}</h2>
-                  <span className="h-2 w-2 rounded-full bg-accent animate-pulse" />
-                </div>
-                <p className="text-[11px] text-muted-foreground font-sans truncate">{userEmail || ''}</p>
-                {userEmail && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const uid = formatUserId({ id: userProfileId, email: userEmail, referral_code: userRefCode });
-                      try { navigator.clipboard.writeText(uid); } catch {}
-                      setCopiedUserId(true);
-                      setTimeout(() => setCopiedUserId(false), 1800);
-                    }}
-                    className="mt-1 inline-flex items-center gap-1 rounded-md border border-primary/30 bg-primary/10 px-1.5 py-0.5 text-[10px] font-bold text-primary hover:bg-primary/20 transition-all"
-                    title="Copy your Unique User ID"
-                  >
-                    <span>ID: {formatUserId({ id: userProfileId, email: userEmail, referral_code: userRefCode })}</span>
-                    {copiedUserId ? <Check size={10} className="text-accent" /> : <Copy size={10} />}
-                  </button>
+          {/* TRADING PERFORMANCE GROUP */}
+          <div>
+            <div className="px-3 pb-2.5 text-[10px] font-medium uppercase tracking-[0.14em] text-[#647082]">
+              TRADING PERFORMANCE
+            </div>
+            <nav className="space-y-1">
+              {navMenuItems
+                .filter((i) => i.group === 'performance')
+                .map((item) => {
+                  const Icon = item.icon;
+                  const isActive = activeTab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      onClick={() => {
+                        setActiveTab(item.id as any);
+                        setSidebarOpen(false);
+                      }}
+                      className={`w-full flex items-center justify-between rounded-lg px-3.5 py-2.5 text-[13px] font-medium transition-all duration-200 ${
+                        isActive
+                          ? 'bg-gradient-to-r from-[#EAB308]/25 via-[#EAB308]/14 to-[#EAB308]/5 border border-[#EAB308]/45 text-white'
+                          : 'border border-transparent text-[#8E98A8] hover:bg-white/[0.035] hover:text-white'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <Icon size={16} strokeWidth={1.75} className={isActive ? 'text-[#F5B82E]' : 'text-[#6E7A8A]'} />
+                        <span>{item.label}</span>
+                      </div>
+                    </button>
+                  );
+                })}
+            </nav>
+          </div>
+
+          {/* ACCOUNT GROUP */}
+          <div>
+            <div className="px-3 pb-2.5 text-[10px] font-medium uppercase tracking-[0.14em] text-[#647082]">
+              ACCOUNT
+            </div>
+            <nav className="space-y-1">
+              {navMenuItems
+                .filter((i) => i.group === 'account')
+                .map((item) => {
+                  const Icon = item.icon;
+                  const isActive = activeTab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      onClick={() => {
+                        setActiveTab(item.id as any);
+                        setSidebarOpen(false);
+                      }}
+                      className={`w-full flex items-center justify-between rounded-lg px-3.5 py-2.5 text-[13px] font-medium transition-all duration-200 ${
+                        isActive
+                          ? 'bg-gradient-to-r from-[#EAB308]/25 via-[#EAB308]/14 to-[#EAB308]/5 border border-[#EAB308]/45 text-white'
+                          : 'border border-transparent text-[#8E98A8] hover:bg-white/[0.035] hover:text-white'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <Icon size={16} strokeWidth={1.75} className={isActive ? 'text-[#F5B82E]' : 'text-[#6E7A8A]'} />
+                        <span>{item.label}</span>
+                      </div>
+                      {item.statusBadge && (
+                        <span
+                          className={`rounded-md px-1.5 py-0.5 text-[9px] font-medium uppercase ${
+                            item.statusBadge === 'APPROVED'
+                              ? 'bg-[#10B981]/15 text-[#10B981]'
+                              : item.statusBadge === 'PENDING'
+                              ? 'bg-[#F5B82E]/15 text-[#F5B82E]'
+                              : 'bg-white/[0.06] text-[#8E98A8]'
+                          }`}
+                        >
+                          {item.statusBadge}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+
+              <button
+                onClick={() => {
+                  setSidebarOpen(false);
+                  setLocation(`/forgot-password${userEmail ? `?email=${encodeURIComponent(userEmail)}` : ''}`);
+                }}
+                className="w-full flex items-center gap-3 rounded-lg border border-transparent px-3.5 py-2.5 text-[13px] font-medium text-[#8E98A8] hover:bg-white/[0.035] hover:text-white transition-all duration-200"
+                data-testid="button-dashboard-forgot-password"
+              >
+                <KeyRound size={16} strokeWidth={1.75} className="text-[#6E7A8A]" />
+                <span>Reset Password</span>
+              </button>
+            </nav>
+          </div>
+        </div>
+
+        {/* COMPACT SIDEBAR FOOTER (Profile Avatar Upload + ID Copy + Logout) */}
+        <div className="mt-6 pt-4 border-t border-white/[0.07] space-y-2.5">
+          <div className="flex items-center gap-2.5 rounded-lg border border-white/[0.06] bg-[#0F1318] p-2.5">
+            <div className="relative group cursor-pointer shrink-0" title="Click to upload profile picture">
+              <input
+                type="file"
+                accept="image/*"
+                onChange={handleAvatarFileChange}
+                className="absolute inset-0 w-full h-full opacity-0 z-20 cursor-pointer"
+              />
+              <div className="grid h-9 w-9 place-items-center rounded-lg border border-[#F5B82E]/35 bg-[#F5B82E]/10 text-[#F5B82E] font-semibold text-xs overflow-hidden relative">
+                {avatarUrl ? (
+                  <img src={avatarUrl} alt={userName} className="h-full w-full object-cover" />
+                ) : (
+                  (firstName || 'U').charAt(0).toUpperCase()
                 )}
+                <div className="absolute inset-0 bg-black/60 flex items-center justify-center text-white opacity-0 group-hover:opacity-100 transition-opacity z-10">
+                  <Camera size={12} className="text-[#F5B82E]" />
+                </div>
               </div>
             </div>
 
-            {/* Quick Wallet Balance Widget in Sidebar */}
-            <div className="mt-4 pt-3 border-t border-[#303136] flex items-center justify-between font-sans text-xs">
-              <div>
-                <span className="text-[10px] text-muted-foreground block uppercase">Available Balance</span>
-                <span className="text-base font-black text-primary">
-                  ${(walletBalance || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                </span>
-              </div>
+            <div className="min-w-0 flex-1">
+              <div className="text-xs font-medium text-white truncate">{userName || firstName}</div>
+              {userEmail && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const uid = formatUserId({ id: userProfileId, email: userEmail, referral_code: userRefCode });
+                    try { navigator.clipboard.writeText(uid); } catch {}
+                    setCopiedUserId(true);
+                    setTimeout(() => setCopiedUserId(false), 1800);
+                  }}
+                  className="mt-0.5 inline-flex items-center gap-1 text-[10px] text-[#8E98A8] hover:text-[#F5B82E] transition-colors"
+                  title="Copy your Unique User ID"
+                >
+                  <span>{formatUserId({ id: userProfileId, email: userEmail, referral_code: userRefCode })}</span>
+                  {copiedUserId ? <Check size={10} className="text-[#10B981]" /> : <Copy size={10} />}
+                </button>
+              )}
             </div>
           </div>
 
-          {/* SIDEBAR NAVIGATION ITEMS MENU */}
-          <nav className="space-y-1.5 font-sans text-xs">
-            <div className="px-3 pb-2 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
-              Dashboard Navigation
-            </div>
-            {navMenuItems.map(item => {
-              const Icon = item.icon;
-              const isActive = activeTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => {
-                    setActiveTab(item.id as any);
-                    setSidebarOpen(false);
-                  }}
-                  className={`w-full flex items-center justify-between rounded-lg px-4 py-3 font-semibold transition-all duration-200 relative overflow-hidden group ${
-                    isActive
-                      ? 'border border-[#F7A600]/35 bg-[#F7A600]/12 text-[#F7A600]'
-                      : 'border border-transparent hover:border-[#303136] hover:bg-[#24262B] text-[#A6A8B0] hover:text-white'
-                  }`}
-                >
-                  {isActive && (
-                    <div className="absolute left-0 top-1/2 -translate-y-1/2 w-1.5 h-6 bg-primary rounded-r-full" />
-                  )}
-                  <div className="flex items-center gap-3">
-                    <Icon size={18} className={isActive ? 'text-primary' : 'text-muted-foreground group-hover:text-foreground'} />
-                    <span>{item.label}</span>
-                  </div>
-
-                  {/* Badges */}
-                  {item.badge && (
-                    <span className="rounded-full bg-primary/20 text-primary border border-primary/40 px-2.5 py-0.5 text-[10px] font-bold">
-                      {item.badge}
-                    </span>
-                  )}
-                  {item.badgeText && (
-                    <span className={`rounded-full px-2 py-0.5 text-[9px] font-black uppercase ${item.badgeColor}`}>
-                      {item.badgeText}
-                    </span>
-                  )}
-                  {item.statusBadge && (
-                    <span className={`rounded-full px-2 py-0.5 text-[9px] font-bold uppercase ${
-                      item.statusBadge === 'APPROVED' ? 'bg-accent/20 text-accent border border-accent/40' :
-                      item.statusBadge === 'PENDING' ? 'bg-primary/20 text-primary border border-primary/40' :
-                      'bg-destructive/20 text-destructive border border-destructive/40'
-                    }`}>
-                      {item.statusBadge}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </nav>
-        </div>
-
-        {/* SIDEBAR FOOTER TELEMETRY CARD */}
-        <div className="mt-6 pt-4 border-t border-[#303136] font-sans text-[11px] space-y-3">
-          <div className="space-y-2">
+          <div className="grid grid-cols-2 gap-2">
             <button
-              onClick={() => {
-                setSidebarOpen(false);
-                setLocation(`/forgot-password${userEmail ? `?email=${encodeURIComponent(userEmail)}` : ''}`);
-              }}
-              className="w-full flex items-center justify-center gap-2 rounded-lg border border-primary/40 bg-primary/10 py-2.5 text-xs font-semibold text-primary hover:bg-primary/20 transition-colors duration-200"
-              data-testid="button-dashboard-forgot-password"
+              onClick={() => setLocation('/')}
+              className="flex items-center justify-center gap-1.5 rounded-lg border border-white/[0.08] bg-white/[0.02] py-2 text-[11px] font-medium text-[#8E98A8] hover:text-white hover:bg-white/[0.05] transition-colors"
             >
-              <KeyRound size={14} /> Forgot / Reset Password
+              <ExternalLink size={12} /> Home
             </button>
             <button
               onClick={handleLogout}
-              className="w-full flex items-center justify-center gap-2 rounded-lg border border-[#F6465D]/40 bg-[#F6465D]/10 py-2.5 text-xs font-semibold text-[#F6465D] hover:bg-[#F6465D]/20 transition-colors duration-200"
+              className="flex items-center justify-center gap-1.5 rounded-lg border border-[#F6465D]/30 bg-[#F6465D]/10 py-2 text-[11px] font-medium text-[#F6465D] hover:bg-[#F6465D]/20 transition-colors"
             >
-              <LogOut size={14} /> Log Out
-            </button>
-            <button
-              onClick={() => setLocation('/')}
-              className="w-full flex items-center justify-center gap-2 rounded-xl border border-[#303136] bg-white/5 py-2.5 text-xs text-muted-foreground hover:text-foreground hover:border-[#303136] transition-all"
-            >
-              <ExternalLink size={14} /> Return to Homepage
+              <LogOut size={12} /> Log Out
             </button>
           </div>
         </div>
       </aside>
 
       {/* MAIN DASHBOARD CONTENT AREA */}
-      <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-10 lg:pl-8">
-        
-        {/* TOP CONTENT HEADER BAR */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 sm:pb-6 border-b border-[#303136]">
-          <div>
-            <div className="flex items-center gap-2 font-sans text-[11px] sm:text-xs text-primary font-bold">
-              <span>NEXATRADES</span>
-              <ChevronRight size={12} />
-              <span className="capitalize">{activeTab.replace('_', ' ')}</span>
-            </div>
-            <h1 className="text-xl sm:text-3xl font-black tracking-tight text-foreground mt-1">
-              {activeTab === 'overview' && 'Dashboard Analytics & Overview'}
-              {activeTab === 'deposit' && 'Instant BEP20 USDT Deposit Portal'}
-              {activeTab === 'packages' && 'My Active Subscription Packages'}
-              {activeTab === 'buy' && 'Arbitrage Package Store'}
-              {activeTab === 'team' && 'Referral Network & Team Tree'}
-              {activeTab === 'kyc' && 'Identity & KYC Verification'}
-              {activeTab === 'withdraw' && 'Instant Withdrawal Portal'}
-              {activeTab === 'transactions' && 'Cryptographic Transaction Ledger'}
-            </h1>
-          </div>
+      <main className="flex-1 min-w-0 relative">
+        {/* TOP WELCOME BANNER WITH SUBTLE GOLDEN MOUNTAIN TOPOGRAPHY ART (Reference Match) */}
+        <div className="relative overflow-hidden border-b border-white/[0.06] bg-gradient-to-r from-[#080B0F] via-[#0B0F15] to-[#0E1114] px-4 sm:px-6 lg:px-8 pt-6 pb-5 sm:pt-7 sm:pb-6">
+          {/* Subtle Golden Mountain Wireframe Backdrop on Right */}
+          <svg
+            className="pointer-events-none absolute right-0 top-0 h-full w-[520px] max-w-[75%] opacity-45"
+            viewBox="0 0 600 180"
+            preserveAspectRatio="xMaxYMid slice"
+            fill="none"
+          >
+            <defs>
+              <linearGradient id="dashGoldRidge" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor="#F5B82E" stopOpacity="0" />
+                <stop offset="45%" stopColor="#F5B82E" stopOpacity="0.45" />
+                <stop offset="100%" stopColor="#F5B82E" stopOpacity="0.12" />
+              </linearGradient>
+              <radialGradient id="dashGoldGlow" cx="72%" cy="35%" r="48%">
+                <stop offset="0%" stopColor="#F5B82E" stopOpacity="0.22" />
+                <stop offset="100%" stopColor="#F5B82E" stopOpacity="0" />
+              </radialGradient>
+            </defs>
+            <rect width="600" height="180" fill="url(#dashGoldGlow)" />
+            <path d="M80 180 Q175 110 245 128 T385 68 T510 38 T600 72 L600 180 Z" fill="#F5B82E" fillOpacity="0.06" />
+            <path d="M120 180 Q210 122 285 135 T425 78 T545 48 T600 84" stroke="url(#dashGoldRidge)" strokeWidth="1.2" />
+            <path d="M160 180 Q245 136 315 144 T455 96 T565 68 T600 100" stroke="url(#dashGoldRidge)" strokeWidth="0.9" strokeOpacity="0.7" />
+            <path d="M210 180 Q285 148 355 154 T490 118 T600 96" stroke="url(#dashGoldRidge)" strokeWidth="0.7" strokeOpacity="0.45" />
+          </svg>
 
-          {/* Quick Header Actions */}
-          <div className="grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-2 sm:gap-3 font-sans">
-            <button
-              onClick={() => setActiveTab('deposit')}
-              className="rounded-xl border border-accent/60 bg-accent/15 px-3 sm:px-4 py-2.5 text-xs font-bold text-accent hover:bg-accent/25 transition-all flex items-center justify-center gap-1.5 shadow-[0_0_15px_rgba(32,178,108,0.15)]"
-            >
-              <ArrowDownRight size={15} /> Deposit
-            </button>
-            <button
-              onClick={() => setActiveTab('withdraw')}
-              className="rounded-xl border border-primary/50 bg-primary/10 px-3 sm:px-4 py-2.5 text-xs font-bold text-primary hover:bg-primary/20 transition-all flex items-center justify-center gap-1.5"
-            >
-              <ArrowUpRight size={15} /> Withdraw
-            </button>
-            <button
-              onClick={handleLogout}
-              className="rounded-xl border border-[#F6465D]/40 bg-[#F6465D]/10 px-3 sm:px-4 py-2.5 text-xs font-bold text-[#F6465D] hover:bg-[#F6465D]/20 transition-all flex items-center justify-center gap-1.5 shadow-[0_0_15px_rgba(246,70,93,0.15)]"
-              title="Log out of account"
-            >
-              <LogOut size={15} /> Logout
-            </button>
+          <div className="relative z-10 max-w-[1320px] mx-auto flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div>
+              {activeTab === 'overview' ? (
+                <>
+                  <h1 className="text-2xl sm:text-[28px] font-semibold tracking-tight text-white leading-tight">
+                    Welcome back, <span className="text-[#F5B82E]">{firstName}</span>
+                  </h1>
+                  <p className="mt-1 text-[13px] text-[#8E98A8] font-normal">
+                    Here's your account overview and latest activity.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-white leading-tight">
+                    {activeTab === 'deposit' && 'Wallet & USDT Deposit'}
+                    {activeTab === 'packages' && 'Your Active Packages'}
+                    {activeTab === 'buy' && 'Add a Trading Package'}
+                    {activeTab === 'team' && 'Team & Referral Network'}
+                    {activeTab === 'kyc' && 'Profile & KYC Verification'}
+                    {activeTab === 'withdraw' && 'Withdraw Funds'}
+                    {activeTab === 'transactions' && 'Transactions & Activity Ledger'}
+                  </h1>
+                  <p className="mt-1 text-[13px] text-[#8E98A8] font-normal">
+                    {activeTab === 'deposit' && 'Fund your wallet securely via OxaPay and track live deposit confirmations.'}
+                    {activeTab === 'packages' && 'Monitor your active plans, daily ROI credits, and cap progress.'}
+                    {activeTab === 'buy' && 'Choose an arbitrage plan with automated daily 04:00 AM UTC payouts.'}
+                    {activeTab === 'team' && 'Track your direct partners, referral network, and bonus history.'}
+                    {activeTab === 'kyc' && 'Manage your identity verification and account profile details.'}
+                    {activeTab === 'withdraw' && 'Request a USDT (BEP20) withdrawal directly to your wallet.'}
+                    {activeTab === 'transactions' && 'Complete chronological ledger of deposits, ROI credits, bonuses, and withdrawals.'}
+                  </p>
+                </>
+              )}
+            </div>
+
+            <div className="sm:text-right shrink-0">
+              <div className="text-xs text-[#8E98A8] font-normal">{formattedHeaderDate}</div>
+              <div className="text-xs font-medium text-white/90 mt-0.5 tabular-nums">{formattedHeaderTime}</div>
+            </div>
           </div>
         </div>
 
-        {/* TAB 1: OVERVIEW */}
+        <div className="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6">
+        {/* TAB 1: OVERVIEW (Clean Minimalist Obsidian & Gold Reference Layout) */}
         {activeTab === 'overview' && (
-          <div className="mt-5 sm:mt-8 space-y-6 sm:space-y-8">
-            {/* Top 4 Metrics Cards */}
-            <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
-              <div className="rounded-2xl sm:rounded-3xl border border-[#303136] bg-gradient-to-b from-[#1C1D21] to-[#1C1D21] p-4 sm:p-6 backdrop-blur-xl shadow-xl relative overflow-hidden group">
-                <div className="flex items-center justify-between gap-1 text-muted-foreground">
-                  <span className="font-sans text-[10px] sm:text-xs font-bold uppercase leading-tight">Capital Invested</span>
-                  <div className="grid h-7 w-7 sm:h-9 sm:w-9 shrink-0 place-items-center rounded-lg sm:rounded-xl bg-primary/10 text-primary border border-primary/20">
-                    <DollarSign size={16} />
+          <div className="space-y-5">
+            {/* SLEEK FULL-WIDTH PROFILE / KYC STATUS BAR */}
+            <div className="rounded-xl border border-white/[0.08] bg-[#0F1318] px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-3.5 min-w-0">
+                <div className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-[#F5B82E]/30 bg-[#F5B82E]/10 text-[#F5B82E]">
+                  <UserCheck size={18} strokeWidth={1.75} />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-[14px] font-semibold text-white">
+                    {kycData.status === 'APPROVED' ? 'Account verified' : 'Complete your profile'}
                   </div>
-                </div>
-                <div className="mt-3 sm:mt-4 text-xl sm:text-3xl font-black font-sans text-foreground tracking-tight tabular-nums truncate">
-                  ${totalInvested.toLocaleString(undefined, { minimumFractionDigits: 2 })}
-                </div>
-                <div className="mt-1.5 sm:mt-2 flex items-center gap-1 text-[10px] sm:text-[11px] text-accent font-sans font-bold">
-                  <TrendingUp size={12} className="shrink-0" /> <span className="truncate">{purchasedPackages.length} active plans</span>
+                  <div className="text-xs text-[#8E98A8] mt-0.5 truncate">
+                    {kycData.status === 'APPROVED'
+                      ? `Identity verified (${formatUserId({ id: userProfileId, email: userEmail, referral_code: userRefCode })}) • All wallet & withdrawal features active.`
+                      : `Verify your identity (KYC: ${kycData.status || 'UNVERIFIED'}) or update your profile photo • ID: ${formatUserId({ id: userProfileId, email: userEmail, referral_code: userRefCode })}.`}
+                  </div>
                 </div>
               </div>
 
-              <div className="rounded-2xl sm:rounded-3xl border border-primary/40 bg-gradient-to-b from-[#1C1D21] to-[#17181C] p-4 sm:p-6 backdrop-blur-xl shadow-[0_0_35px_rgba(247,166,0,0.15)] relative overflow-hidden group">
-                <div className="flex items-center justify-between gap-1 text-muted-foreground">
-                  <span className="font-sans text-[10px] sm:text-xs font-bold uppercase text-primary leading-tight">Earned ROI</span>
-                  <div className="grid h-7 w-7 sm:h-9 sm:w-9 shrink-0 place-items-center rounded-lg sm:rounded-xl bg-primary/20 text-primary border border-primary/40">
-                    <TrendingUp size={16} />
-                  </div>
-                </div>
-                <div className="mt-3 sm:mt-4 text-xl sm:text-3xl font-black font-sans text-primary tracking-tight tabular-nums truncate">
-                  ${totalEarnedRoi.toLocaleString(undefined, { minimumFractionDigits: 2 })}
-                </div>
-                <div className="mt-1.5 sm:mt-2 flex items-center gap-1 text-[10px] sm:text-[11px] text-accent font-sans font-bold">
-                  <CheckCircle2 size={12} className="shrink-0" /> <span className="truncate">Credited to wallet</span>
-                </div>
-              </div>
-
-              <div className="rounded-2xl sm:rounded-3xl border border-[#303136] bg-gradient-to-b from-[#1C1D21] to-[#1C1D21] p-4 sm:p-6 backdrop-blur-xl shadow-xl relative overflow-hidden group">
-                <div className="flex items-center justify-between gap-1 text-muted-foreground">
-                  <span className="font-sans text-[10px] sm:text-xs font-bold uppercase leading-tight">Pending ROI</span>
-                  <div className="grid h-7 w-7 sm:h-9 sm:w-9 shrink-0 place-items-center rounded-lg sm:rounded-xl bg-white/5 text-muted-foreground border border-[#303136]">
-                    <Clock size={16} />
-                  </div>
-                </div>
-                <div className="mt-3 sm:mt-4 text-xl sm:text-3xl font-black font-sans text-foreground tracking-tight tabular-nums truncate">
-                  ${totalRemainingRoi.toLocaleString(undefined, { minimumFractionDigits: 2 })}
-                </div>
-                <div className="mt-1.5 sm:mt-2 text-[10px] sm:text-[11px] text-muted-foreground font-sans truncate">
-                  Active payout cap
-                </div>
-              </div>
-
-              <div className="rounded-2xl sm:rounded-3xl border border-[#303136] bg-gradient-to-b from-[#1C1D21] to-[#1C1D21] p-4 sm:p-6 backdrop-blur-xl shadow-xl relative overflow-hidden group">
-                <div className="flex items-center justify-between gap-1 text-muted-foreground">
-                  <span className="font-sans text-[10px] sm:text-xs font-bold uppercase leading-tight">KYC Status</span>
-                  <div className={`grid h-7 w-7 sm:h-9 sm:w-9 shrink-0 place-items-center rounded-lg sm:rounded-xl border ${
-                    kycData.status === 'APPROVED' ? 'bg-accent/10 text-accent border-accent/30' : 'bg-primary/10 text-primary border-primary/30'
-                  }`}>
-                    <ShieldCheck size={16} />
-                  </div>
-                </div>
-                <div className="mt-3 sm:mt-4 text-lg sm:text-2xl font-black font-sans text-foreground tracking-tight uppercase flex items-center gap-2 truncate">
-                  {kycData.status}
-                </div>
-                <button
-                  onClick={() => setActiveTab('kyc')}
-                  className="mt-1.5 sm:mt-2 text-[10px] sm:text-[11px] text-primary hover:underline font-sans font-bold flex items-center gap-1"
-                >
-                  View Details <ChevronRight size={12} />
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => setActiveTab('kyc')}
+                className="shrink-0 inline-flex items-center justify-center gap-2 rounded-lg border border-[#F5B82E]/40 bg-[#F5B82E]/[0.06] px-4 py-2 text-xs font-medium text-[#F5B82E] hover:bg-[#F5B82E]/15 transition-colors"
+              >
+                <span>{kycData.status === 'APPROVED' ? 'View profile' : 'Complete profile'}</span>
+                <ArrowRight size={13} />
+              </button>
             </div>
 
-            {/* Middle Section: ROI Yield Graph & Active Packages Overview */}
-            <div className="grid gap-8 lg:grid-cols-3">
-              {/* Yield Growth Chart */}
-              <div className="lg:col-span-2 rounded-3xl border border-[#303136] bg-[#1C1D21]/90 p-6 sm:p-8 backdrop-blur-2xl shadow-2xl">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-                  <div>
-                    <h3 className="text-xl font-bold text-foreground tracking-tight flex items-center gap-2">
-                      <Sparkles size={18} className="text-primary" /> Live Daily Arbitrage Yield Growth
-                    </h3>
-                    <p className="text-xs text-muted-foreground font-sans mt-1">
-                      Automated yield accrual curves from active quantitative trading clusters.
-                    </p>
+            {/* TOP 4 METRIC KPI CARDS (Exact 4-Card Row Reference Design) */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+              {/* 1. Total Investment */}
+              <button
+                type="button"
+                onClick={() => setActiveTab('packages')}
+                className="group text-left rounded-xl border border-white/[0.08] bg-[#0F1318] p-5 hover:border-white/[0.16] transition-all"
+              >
+                <div className="flex items-center justify-between">
+                  <div className="grid h-9 w-9 place-items-center rounded-lg border border-[#F5B82E]/35 bg-[#F5B82E]/10 text-[#F5B82E]">
+                    <Layers size={17} strokeWidth={1.75} />
                   </div>
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/40 bg-accent/10 px-3 py-1 font-sans text-xs text-accent font-bold">
-                    <span className="h-2 w-2 rounded-full bg-accent animate-pulse" /> Live Streaming
+                  <ArrowRight size={15} className="text-white/25 group-hover:text-white/70 group-hover:translate-x-0.5 transition-all" />
+                </div>
+                <div className="mt-5 text-[13px] text-[#8E98A8] font-normal">Total Investment</div>
+                <div className="mt-1.5 flex items-baseline gap-1.5">
+                  <span className="text-[24px] sm:text-[26px] font-semibold text-white tracking-tight tabular-nums leading-none">
+                    {totalInvested.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </span>
+                  <span className="text-xs text-[#6E7A8A] font-normal">USDT</span>
+                </div>
+                <div className="mt-3 text-xs text-[#6E7A8A]">
+                  {activePackagesCount} active packages
+                </div>
+              </button>
+
+              {/* 2. Wallet Balance */}
+              <button
+                type="button"
+                onClick={() => setActiveTab('deposit')}
+                className="group text-left rounded-xl border border-white/[0.08] bg-[#0F1318] p-5 hover:border-white/[0.16] transition-all"
+              >
+                <div className="flex items-center justify-between">
+                  <div className="grid h-9 w-9 place-items-center rounded-lg border border-[#38BDF8]/35 bg-[#38BDF8]/10 text-[#38BDF8]">
+                    <Wallet size={17} strokeWidth={1.75} />
+                  </div>
+                  <ArrowRight size={15} className="text-white/25 group-hover:text-white/70 group-hover:translate-x-0.5 transition-all" />
+                </div>
+                <div className="mt-5 text-[13px] text-[#8E98A8] font-normal">Wallet Balance</div>
+                <div className="mt-1.5 flex items-baseline gap-1.5">
+                  <span className="text-[24px] sm:text-[26px] font-semibold text-white tracking-tight tabular-nums leading-none">
+                    {(walletBalance || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </span>
+                  <span className="text-xs text-[#6E7A8A] font-normal">USDT</span>
+                </div>
+                <div className="mt-3 text-xs text-[#6E7A8A]">
+                  Available to use
+                </div>
+              </button>
+
+              {/* 3. Total Income */}
+              <button
+                type="button"
+                onClick={() => setActiveTab('transactions')}
+                className="group text-left rounded-xl border border-white/[0.08] bg-[#0F1318] p-5 hover:border-white/[0.16] transition-all"
+              >
+                <div className="flex items-center justify-between">
+                  <div className="grid h-9 w-9 place-items-center rounded-lg border border-[#10B981]/35 bg-[#10B981]/10 text-[#10B981]">
+                    <TrendingUp size={17} strokeWidth={1.75} />
+                  </div>
+                  <ArrowRight size={15} className="text-white/25 group-hover:text-white/70 group-hover:translate-x-0.5 transition-all" />
+                </div>
+                <div className="mt-5 text-[13px] text-[#8E98A8] font-normal">Total Income</div>
+                <div className="mt-1.5 flex items-baseline gap-1.5">
+                  <span className="text-[24px] sm:text-[26px] font-semibold text-white tracking-tight tabular-nums leading-none">
+                    {totalLifetimeIncome.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </span>
+                  <span className="text-xs text-[#6E7A8A] font-normal">USDT</span>
+                </div>
+                <div className="mt-3 text-xs text-[#6E7A8A]">
+                  Lifetime account income
+                </div>
+              </button>
+
+              {/* 4. Team Members */}
+              <button
+                type="button"
+                onClick={() => setActiveTab('team')}
+                className="group text-left rounded-xl border border-white/[0.08] bg-[#0F1318] p-5 hover:border-white/[0.16] transition-all"
+              >
+                <div className="flex items-center justify-between">
+                  <div className="grid h-9 w-9 place-items-center rounded-lg border border-[#A855F7]/35 bg-[#A855F7]/10 text-[#A855F7]">
+                    <Users size={17} strokeWidth={1.75} />
+                  </div>
+                  <ArrowRight size={15} className="text-white/25 group-hover:text-white/70 group-hover:translate-x-0.5 transition-all" />
+                </div>
+                <div className="mt-5 text-[13px] text-[#8E98A8] font-normal">Team Members</div>
+                <div className="mt-1.5 flex items-baseline gap-1.5">
+                  <span className="text-[24px] sm:text-[26px] font-semibold text-white tracking-tight tabular-nums leading-none">
+                    {teamHierarchy.length}
+                  </span>
+                  <span className="text-xs text-[#6E7A8A] font-normal">members</span>
+                </div>
+                <div className="mt-3 flex items-center justify-between gap-2">
+                  <span className="text-xs text-[#6E7A8A] truncate">
+                    {directTeam.length} direct partners
+                  </span>
+                  <span className="rounded-md border border-white/[0.1] bg-white/[0.03] px-2 py-0.5 text-[10px] font-medium text-[#9AA6B8]">
+                    {userRankLabel}
                   </span>
                 </div>
+              </button>
+            </div>
 
-                <div className="h-[280px] w-full">
-                  {isMounted && (
-                    <ResponsiveContainer width="100%" height="100%">
-                      <AreaChart data={YIELD_GRAPH_DATA}>
-                        <defs>
-                          <linearGradient id="colorYield" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="5%" stopColor="#F7A600" stopOpacity={0.4} />
-                            <stop offset="95%" stopColor="#F7A600" stopOpacity={0.0} />
-                          </linearGradient>
-                        </defs>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#303136" />
-                        <XAxis dataKey="day" stroke="#92959F" fontSize={11} fontFamily="monospace" />
-                        <YAxis stroke="#92959F" fontSize={11} fontFamily="monospace" tickFormatter={(val) => `$${val}`} />
-                        <Tooltip
-                          contentStyle={{ backgroundColor: '#1C1D21', borderColor: '#303136', borderRadius: '8px', color: '#FFFFFF', fontSize: '12px', fontFamily: 'Inter, monospace' }}
-                          formatter={(val: any) => [`$${val || 0}.00`, 'Earned ROI']}
-                        />
-                        <Area type="monotone" dataKey="yield" stroke="#F7A600" strokeWidth={3} fillOpacity={1} fill="url(#colorYield)" />
-                      </AreaChart>
-                    </ResponsiveContainer>
-                  )}
-                </div>
-              </div>
-
-              {/* Active Packages Side List */}
-              <div className="rounded-3xl border border-[#303136] bg-[#1C1D21]/90 p-6 sm:p-8 backdrop-blur-2xl shadow-2xl flex flex-col justify-between">
+            {/* BOTTOM 3-COLUMN BENTO GRID: Your Packages | Account Allocation | Quick Actions */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
+              {/* CARD 1: YOUR PACKAGES */}
+              <div className="rounded-xl border border-white/[0.08] bg-[#0F1318] p-5 flex flex-col justify-between">
                 <div>
-                  <div className="flex items-center justify-between border-b border-[#303136] pb-4">
-                    <h3 className="font-bold text-base text-foreground font-sans flex items-center gap-2">
-                      <Package size={16} className="text-primary" /> Active Plans ({activePackagesCount})
-                    </h3>
-                    <button
-                      onClick={() => setActiveTab('packages')}
-                      className="text-xs text-primary hover:underline font-sans font-bold"
-                    >
-                      View All
-                    </button>
+                  <div className="flex items-center justify-between mb-4">
+                    <h2 className="text-[15px] font-semibold text-white">Your Packages</h2>
+                    <span className="rounded-md border border-white/[0.08] bg-white/[0.03] px-2 py-0.5 text-[11px] text-[#8E98A8] tabular-nums">
+                      {pkgsList.length} loaded
+                    </span>
                   </div>
 
-                  <div className="mt-5 space-y-4">
-                    {(purchasedPackages || []).map(pkg => {
-                      const amount = Number(pkg?.amount || 0);
-                      const earned = Number(pkg?.earnedRoi || 0);
-                      const totalCap = Number(pkg?.totalRoiCap || 1);
-                      const pct = Math.min(100, Math.round((earned / totalCap) * 100));
-                      const dailyRate = getDailyRoiAmountForPackage(pkg);
-
-                      return (
-                        <div key={pkg.id} className="rounded-2xl border border-[#303136] bg-white/[0.03] p-4 font-sans space-y-2.5">
-                          <div className="flex items-center justify-between">
-                            <span className="font-bold text-foreground text-sm">{pkg.name} Plan</span>
-                            <span className="text-xs font-bold text-primary">${amount.toLocaleString()} USDT</span>
-                          </div>
-                          <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-                            <span>Daily Yield: <strong className="text-accent">+${dailyRate.toFixed(2)}/day</strong></span>
-                            <span>Earned: <strong className="text-primary">${earned.toFixed(2)}</strong></span>
-                          </div>
-
-                          {/* Progress Bar */}
-                          <div>
-                            <div className="flex justify-between text-[10px] text-muted-foreground mb-1">
-                              <span>ROI Cap (${earned.toFixed(0)} / ${totalCap.toFixed(0)})</span>
-                              <span className="text-accent font-bold">{pct}%</span>
+                  {featuredPkg ? (() => {
+                    const fAmount = Number(featuredPkg.amount || 0);
+                    const fEarned = Number(featuredPkg.earnedRoi || 0);
+                    const fCap = Number(featuredPkg.totalRoiCap || fAmount * 1.75 || 1);
+                    const fPct = Math.min(100, Math.max(4, Math.round((fEarned / fCap) * 100)));
+                    const fDaily = getDailyRoiAmountForPackage(featuredPkg);
+                    return (
+                      <div className="rounded-xl border border-white/[0.07] bg-[#13181E] p-4 space-y-4">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-[#F5B82E]/30 bg-[#F5B82E]/10 text-[#F5B82E]">
+                              <Package size={18} strokeWidth={1.75} />
                             </div>
-                            <div className="h-2 w-full rounded-full bg-white/10 overflow-hidden">
-                              <div className="h-full bg-gradient-to-r from-primary via-accent to-emerald-400 transition-all duration-500" style={{ width: `${pct}%` }} />
+                            <div className="min-w-0">
+                              <div className="text-sm font-semibold text-white truncate">{featuredPkg.name}</div>
+                              <div className="text-[11px] font-medium text-[#C5CEDB] truncate">#{featuredPkg.id}</div>
+                              <div className="text-[11px] text-[#6E7A8A] mt-0.5">
+                                Started on {featuredPkg.purchaseDate || 'Recent'}
+                              </div>
+                            </div>
+                          </div>
+
+                          <span className="shrink-0 rounded-full border border-[#10B981]/35 bg-[#10B981]/10 px-2.5 py-0.5 text-[11px] font-medium text-[#10B981]">
+                            {featuredPkg.status === 'COMPLETED' ? 'Completed' : 'Active'}
+                          </span>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-2.5">
+                          <div className="rounded-lg border border-white/[0.06] bg-[#0F1318] p-3">
+                            <div className="text-[11px] text-[#6E7A8A]">Amount</div>
+                            <div className="mt-1 text-sm font-semibold text-white tabular-nums">
+                              {fAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDT
+                            </div>
+                          </div>
+                          <div className="rounded-lg border border-white/[0.06] bg-[#0F1318] p-3">
+                            <div className="text-[11px] text-[#6E7A8A]">Daily ROI</div>
+                            <div className="mt-1 text-sm font-semibold text-[#F5B82E] tabular-nums">
+                              ${fDaily.toFixed(2)}/day
                             </div>
                           </div>
                         </div>
-                      );
-                    })}
-                  </div>
+
+                        {/* Thin Progress Bar + Active / Closed Counts */}
+                        <div className="space-y-2.5 pt-1">
+                          <div className="h-1.5 w-full rounded-full bg-white/[0.07] overflow-hidden">
+                            <div
+                              className="h-full rounded-full bg-gradient-to-r from-[#10B981] to-[#34D399] transition-all duration-500"
+                              style={{ width: `${fPct}%` }}
+                            />
+                          </div>
+                          <div className="flex items-center justify-between text-[11px]">
+                            <span className="inline-flex items-center gap-1.5 text-[#C5CEDB]">
+                              <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
+                              {activePackagesCount} Active
+                            </span>
+                            <span className="text-[#6E7A8A]">{completedPackagesCount} Closed</span>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })() : (
+                    <div className="rounded-xl border border-white/[0.07] bg-[#13181E] p-6 text-center space-y-2">
+                      <div className="mx-auto grid h-10 w-10 place-items-center rounded-lg border border-white/[0.08] bg-white/[0.03] text-[#8E98A8]">
+                        <Package size={18} />
+                      </div>
+                      <div className="text-sm font-medium text-white">No active packages yet</div>
+                      <p className="text-xs text-[#6E7A8A]">
+                        Select a plan to start receiving automated daily ROI credits.
+                      </p>
+                    </div>
+                  )}
                 </div>
 
                 <button
-                  onClick={() => setActiveTab('buy')}
-                  className="mt-6 w-full rounded-xl border border-primary/50 bg-primary/10 py-3 font-sans text-xs font-bold text-primary hover:bg-primary/20 transition-all text-center"
+                  type="button"
+                  onClick={() => setActiveTab(pkgsList.length > 0 ? 'packages' : 'buy')}
+                  className="mt-4 w-full inline-flex items-center justify-center gap-2 rounded-lg border border-[#F5B82E]/35 bg-[#F5B82E]/[0.05] py-2.5 text-xs font-medium text-[#F5B82E] hover:bg-[#F5B82E]/15 transition-colors"
                 >
-                  + Add Another Arbitrage Package
+                  <span>{pkgsList.length > 0 ? 'View all packages' : 'Explore packages'}</span>
+                  <ArrowRight size={13} />
                 </button>
+              </div>
+
+              {/* CARD 2: ACCOUNT ALLOCATION (Clean Interactive Donut Ring) */}
+              <div className="rounded-xl border border-white/[0.08] bg-[#0F1318] p-5 flex flex-col justify-between">
+                <h2 className="text-[15px] font-semibold text-white">Account Allocation</h2>
+
+                <div className="my-5 flex items-center justify-center">
+                  <div className="relative h-44 w-44">
+                    <svg className="h-full w-full -rotate-90" viewBox="0 0 160 160">
+                      {/* Base Track */}
+                      <circle
+                        cx="80"
+                        cy="80"
+                        r={donutRadius}
+                        fill="none"
+                        stroke="rgba(255,255,255,0.07)"
+                        strokeWidth="15"
+                      />
+                      {/* Packages Segment (Clean Blue) */}
+                      {packagesDashLen > 0 && (
+                        <circle
+                          cx="80"
+                          cy="80"
+                          r={donutRadius}
+                          fill="none"
+                          stroke="#2D9CDB"
+                          strokeWidth="15"
+                          strokeDasharray={`${packagesDashLen} ${donutCircumference}`}
+                          strokeDashoffset={-walletDashLen}
+                          strokeLinecap="butt"
+                        />
+                      )}
+                      {/* Wallet Segment (Warm Gold) */}
+                      {walletDashLen > 0 && (
+                        <circle
+                          cx="80"
+                          cy="80"
+                          r={donutRadius}
+                          fill="none"
+                          stroke="#F5B82E"
+                          strokeWidth="15"
+                          strokeDasharray={`${walletDashLen} ${donutCircumference}`}
+                          strokeDashoffset={0}
+                          strokeLinecap="butt"
+                        />
+                      )}
+                    </svg>
+                    <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-3">
+                      <span className="text-xl font-semibold text-white tabular-nums tracking-tight">
+                        {totalAccountValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      </span>
+                      <span className="text-[11px] text-[#6E7A8A] mt-0.5">Total value (USDT)</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-2.5 pt-2 border-t border-white/[0.06] text-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="inline-flex items-center gap-2 text-[#8E98A8]">
+                      <span className="h-2 w-2 rounded-full bg-[#F5B82E]" />
+                      Wallet
+                    </span>
+                    <span className="font-medium text-white tabular-nums">
+                      {(walletBalance || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDT
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="inline-flex items-center gap-2 text-[#8E98A8]">
+                      <span className="h-2 w-2 rounded-full bg-[#2D9CDB]" />
+                      Packages
+                    </span>
+                    <span className="font-medium text-white tabular-nums">
+                      {totalInvested.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDT
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* CARD 3: QUICK ACTIONS (Exact 2x2 Clean Tile Grid) */}
+              <div className="rounded-xl border border-white/[0.08] bg-[#0F1318] p-5 flex flex-col justify-between">
+                <h2 className="text-[15px] font-semibold text-white mb-4">Quick Actions</h2>
+
+                <div className="grid grid-cols-2 gap-3 flex-1">
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('deposit')}
+                    className="group rounded-xl border border-white/[0.07] bg-[#13181E] p-4 text-left hover:border-white/[0.18] hover:bg-[#171D25] transition-all flex flex-col justify-between"
+                  >
+                    <div className="grid h-9 w-9 place-items-center rounded-lg border border-[#10B981]/35 bg-[#10B981]/10 text-[#10B981]">
+                      <ArrowDown size={16} strokeWidth={1.75} />
+                    </div>
+                    <div className="mt-4">
+                      <div className="text-[13px] font-medium text-white">Deposit</div>
+                      <div className="text-[11px] text-[#6E7A8A] mt-0.5">Open your wallet</div>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('withdraw')}
+                    className="group rounded-xl border border-white/[0.07] bg-[#13181E] p-4 text-left hover:border-white/[0.18] hover:bg-[#171D25] transition-all flex flex-col justify-between"
+                  >
+                    <div className="grid h-9 w-9 place-items-center rounded-lg border border-[#F59E0B]/35 bg-[#F59E0B]/10 text-[#F59E0B]">
+                      <ArrowUp size={16} strokeWidth={1.75} />
+                    </div>
+                    <div className="mt-4">
+                      <div className="text-[13px] font-medium text-white">Withdraw</div>
+                      <div className="text-[11px] text-[#6E7A8A] mt-0.5">Review a withdrawal</div>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('buy')}
+                    className="group rounded-xl border border-white/[0.07] bg-[#13181E] p-4 text-left hover:border-white/[0.18] hover:bg-[#171D25] transition-all flex flex-col justify-between"
+                  >
+                    <div className="grid h-9 w-9 place-items-center rounded-lg border border-[#38BDF8]/35 bg-[#38BDF8]/10 text-[#38BDF8]">
+                      <Layers size={16} strokeWidth={1.75} />
+                    </div>
+                    <div className="mt-4">
+                      <div className="text-[13px] font-medium text-white">Add a package</div>
+                      <div className="text-[11px] text-[#6E7A8A] mt-0.5">Explore your options</div>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('transactions')}
+                    className="group rounded-xl border border-white/[0.07] bg-[#13181E] p-4 text-left hover:border-white/[0.18] hover:bg-[#171D25] transition-all flex flex-col justify-between"
+                  >
+                    <div className="grid h-9 w-9 place-items-center rounded-lg border border-[#F5B82E]/35 bg-[#F5B82E]/10 text-[#F5B82E]">
+                      <FileText size={16} strokeWidth={1.75} />
+                    </div>
+                    <div className="mt-4">
+                      <div className="text-[13px] font-medium text-white">Reports</div>
+                      <div className="text-[11px] text-[#6E7A8A] mt-0.5">View your performance</div>
+                    </div>
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -3301,6 +3590,7 @@ export function UserDashboard() {
             </div>
           );
         })()}
+        </div>
 
       </main>
 
