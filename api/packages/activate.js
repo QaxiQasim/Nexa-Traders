@@ -1,12 +1,12 @@
 // POST /api/packages/activate
-// Atomic Server-Side Package Activation & Instant 10% Direct Referral Income Endpoint
+// Atomic Server-Side Package Activation & Instant Direct Referral Income Endpoint
 // - Validates same-origin CSRF headers and authenticates the user strictly on the server
 // - Enforces canonical package pricing, daily ROI, total ROI cap, and contract duration
 // - Executes single ACID Postgres transaction (activate_package_atomic):
 //   1) Verifies & deducts wallet balance atomically (for WALLET payment)
 //   2) Activates the package in public.purchased_packages
 //   3) Records PACKAGE_PURCHASE transaction with exact UTC timestamp
-//   4) Resolves direct sponsor and instantly credits 10% direct referral income to sponsor wallet + transaction history
+//   4) Resolves direct sponsor and instantly credits tiered direct referral income (7% for <$1,000, 10% for >=$1,000) to sponsor wallet + transaction history
 
 import crypto from 'crypto';
 import { assertSameOriginRequest, authenticateUserRequest } from '../_lib/auth.js';
@@ -69,6 +69,12 @@ export const CANONICAL_PLANS = {
     durationDays: 180,
   },
 };
+
+export function getDirectReferralRate(amount) {
+  const num = Number(amount);
+  if (!Number.isFinite(num) || num <= 0) return 0;
+  return num < 1000 ? 0.07 : 0.10;
+}
 
 export function resolveCanonicalPlan(planName, rawAmount, promoCode) {
   const key = String(planName || '').trim().toLowerCase();

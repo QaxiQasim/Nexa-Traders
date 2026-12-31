@@ -12,7 +12,7 @@ import { createOxaPayWebhookHandler } from '../api/oxapay/webhook.js';
 import { verifyOxaPayHmac, redactSensitiveText } from '../api/_lib/oxapay.js';
 import { createSupabaseAdmin } from '../api/_lib/supabaseAdmin.js';
 import { verifyAdminCredentials } from '../api/_lib/auth.js';
-import { createPackageActivateHandler, resolveCanonicalPlan } from '../api/packages/activate.js';
+import { createPackageActivateHandler, getDirectReferralRate, resolveCanonicalPlan } from '../api/packages/activate.js';
 import { createDistributeDailyRoiHandler } from '../api/distribute-daily-roi.js';
 import { createHealthDbHandler } from '../api/health-db.js';
 import { createUserDataHandler } from '../api/user/data.js';
@@ -1242,4 +1242,34 @@ test('20. Admin data API: server-side admin cookie enforcement, CSRF & atomic mu
     body: { action: 'update_withdrawal', txId: 'tx-1', status: 'COMPLETED' },
   }, rAdminCsrf);
   assert.equal(rAdminCsrf.result.statusCode, 403);
+});
+
+test('21. Tiered direct referral income: 7% for $100/$300/$500 and 10% for $1,000/$5,000/$10,000 (hidden from UI)', async () => {
+  // 7% tier (< $1,000)
+  assert.equal(getDirectReferralRate(100), 0.07);
+  assert.equal(getDirectReferralRate(300), 0.07);
+  assert.equal(getDirectReferralRate(500), 0.07);
+  assert.equal(Math.round(100 * getDirectReferralRate(100) * 100) / 100, 7);
+  assert.equal(Math.round(300 * getDirectReferralRate(300) * 100) / 100, 21);
+  assert.equal(Math.round(500 * getDirectReferralRate(500) * 100) / 100, 35);
+
+  // 10% tier (>= $1,000)
+  assert.equal(getDirectReferralRate(1000), 0.10);
+  assert.equal(getDirectReferralRate(5000), 0.10);
+  assert.equal(getDirectReferralRate(10000), 0.10);
+  assert.equal(Math.round(1000 * getDirectReferralRate(1000) * 100) / 100, 100);
+  assert.equal(Math.round(5000 * getDirectReferralRate(5000) * 100) / 100, 500);
+  assert.equal(Math.round(10000 * getDirectReferralRate(10000) * 100) / 100, 1000);
+
+  // Verify no referral percentage rates are displayed in user-facing frontend code
+  const uiFiles = [
+    path.resolve('artifacts/nexa-traders/src/App.tsx'),
+    path.resolve('artifacts/nexa-traders/src/components/UserDashboard.tsx'),
+    path.resolve('artifacts/nexa-traders/src/data/content.ts'),
+  ];
+  for (const f of uiFiles) {
+    const src = fs.readFileSync(f, 'utf8');
+    assert.equal(/10%\s*(direct|bonus|referral)/i.test(src), false, `Found exposed 10% referral text in ${f}`);
+    assert.equal(/7%\s*(direct|bonus|referral)/i.test(src), false, `Found exposed 7% referral text in ${f}`);
+  }
 });

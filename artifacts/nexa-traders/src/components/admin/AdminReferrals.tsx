@@ -350,7 +350,7 @@ export function AdminReferrals({
                   <tr key={tx.id} className="hover:bg-white/[0.02]">
                     <td className="px-6 py-3.5 text-muted-foreground whitespace-nowrap">{formatUtcDateTime(tx.created_at)}</td>
                     <td className="px-6 py-3.5 font-bold text-foreground">{tx.user_email}</td>
-                    <td className="px-6 py-3.5 text-muted-foreground">{tx.description || '10% Direct Referral Bonus'}</td>
+                    <td className="px-6 py-3.5 text-muted-foreground">{tx.description || 'Direct Referral Bonus'}</td>
                     <td className="px-6 py-3.5 font-bold text-[#20B26C]">+${Math.abs(Number(tx.amount || 0)).toFixed(2)} USDT</td>
                     <td className="px-6 py-3.5">
                       <span className="rounded-full border border-[#20B26C]/30 bg-[#20B26C]/15 px-2.5 py-0.5 text-[10px] font-bold text-[#20B26C] uppercase">

@@ -620,7 +620,7 @@ export function UserDashboard() {
   }, [userEmail]);
 
   // Cache wallet balance locally only — NEVER passively push wallet_balance back to Supabase
-  // so server-credited Daily ROI (04:00 AM UTC), 10% Direct Referral Income, and OxaPay Deposits are never overwritten.
+  // so server-credited Daily ROI (04:00 AM UTC), Direct Referral Income, and OxaPay Deposits are never overwritten.
   useEffect(() => {
     if (walletBalance === undefined || walletBalance === null || !userEmail) return;
     if (!hasHydratedFromDbRef.current) return;
@@ -995,7 +995,7 @@ export function UserDashboard() {
       if (Array.isArray(freshTxs)) setTransactions(freshTxs);
 
       const refNotice = actData.referral_credited && Number(actData.referral_bonus_amount) > 0
-        ? ` 10% Direct Referral Income (+$${Number(actData.referral_bonus_amount).toFixed(2)} USDT) credited instantly to sponsor!`
+        ? ` Direct Referral Income (+$${Number(actData.referral_bonus_amount).toFixed(2)} USDT) credited instantly to sponsor!`
         : '';
 
       setBuySuccessMessage(
@@ -1014,7 +1014,7 @@ export function UserDashboard() {
     }
   };
 
-  // Handle Buy Package Confirmation (Atomic Server-Side Activation + Instant 10% Direct Referral Credit)
+  // Handle Buy Package Confirmation (Atomic Server-Side Activation + Instant Direct Referral Credit)
   const handleConfirmPurchase = async () => {
     if (!selectedPlanForBuy || isPurchasingPackage) return;
     setBuyErrorMessage('');
@@ -1096,7 +1096,7 @@ export function UserDashboard() {
 
       const promoText = isPromoActive ? ' (+5% Promo Bonus Applied!)' : '';
       const refNotice = data.referral_credited && Number(data.referral_bonus_amount) > 0
-        ? ` Sponsor received +$${Number(data.referral_bonus_amount).toFixed(2)} USDT (10% Direct Income) instantly!`
+        ? ` Sponsor received +$${Number(data.referral_bonus_amount).toFixed(2)} USDT (Direct Referral Income) instantly!`
         : '';
 
       setBuySuccessMessage(
@@ -2402,7 +2402,7 @@ export function UserDashboard() {
                           </span>
                         </div>
                         <p className="text-muted-foreground text-xs font-sans">
-                          Your direct referral(s) have active package subscriptions, but you don't have an active subscription package cap to receive 10% direct commissions. Activate a package now so you don't miss future referral rewards!
+                          Your direct referral(s) have active package subscriptions, but you don't have an active subscription package cap to receive direct referral commissions. Activate a package now so you don't miss future referral rewards!
                         </p>
                       </div>
                     </div>
@@ -2453,13 +2453,12 @@ export function UserDashboard() {
               <div className="rounded-2xl border border-[#303136] bg-[#17181C] p-5">
                 <div className="text-xs text-muted-foreground uppercase">Direct Referral Commission</div>
                 <div className="mt-2 text-3xl font-black text-accent">
-                  $ {(directTeam.reduce((sum, item) => {
-                    const u = item.user || item;
-                    const inv = u.package_investment !== undefined ? Number(u.package_investment) : (Number(u.wallet_balance) || 0);
-                    return sum + (inv * 0.10);
-                  }, 0)).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                  $ {transactions
+                    .filter(isReferralBonusTransaction)
+                    .reduce((sum, tx) => sum + Math.abs(Number(tx.amount || 0)), 0)
+                    .toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </div>
-                <div className="mt-1 text-[10px] text-accent/80">10% Direct Bonus Earned</div>
+                <div className="mt-1 text-[10px] text-accent/80">Direct Referral Bonus Earned</div>
               </div>
             </div>
 
@@ -2474,7 +2473,7 @@ export function UserDashboard() {
                 <div className="space-y-2">
                   <h3 className="text-xl font-bold font-sans text-foreground">You don't have any direct referrals yet.</h3>
                   <p className="text-xs font-sans text-muted-foreground max-w-md mx-auto">
-                    Invite friends to join. Share your unique referral code or link to start earning 10% direct referral rewards!
+                    Invite friends to join. Share your unique referral code or link to start earning direct referral rewards!
                   </p>
                 </div>
 
@@ -2570,7 +2569,7 @@ export function UserDashboard() {
                                 </span>
                                 {hasDeposit && activeCapAvailable === 0 && (
                                   <span className="px-2.5 py-0.5 rounded-full text-[9px] font-bold bg-[#F7A600]/20 text-[#F7A600] border border-[#F7A600]/30 flex items-center gap-1">
-                                    ⚠️ Missed 10% Bonus (Low Cap)
+                                    ⚠️ Missed Bonus (Low Cap)
                                   </span>
                                 )}
                               </div>
@@ -2586,11 +2585,20 @@ export function UserDashboard() {
                                   <span>$ {packageInv.toLocaleString(undefined, { minimumFractionDigits: 2 })} USDT</span>
                                   <ExternalLink size={12} className="opacity-70 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all text-[#20B26C]" />
                                 </button>
-                                {hasDeposit && activeCapAvailable === 0 && (
-                                  <span className="text-[10px] text-[#F7A600] font-bold font-sans">
-                                    ⚠️ Missed $ {(packageInv * 0.10).toFixed(2)} Bonus
-                                  </span>
-                                )}
+                                {hasDeposit && activeCapAvailable === 0 && (() => {
+                                  const memberPkgs = Array.isArray(u.packages) ? u.packages : [];
+                                  const missedEst = memberPkgs.length > 0
+                                    ? memberPkgs.reduce((acc: number, p: any) => {
+                                        const amt = Number(p?.amount || 0);
+                                        return acc + amt * (amt < 1000 ? 0.07 : 0.10);
+                                      }, 0)
+                                    : packageInv * (packageInv < 1000 ? 0.07 : 0.10);
+                                  return (
+                                    <span className="text-[10px] text-[#F7A600] font-bold font-sans">
+                                      ⚠️ Missed $ {missedEst.toFixed(2)} Bonus
+                                    </span>
+                                  );
+                                })()}
                               </div>
                             </td>
                           </tr>
@@ -2625,7 +2633,7 @@ export function UserDashboard() {
 
                   {refBonusHistory.length === 0 ? (
                     <div className="py-6 text-center text-xs text-muted-foreground">
-                      No direct referral bonus payouts received yet. Share your referral link to start earning instant 10% bonuses.
+                      No direct referral bonus payouts received yet. Share your referral link to start earning instant direct referral bonuses.
                     </div>
                   ) : (
                     <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
@@ -3182,7 +3190,7 @@ export function UserDashboard() {
                     Wallet &amp; Transaction History
                   </h2>
                   <p className="text-xs text-muted-foreground mt-1">
-                    Complete audit records for deposits, withdrawals, package purchases, automated 04:00 AM UTC daily ROI rewards, and instant 10% direct referral income.
+                    Complete audit records for deposits, withdrawals, package purchases, automated 04:00 AM UTC daily ROI rewards, and instant direct referral income.
                   </p>
                 </div>
               </div>
