@@ -200,7 +200,8 @@ const AVAILABLE_PLANS = [
 
 export function UserDashboard() {
   const [, setLocation] = useLocation();
-  const [activeTab, setActiveTab] = useState<'overview' | 'deposit' | 'packages' | 'buy' | 'team' | 'kyc' | 'withdraw' | 'transactions'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'wallet' | 'deposit' | 'packages' | 'buy' | 'team' | 'kyc' | 'withdraw' | 'transactions'>('overview');
+  const [walletHistoryFilter, setWalletHistoryFilter] = useState<'ALL' | 'DEPOSIT' | 'WITHDRAWAL' | 'DAILY_ROI' | 'REFERRAL_BONUS' | 'PACKAGE_PURCHASE'>('ALL');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [currentNow, setCurrentNow] = useState<Date | null>(null);
   const serverOffsetMsRef = useRef<number>(0);
@@ -907,10 +908,10 @@ export function UserDashboard() {
     } catch {}
   }, []);
 
-  // Poll server deposit statuses while viewing the Deposit tab
+  // Poll server deposit statuses while viewing Deposit or Wallet tabs
   useEffect(() => {
-    if (activeTab !== 'deposit') return;
-    loadOxaPayDepositHistory();
+    if (activeTab !== 'deposit' && activeTab !== 'wallet') return;
+    loadOxaPayDepositHistory(activeTab === 'wallet');
     const timer = setInterval(() => loadOxaPayDepositHistory(true), 10000);
     return () => clearInterval(timer);
   }, [activeTab]);
@@ -1325,10 +1326,11 @@ export function UserDashboard() {
 
   const navMenuItems = [
     { id: 'overview', label: 'Dashboard', icon: LayoutDashboard, group: 'workspace' as const },
+    { id: 'wallet', label: 'Wallet', icon: Wallet, group: 'workspace' as const },
+    { id: 'deposit', label: 'Deposit', icon: ArrowDownRight, group: 'workspace' as const },
+    { id: 'withdraw', label: 'Withdraw', icon: ArrowUpRight, group: 'workspace' as const },
     { id: 'packages', label: 'Packages', icon: Package, badge: activePackagesCount > 0 ? `${activePackagesCount}` : undefined, group: 'workspace' as const },
     { id: 'buy', label: 'Add Package', icon: Layers, group: 'workspace' as const },
-    { id: 'deposit', label: 'Wallet', icon: Wallet, group: 'workspace' as const },
-    { id: 'withdraw', label: 'Withdraw', icon: ArrowUpRight, group: 'workspace' as const },
     { id: 'team', label: 'Team', icon: Users, badge: teamHierarchy.length > 0 ? `${teamHierarchy.length}` : undefined, group: 'workspace' as const },
     { id: 'transactions', label: 'Overview & Ledger', icon: BarChart2, group: 'performance' as const },
     { id: 'kyc', label: 'KYC & Profile', icon: ShieldCheck, statusBadge: (kycData && kycData.status) || 'UNVERIFIED', group: 'account' as const },
@@ -1388,6 +1390,48 @@ export function UserDashboard() {
       : directTeam.length > 0
       ? 'Partner'
       : 'Starter';
+
+  // Complete Wallet Summary Metrics (100% live from Supabase transactions + OxaPay deposits)
+  const completedDepositTxs = transactions.filter(
+    (t) => String(t?.type || '').toUpperCase() === 'DEPOSIT' && String(t?.status || '').toUpperCase() === 'COMPLETED'
+  );
+  const txDepositedSum = Number(
+    completedDepositTxs.reduce((acc, t) => acc + Math.abs(Number(t?.amount || 0)), 0).toFixed(2)
+  );
+  const confirmedOxaDeposits = (Array.isArray(oxapayDeposits) ? oxapayDeposits : []).filter(
+    (d) => String(d?.status || '').toLowerCase() === 'confirmed'
+  );
+  const oxaDepositedSum = Number(
+    confirmedOxaDeposits.reduce((acc, d) => acc + Number(d?.net_amount ?? d?.amount ?? 0), 0).toFixed(2)
+  );
+  const pendingOxaDeposits = (Array.isArray(oxapayDeposits) ? oxapayDeposits : []).filter((d) =>
+    ['pending', 'paying'].includes(String(d?.status || '').toLowerCase())
+  );
+  const pendingDepositAmount = Number(
+    pendingOxaDeposits.reduce((acc, d) => acc + Number(d?.amount || 0), 0).toFixed(2)
+  );
+  const walletTotalDeposited = Number(Math.max(txDepositedSum, oxaDepositedSum).toFixed(2));
+  const walletDepositCount = Math.max(completedDepositTxs.length, confirmedOxaDeposits.length);
+
+  const completedWithdrawTxs = transactions.filter(
+    (t) => String(t?.type || '').toUpperCase() === 'WITHDRAWAL' && String(t?.status || '').toUpperCase() === 'COMPLETED'
+  );
+  const pendingWithdrawTxs = transactions.filter(
+    (t) => String(t?.type || '').toUpperCase() === 'WITHDRAWAL' && String(t?.status || '').toUpperCase() === 'PENDING'
+  );
+  const walletTotalWithdrawn = Number(
+    completedWithdrawTxs.reduce((acc, t) => acc + Math.abs(Number(t?.amount || 0)), 0).toFixed(2)
+  );
+  const walletPendingWithdrawn = Number(
+    pendingWithdrawTxs.reduce((acc, t) => acc + Math.abs(Number(t?.amount || 0)), 0).toFixed(2)
+  );
+  const walletFilteredTransactions = (Array.isArray(transactions) ? transactions : []).filter((tx) => {
+    if (walletHistoryFilter === 'ALL') return true;
+    const tType = String(tx?.type || '').toUpperCase();
+    if (walletHistoryFilter === 'DAILY_ROI') return isRoiTransaction(tx);
+    if (walletHistoryFilter === 'REFERRAL_BONUS') return isReferralBonusTransaction(tx);
+    return tType === walletHistoryFilter;
+  });
 
   return (
     <div className="min-h-screen bg-[#080B0F] text-[#E6ECF5] font-sans antialiased selection:bg-[#F5B82E] selection:text-[#080B0F] flex flex-col lg:flex-row relative overflow-x-hidden">
@@ -1544,7 +1588,7 @@ export function UserDashboard() {
                     type="button"
                     onClick={() => {
                       setProfileMenuOpen(false);
-                      setActiveTab('deposit');
+                      setActiveTab('wallet');
                     }}
                     className="w-full flex items-center justify-between gap-3 rounded-xl px-2.5 py-2.5 text-left hover:bg-white/[0.04] transition-colors"
                   >
@@ -1991,7 +2035,7 @@ export function UserDashboard() {
                     type="button"
                     onClick={() => {
                       setProfileMenuOpen(false);
-                      setActiveTab('deposit');
+                      setActiveTab('wallet');
                     }}
                     className="w-full flex items-center justify-between gap-3 rounded-xl px-2.5 py-2.5 text-left hover:bg-white/[0.04] transition-colors"
                   >
@@ -2091,7 +2135,8 @@ export function UserDashboard() {
               ) : (
                 <>
                   <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-white leading-tight">
-                    {activeTab === 'deposit' && 'Wallet & USDT Deposit'}
+                    {activeTab === 'wallet' && 'Wallet Overview'}
+                    {activeTab === 'deposit' && 'Deposit Funds (OxaPay)'}
                     {activeTab === 'packages' && 'Your Active Packages'}
                     {activeTab === 'buy' && 'Add a Trading Package'}
                     {activeTab === 'team' && 'Team & Referral Network'}
@@ -2100,6 +2145,7 @@ export function UserDashboard() {
                     {activeTab === 'transactions' && 'Transactions & Activity Ledger'}
                   </h1>
                   <p className="mt-1 text-[13px] text-[#8E98A8] font-normal">
+                    {activeTab === 'wallet' && 'Complete summary of your available balance, total deposits, withdrawals, earnings, and wallet history.'}
                     {activeTab === 'deposit' && 'Fund your wallet securely via OxaPay and track live deposit confirmations.'}
                     {activeTab === 'packages' && 'Monitor your active plans, daily ROI credits, and cap progress.'}
                     {activeTab === 'buy' && 'Choose an arbitrage plan with automated daily 04:00 AM UTC payouts.'}
@@ -2180,7 +2226,7 @@ export function UserDashboard() {
               {/* 2. Wallet Balance */}
               <button
                 type="button"
-                onClick={() => setActiveTab('deposit')}
+                onClick={() => setActiveTab('wallet')}
                 className="group text-left rounded-xl border border-white/[0.08] bg-[#0F1318] p-5 hover:border-white/[0.16] transition-all"
               >
                 <div className="flex items-center justify-between">
@@ -2475,7 +2521,7 @@ export function UserDashboard() {
                     </div>
                     <div className="mt-4">
                       <div className="text-[13px] font-medium text-white">Deposit</div>
-                      <div className="text-[11px] text-[#6E7A8A] mt-0.5">Open your wallet</div>
+                      <div className="text-[11px] text-[#6E7A8A] mt-0.5">Deposit via OxaPay</div>
                     </div>
                   </button>
 
@@ -2520,6 +2566,316 @@ export function UserDashboard() {
                       <div className="text-[11px] text-[#6E7A8A] mt-0.5">View your performance</div>
                     </div>
                   </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* TAB: WALLET OVERVIEW (Complete Financial Summary, Deposits, Withdrawals, Earnings & History) */}
+        {activeTab === 'wallet' && (
+          <div className="space-y-5">
+            {/* HERO CURRENT WALLET BALANCE CARD */}
+            <div className="rounded-xl border border-white/[0.08] bg-[#0F1318] p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-5">
+              <div className="space-y-1.5">
+                <div className="inline-flex items-center gap-2 text-xs text-[#8E98A8]">
+                  <span className="h-2 w-2 rounded-full bg-[#20B26C]" />
+                  Current Available Wallet Balance
+                </div>
+                <div className="flex items-baseline gap-2">
+                  <span className="text-3xl sm:text-4xl font-semibold text-white tracking-tight tabular-nums">
+                    {(walletBalance || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </span>
+                  <span className="text-sm font-medium text-[#F7A600]">USDT</span>
+                </div>
+                <p className="text-xs text-[#6E7A8A]">
+                  Ready to activate trading packages or withdraw to your BEP20 wallet.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('deposit')}
+                  className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#F7A600] hover:bg-[#FFB800] px-4 py-2.5 text-xs font-semibold text-[#0D0E10] transition-colors"
+                >
+                  <ArrowDownRight size={15} />
+                  Deposit via OxaPay
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('withdraw')}
+                  className="inline-flex items-center justify-center gap-2 rounded-lg border border-white/[0.12] bg-[#13181E] hover:border-[#F7A600]/50 px-4 py-2.5 text-xs font-semibold text-white transition-colors"
+                >
+                  <ArrowUpRight size={15} className="text-[#F7A600]" />
+                  Withdraw Funds
+                </button>
+                <button
+                  type="button"
+                  onClick={() => loadOxaPayDepositHistory()}
+                  disabled={loadingDeposits}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-white/[0.08] bg-white/[0.02] hover:bg-white/[0.06] px-3 py-2.5 text-xs font-medium text-[#8E98A8] hover:text-white transition-colors"
+                >
+                  <RefreshCw size={13} className={loadingDeposits ? 'animate-spin text-[#F7A600]' : 'text-[#F7A600]'} />
+                  Sync
+                </button>
+              </div>
+            </div>
+
+            {/* 4 CORE WALLET METRIC CARDS */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+              {/* Total Deposited */}
+              <button
+                type="button"
+                onClick={() => setActiveTab('deposit')}
+                className="group text-left rounded-xl border border-white/[0.08] bg-[#0F1318] p-5 hover:border-white/[0.16] transition-all"
+              >
+                <div className="flex items-center justify-between">
+                  <div className="grid h-9 w-9 place-items-center rounded-lg border border-[#10B981]/35 bg-[#10B981]/10 text-[#10B981]">
+                    <ArrowDown size={17} strokeWidth={1.75} />
+                  </div>
+                  <ArrowRight size={15} className="text-white/25 group-hover:text-white/70 transition-all" />
+                </div>
+                <div className="mt-4 text-[13px] text-[#8E98A8]">Total Deposited</div>
+                <div className="mt-1.5 flex items-baseline gap-1.5">
+                  <span className="text-2xl font-semibold text-white tabular-nums tracking-tight">
+                    {walletTotalDeposited.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </span>
+                  <span className="text-xs text-[#6E7A8A]">USDT</span>
+                </div>
+                <div className="mt-2.5 text-xs text-[#6E7A8A]">
+                  {walletDepositCount} confirmed{pendingOxaDeposits.length > 0 ? ` · ${pendingOxaDeposits.length} pending ($${pendingDepositAmount.toFixed(2)})` : ''}
+                </div>
+              </button>
+
+              {/* Total Withdrawn */}
+              <button
+                type="button"
+                onClick={() => setActiveTab('withdraw')}
+                className="group text-left rounded-xl border border-white/[0.08] bg-[#0F1318] p-5 hover:border-white/[0.16] transition-all"
+              >
+                <div className="flex items-center justify-between">
+                  <div className="grid h-9 w-9 place-items-center rounded-lg border border-[#F6465D]/35 bg-[#F6465D]/10 text-[#F6465D]">
+                    <ArrowUp size={17} strokeWidth={1.75} />
+                  </div>
+                  <ArrowRight size={15} className="text-white/25 group-hover:text-white/70 transition-all" />
+                </div>
+                <div className="mt-4 text-[13px] text-[#8E98A8]">Total Withdrawn</div>
+                <div className="mt-1.5 flex items-baseline gap-1.5">
+                  <span className="text-2xl font-semibold text-white tabular-nums tracking-tight">
+                    {walletTotalWithdrawn.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </span>
+                  <span className="text-xs text-[#6E7A8A]">USDT</span>
+                </div>
+                <div className="mt-2.5 text-xs text-[#6E7A8A]">
+                  {completedWithdrawTxs.length} completed{walletPendingWithdrawn > 0 ? ` · $${walletPendingWithdrawn.toFixed(2)} pending` : ''}
+                </div>
+              </button>
+
+              {/* Total Earnings Credited */}
+              <div className="rounded-xl border border-white/[0.08] bg-[#0F1318] p-5">
+                <div className="flex items-center justify-between">
+                  <div className="grid h-9 w-9 place-items-center rounded-lg border border-[#F7A600]/35 bg-[#F7A600]/10 text-[#F7A600]">
+                    <TrendingUp size={17} strokeWidth={1.75} />
+                  </div>
+                </div>
+                <div className="mt-4 text-[13px] text-[#8E98A8]">Total Earnings Credited</div>
+                <div className="mt-1.5 flex items-baseline gap-1.5">
+                  <span className="text-2xl font-semibold text-white tabular-nums tracking-tight">
+                    {totalLifetimeIncome.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </span>
+                  <span className="text-xs text-[#6E7A8A]">USDT</span>
+                </div>
+                <div className="mt-2.5 text-xs text-[#6E7A8A] tabular-nums">
+                  ROI ${capRoiReceived.toFixed(2)} · Direct ${capDirectReceived.toFixed(2)}
+                </div>
+              </div>
+
+              {/* Packages Purchased */}
+              <button
+                type="button"
+                onClick={() => setActiveTab('packages')}
+                className="group text-left rounded-xl border border-white/[0.08] bg-[#0F1318] p-5 hover:border-white/[0.16] transition-all"
+              >
+                <div className="flex items-center justify-between">
+                  <div className="grid h-9 w-9 place-items-center rounded-lg border border-[#38BDF8]/35 bg-[#38BDF8]/10 text-[#38BDF8]">
+                    <Layers size={17} strokeWidth={1.75} />
+                  </div>
+                  <ArrowRight size={15} className="text-white/25 group-hover:text-white/70 transition-all" />
+                </div>
+                <div className="mt-4 text-[13px] text-[#8E98A8]">Packages Invested</div>
+                <div className="mt-1.5 flex items-baseline gap-1.5">
+                  <span className="text-2xl font-semibold text-white tabular-nums tracking-tight">
+                    {totalInvested.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </span>
+                  <span className="text-xs text-[#6E7A8A]">USDT</span>
+                </div>
+                <div className="mt-2.5 text-xs text-[#6E7A8A]">
+                  {activePackagesCount} active · {completedPackagesCount} closed
+                </div>
+              </button>
+            </div>
+
+            {/* DETAILED WALLET BREAKDOWN GRID */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+              {/* Left: Exact Wallet Inflow / Outflow Breakdown */}
+              <div className="lg:col-span-5 rounded-xl border border-white/[0.08] bg-[#0F1318] p-5 space-y-3">
+                <div className="flex items-center justify-between pb-3 border-b border-white/[0.06]">
+                  <h2 className="text-[15px] font-semibold text-white">Wallet Balance Breakdown</h2>
+                  <span className="text-[11px] text-[#6E7A8A]">Live Ledger</span>
+                </div>
+
+                <div className="space-y-2.5 text-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[#8E98A8]">Total Deposits Credited</span>
+                    <span className="font-medium text-[#20B26C] tabular-nums">
+                      +{walletTotalDeposited.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDT
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-[#8E98A8]">Daily ROI Credited</span>
+                    <span className="font-medium text-[#20B26C] tabular-nums">
+                      +{capRoiReceived.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDT
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-[#8E98A8]">Direct Referral Income</span>
+                    <span className="font-medium text-[#20B26C] tabular-nums">
+                      +{capDirectReceived.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDT
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between pt-2 border-t border-white/[0.05]">
+                    <span className="text-[#8E98A8]">Packages Activated</span>
+                    <span className="font-medium text-[#F6465D] tabular-nums">
+                      -{totalInvested.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDT
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-[#8E98A8]">Completed Withdrawals</span>
+                    <span className="font-medium text-[#F6465D] tabular-nums">
+                      -{walletTotalWithdrawn.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDT
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-[#8E98A8]">Pending Withdrawals ({pendingWithdrawTxs.length})</span>
+                    <span className="font-medium text-[#F7A600] tabular-nums">
+                      {walletPendingWithdrawn.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDT
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-[#8E98A8]">Pending Deposits ({pendingOxaDeposits.length})</span>
+                    <span className="font-medium text-[#38BDF8] tabular-nums">
+                      {pendingDepositAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDT
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between pt-3 mt-1 border-t border-white/[0.08]">
+                    <span className="text-[13px] font-semibold text-white">Current Available Balance</span>
+                    <span className="text-[15px] font-semibold text-[#F7A600] tabular-nums">
+                      {(walletBalance || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDT
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Right: Complete Wallet History with Filter Pills */}
+              <div className="lg:col-span-7 rounded-xl border border-white/[0.08] bg-[#0F1318] p-5 flex flex-col justify-between space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white/[0.06]">
+                  <div>
+                    <h2 className="text-[15px] font-semibold text-white">Wallet Transaction History</h2>
+                    <p className="text-[11px] text-[#6E7A8A] mt-0.5">
+                      Every deposit, withdrawal, ROI payout, direct income, and package purchase.
+                    </p>
+                  </div>
+                  <span className="self-start sm:self-auto rounded-md border border-white/[0.08] bg-white/[0.03] px-2.5 py-1 text-[11px] text-[#8E98A8] tabular-nums">
+                    {walletFilteredTransactions.length} records
+                  </span>
+                </div>
+
+                {/* Filter Pills */}
+                <div className="flex flex-wrap gap-1.5">
+                  {[
+                    { id: 'ALL', label: 'All' },
+                    { id: 'DEPOSIT', label: 'Deposits' },
+                    { id: 'WITHDRAWAL', label: 'Withdrawals' },
+                    { id: 'DAILY_ROI', label: 'Daily ROI' },
+                    { id: 'REFERRAL_BONUS', label: 'Direct Income' },
+                    { id: 'PACKAGE_PURCHASE', label: 'Packages' },
+                  ].map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      onClick={() => setWalletHistoryFilter(f.id as any)}
+                      className={`rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                        walletHistoryFilter === f.id
+                          ? 'border-[#F7A600]/60 bg-[#F7A600]/15 text-[#F7A600]'
+                          : 'border-white/[0.07] bg-[#13181E] text-[#8E98A8] hover:text-white'
+                      }`}
+                    >
+                      {f.label}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Transactions List */}
+                <div className="overflow-x-auto max-h-[360px] overflow-y-auto">
+                  {walletFilteredTransactions.length === 0 ? (
+                    <div className="rounded-xl border border-dashed border-white/[0.08] bg-[#13181E]/60 py-10 px-4 text-center">
+                      <p className="text-sm font-medium text-white">No wallet transactions in this category yet</p>
+                      <p className="text-xs text-[#6E7A8A] mt-1">
+                        Make a deposit via OxaPay or activate a package to see live wallet activity here.
+                      </p>
+                    </div>
+                  ) : (
+                    <table className="w-full text-left border-collapse text-xs">
+                      <thead>
+                        <tr className="border-b border-white/[0.06] text-[10px] uppercase tracking-wider text-[#6E7A8A]">
+                          <th className="py-2.5 pr-3 font-medium">Date (UTC)</th>
+                          <th className="py-2.5 px-3 font-medium">Activity</th>
+                          <th className="py-2.5 px-3 font-medium text-right">Amount</th>
+                          <th className="py-2.5 pl-3 font-medium text-right">Status</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-white/[0.05]">
+                        {walletFilteredTransactions.map((tx) => (
+                          <tr key={tx.id} className="hover:bg-white/[0.02] transition-colors">
+                            <td className="py-3 pr-3 text-[#8E98A8] whitespace-nowrap tabular-nums">{tx.date}</td>
+                            <td className="py-3 px-3">
+                              <div className="font-medium text-white">{tx.title || tx.type}</div>
+                              {tx.txHash && (
+                                <div className="text-[10px] text-[#6E7A8A] font-mono truncate max-w-[180px]">
+                                  TX: {tx.txHash}
+                                </div>
+                              )}
+                            </td>
+                            <td
+                              className={`py-3 px-3 text-right font-semibold whitespace-nowrap tabular-nums ${
+                                tx.status === 'LAPSED' || tx.status === 'FAILED'
+                                  ? 'text-[#6E7A8A] line-through'
+                                  : tx.amount >= 0
+                                  ? 'text-[#20B26C]'
+                                  : 'text-[#F6465D]'
+                              }`}
+                            >
+                              {tx.amount >= 0 ? `+$${Math.abs(tx.amount).toFixed(2)}` : `-$${Math.abs(tx.amount).toFixed(2)}`}
+                            </td>
+                            <td className="py-3 pl-3 text-right whitespace-nowrap">
+                              <span
+                                className={`inline-flex rounded-md px-2 py-0.5 text-[10px] font-medium ${
+                                  tx.status === 'COMPLETED'
+                                    ? 'bg-[#10B981]/15 text-[#10B981]'
+                                    : tx.status === 'PENDING'
+                                    ? 'bg-[#F7A600]/15 text-[#F7A600]'
+                                    : 'bg-[#F6465D]/15 text-[#F6465D]'
+                                }`}
+                              >
+                                {tx.status}
+                              </span>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  )}
                 </div>
               </div>
             </div>
