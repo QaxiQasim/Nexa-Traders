@@ -4016,6 +4016,7 @@ function Router() {
 function App() {
   const [location] = useLocation();
   const isAdminRoute = location.startsWith('/admin');
+  const isDashboardRoute = location.startsWith('/dashboard');
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -4024,7 +4025,7 @@ function App() {
           <SeoHead />
           {!isAdminRoute && <Navbar />}
           <Router />
-          {!isAdminRoute && <Footer />}
+          {!isAdminRoute && !isDashboardRoute && <Footer />}
         </WouterRouter>
         <Toaster />
       </TooltipProvider>

@@ -202,7 +202,8 @@ export function UserDashboard() {
   const [, setLocation] = useLocation();
   const [activeTab, setActiveTab] = useState<'overview' | 'deposit' | 'packages' | 'buy' | 'team' | 'kyc' | 'withdraw' | 'transactions'>('overview');
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [currentNow, setCurrentNow] = useState<Date>(() => new Date());
+  const [currentNow, setCurrentNow] = useState<Date | null>(null);
+  const serverOffsetMsRef = useRef<number>(0);
 
   // 1. Core User Info States
   const [userName, setUserName] = useState<string>(() => localStorage.getItem('nexa_user_name') || '');
@@ -373,8 +374,53 @@ export function UserDashboard() {
     if (!email) {
       setLocation('/login');
     }
-    const clock = setInterval(() => setCurrentNow(new Date()), 30000);
-    return () => clearInterval(clock);
+
+    let cancelled = false;
+    const syncServerUtcClock = async () => {
+      try {
+        const startedAt = Date.now();
+        const res = await fetch('/api/market-feed', { cache: 'no-store' });
+        const endedAt = Date.now();
+        const halfRtt = Math.round((endedAt - startedAt) / 2);
+
+        let serverMs: number | null = null;
+        const data = await res.json().catch(() => null);
+        if (data && typeof data.serverTime === 'number' && Number.isFinite(data.serverTime) && data.serverTime > 1700000000000) {
+          serverMs = data.serverTime + halfRtt;
+        } else {
+          const headerDate = res.headers.get('date');
+          if (headerDate) {
+            const parsed = Date.parse(headerDate);
+            if (Number.isFinite(parsed) && parsed > 1700000000000) {
+              serverMs = parsed + halfRtt;
+            }
+          }
+        }
+
+        if (!cancelled) {
+          if (serverMs !== null) {
+            serverOffsetMsRef.current = serverMs - Date.now();
+          }
+          setCurrentNow(new Date(Date.now() + serverOffsetMsRef.current));
+        }
+      } catch {
+        if (!cancelled) {
+          setCurrentNow((prev) => prev || new Date(Date.now() + serverOffsetMsRef.current));
+        }
+      }
+    };
+
+    syncServerUtcClock();
+    const tickTimer = setInterval(() => {
+      setCurrentNow((prev) => (prev ? new Date(Date.now() + serverOffsetMsRef.current) : prev));
+    }, 1000);
+    const resyncTimer = setInterval(syncServerUtcClock, 60000);
+
+    return () => {
+      cancelled = true;
+      clearInterval(tickTimer);
+      clearInterval(resyncTimer);
+    };
   }, [setLocation]);
 
   // 5. Load Referral & Team Database Telemetry
@@ -1297,17 +1343,24 @@ export function UserDashboard() {
     return (parts[0] || 'U').slice(0, 2).toUpperCase();
   })();
   const recentNotifications = (Array.isArray(transactions) ? transactions : []).slice(0, 5);
-  const formattedHeaderDate = currentNow.toLocaleDateString('en-GB', {
-    weekday: 'short',
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  });
-  const formattedHeaderTime = `${currentNow.toLocaleTimeString('en-US', {
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: true,
-  })} (local)`;
+  const formattedHeaderDate = currentNow
+    ? currentNow.toLocaleDateString('en-GB', {
+        weekday: 'short',
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        timeZone: 'UTC',
+      })
+    : 'Syncing UTC...';
+  const formattedHeaderTime = currentNow
+    ? `${currentNow.toLocaleTimeString('en-US', {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: true,
+        timeZone: 'UTC',
+      })} UTC`
+    : '—';
 
   // Primary package preview & Account Allocation Cap Breakdown (100% exact DB cap math)
   // Both Daily ROI and Direct Referral Income count toward the package's Total Return Cap.
