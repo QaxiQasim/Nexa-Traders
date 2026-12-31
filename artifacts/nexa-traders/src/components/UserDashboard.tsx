@@ -819,6 +819,8 @@ export function UserDashboard() {
     idNumber: ''
   });
   const [kycMessage, setKycMessage] = useState<string>('');
+  const [isSubmittingKyc, setIsSubmittingKyc] = useState<boolean>(false);
+  const [showKycSuccessModal, setShowKycSuccessModal] = useState<boolean>(false);
 
   // Dedicated OxaPay Deposit Portal State
   const [depositAmountInput, setDepositAmountInput] = useState<string>('100');
@@ -1250,9 +1252,11 @@ export function UserDashboard() {
   };
 
   // Handle KYC Submit
-  const handleKycSubmit = (e: React.FormEvent) => {
+  const handleKycSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmittingKyc) return;
     setKycFormError('');
+    setKycMessage('');
 
     const fullName = kycForm.fullName || kycData.fullName;
     const dob = kycForm.dob || kycData.dob;
@@ -1287,10 +1291,25 @@ export function UserDashboard() {
       submittedAt: new Date().toISOString().split('T')[0],
       documentImage: kycDocFile || null
     };
-    setKycData(updated);
-    upsertKycToDb(userEmail, updated);
-    setKycMessage('Your KYC identity information & document photo have been submitted successfully! Verification is currently in review.');
-    setKycFormError('');
+
+    setIsSubmittingKyc(true);
+    try {
+      const saved = await upsertKycToDb(userEmail, updated);
+      if (!saved) {
+        setKycFormError('Could not submit KYC right now. Please ensure you are signed in and try again.');
+        return;
+      }
+      setKycData({ ...updated, documentImage: null });
+      setKycDocFile(null);
+      setKycDocFileName('');
+      setKycMessage('Your KYC is successfully submitted and is currently under review.');
+      setShowKycSuccessModal(true);
+      setKycFormError('');
+    } catch {
+      setKycFormError('Network error while submitting KYC. Please try again.');
+    } finally {
+      setIsSubmittingKyc(false);
+    }
   };
 
 
@@ -3957,6 +3976,7 @@ export function UserDashboard() {
                   <div className="text-2xl font-black font-sans text-foreground tracking-tight flex items-center gap-2 mt-0.5">
                     {kycData.status === 'APPROVED' && <span className="text-accent">✓ Verified Account</span>}
                     {kycData.status === 'PENDING' && <span className="text-primary">⏳ Pending Review</span>}
+                    {kycData.status === 'REJECTED' && <span className="text-[#F6465D]">✕ Rejected — Action Required</span>}
                     {kycData.status === 'UNVERIFIED' && <span className="text-muted-foreground">⚠️ Not Submitted</span>}
                   </div>
                 </div>
@@ -3969,7 +3989,7 @@ export function UserDashboard() {
               )}
             </div>
 
-            {kycMessage && (
+            {kycMessage && kycData.status !== 'APPROVED' && (
               <div className="rounded-2xl border border-accent/40 bg-accent/10 p-4 text-xs font-sans text-accent flex items-center gap-2">
                 <CheckCircle2 size={16} /> {kycMessage}
               </div>
@@ -3981,7 +4001,42 @@ export function UserDashboard() {
               </div>
             )}
 
-            {/* KYC Submission Form */}
+            {/* APPROVED STATE: Hide all submitted identity details & document upload form */}
+            {kycData.status === 'APPROVED' ? (
+              <div className="rounded-2xl border border-[#20B26C]/35 bg-[#0F1318] p-6 sm:p-8 text-center space-y-4">
+                <div className="mx-auto grid h-16 w-16 place-items-center rounded-full border border-[#20B26C]/40 bg-[#20B26C]/15 text-[#20B26C]">
+                  <CheckCircle2 size={32} />
+                </div>
+                <div className="space-y-1.5 max-w-md mx-auto">
+                  <h3 className="text-lg sm:text-xl font-semibold text-white">KYC Verification Completed</h3>
+                  <p className="text-xs sm:text-sm text-[#8E98A8] leading-relaxed">
+                    Your identity has been successfully verified. For your privacy and security, submitted identity details and documents are hidden and locked.
+                  </p>
+                </div>
+                <div className="pt-2 flex flex-wrap items-center justify-center gap-2.5 text-xs">
+                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#20B26C]/35 bg-[#20B26C]/10 px-3 py-1.5 font-medium text-[#20B26C]">
+                    <ShieldCheck size={14} /> Identity Verified
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.08] bg-white/[0.03] px-3 py-1.5 font-medium text-[#C5CEDB]">
+                    Withdrawals &amp; Full Limits Unlocked
+                  </span>
+                </div>
+              </div>
+            ) : kycData.status === 'PENDING' ? (
+              /* PENDING STATE: Hide editable details while compliance review is in progress */
+              <div className="rounded-2xl border border-[#F7A600]/35 bg-[#0F1318] p-6 sm:p-8 text-center space-y-4">
+                <div className="mx-auto grid h-16 w-16 place-items-center rounded-full border border-[#F7A600]/40 bg-[#F7A600]/15 text-[#F7A600]">
+                  <Clock size={30} />
+                </div>
+                <div className="space-y-1.5 max-w-md mx-auto">
+                  <h3 className="text-lg sm:text-xl font-semibold text-white">KYC Verification Under Review</h3>
+                  <p className="text-xs sm:text-sm text-[#8E98A8] leading-relaxed">
+                    Your KYC is successfully submitted and is currently being reviewed by our verification team. Your account status will update automatically once approved.
+                  </p>
+                </div>
+              </div>
+            ) : (
+            /* UNVERIFIED or REJECTED STATE: Show KYC Submission Form */
             <form onSubmit={handleKycSubmit} className="rounded-3xl border border-[#303136] bg-[#1C1D21] p-6 sm:p-8 space-y-6 font-sans text-xs">
               <h3 className="text-lg font-bold text-foreground border-b border-[#303136] pb-3 flex items-center gap-2">
                 <UserCheck size={18} className="text-primary" /> Identity Information & Document Upload
@@ -4111,11 +4166,56 @@ export function UserDashboard() {
 
               <button
                 type="submit"
-                className="w-full rounded-xl bg-[#F7A600] hover:bg-[#FFB800] py-4 font-sans text-xs font-black uppercase text-primary-foreground shadow-[0_0_25px_rgba(247,166,0,0.22)] transition-all hover:scale-[1.01]"
+                disabled={isSubmittingKyc}
+                className="w-full rounded-xl bg-[#F7A600] hover:bg-[#FFB800] py-4 font-sans text-xs font-black uppercase text-primary-foreground shadow-[0_0_25px_rgba(247,166,0,0.22)] transition-all hover:scale-[1.01] disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2"
               >
-                Submit Identity Verification Request
+                {isSubmittingKyc ? (
+                  <>
+                    <RefreshCw size={15} className="animate-spin" /> Submitting KYC...
+                  </>
+                ) : (
+                  'Submit Identity Verification Request'
+                )}
               </button>
             </form>
+            )}
+          </div>
+        )}
+
+        {/* KYC SUBMISSION SUCCESS POPUP MODAL */}
+        {showKycSuccessModal && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md">
+            <div className="w-full max-w-md rounded-2xl border border-[#20B26C]/45 bg-[#0F1318] p-6 sm:p-7 text-center shadow-[0_24px_60px_rgba(0,0,0,0.85)] relative space-y-4">
+              <button
+                type="button"
+                onClick={() => setShowKycSuccessModal(false)}
+                aria-label="Close popup"
+                className="absolute right-4 top-4 rounded-lg p-1.5 text-[#8E98A8] hover:text-white hover:bg-white/[0.06] transition-colors"
+              >
+                <X size={18} />
+              </button>
+
+              <div className="mx-auto grid h-16 w-16 place-items-center rounded-full border border-[#20B26C]/40 bg-[#20B26C]/15 text-[#20B26C]">
+                <CheckCircle2 size={34} />
+              </div>
+
+              <div className="space-y-1.5">
+                <h3 className="text-lg sm:text-xl font-semibold text-white">
+                  Your KYC is Successfully Submitted
+                </h3>
+                <p className="text-xs sm:text-sm text-[#8E98A8] leading-relaxed">
+                  Your identity documents have been received and are now under review. Your verification status will update automatically once approved.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setShowKycSuccessModal(false)}
+                className="w-full rounded-xl bg-[#F7A600] hover:bg-[#FFB800] py-3 text-xs sm:text-sm font-semibold text-[#0D0E10] transition-colors"
+              >
+                Done
+              </button>
+            </div>
           </div>
         )}
 
