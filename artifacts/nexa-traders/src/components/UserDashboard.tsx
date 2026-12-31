@@ -679,13 +679,34 @@ export function UserDashboard() {
   // Aggregate Metrics (100% live user data)
   const pkgsList = Array.isArray(purchasedPackages) ? purchasedPackages : [];
   const totalInvested = pkgsList.reduce((acc, p) => acc + Number(p?.amount || 0), 0);
-  const totalEarnedRoi = pkgsList.reduce((acc, p) => acc + Number(p?.earnedRoi || 0), 0);
-  const totalRefBonusTx = transactions
-    .filter(isReferralBonusTransaction)
-    .reduce((acc, t) => acc + Math.abs(Number(t?.amount || 0)), 0);
-  const totalRoiTx = transactions
-    .filter(isRoiTransaction)
-    .reduce((acc, t) => acc + Math.abs(Number(t?.amount || 0)), 0);
+  const totalReturnCap = Number(
+    pkgsList.reduce((acc, p) => acc + Number(p?.totalRoiCap || 0), 0).toFixed(2)
+  );
+  const totalEarnedRoi = Number(
+    pkgsList.reduce((acc, p) => acc + Number(p?.earnedRoi || 0), 0).toFixed(2)
+  );
+  const totalRemainingCap = Number(
+    pkgsList
+      .reduce((acc, p) => {
+        const cap = Number(p?.totalRoiCap || 0);
+        const earned = Number(p?.earnedRoi || 0);
+        return acc + Math.max(0, cap - earned);
+      }, 0)
+      .toFixed(2)
+  );
+  const totalCapUsed = Number(Math.max(0, totalReturnCap - totalRemainingCap).toFixed(2));
+  const totalRefBonusTx = Number(
+    transactions
+      .filter((t) => isReferralBonusTransaction(t) && t?.status !== 'LAPSED' && t?.status !== 'FAILED')
+      .reduce((acc, t) => acc + Math.abs(Number(t?.amount || 0)), 0)
+      .toFixed(2)
+  );
+  const totalRoiTx = Number(
+    transactions
+      .filter((t) => isRoiTransaction(t) && t?.status !== 'LAPSED' && t?.status !== 'FAILED')
+      .reduce((acc, t) => acc + Math.abs(Number(t?.amount || 0)), 0)
+      .toFixed(2)
+  );
   const totalLifetimeIncome = Number(Math.max(totalEarnedRoi, totalRoiTx + totalRefBonusTx).toFixed(2));
   const activePackagesCount = pkgsList.filter(p => p && p.status === 'ACTIVE' && Number(p.earnedRoi || 0) < Number(p.totalRoiCap || 1)).length;
   const completedPackagesCount = Math.max(0, pkgsList.length - activePackagesCount);
@@ -1244,15 +1265,26 @@ export function UserDashboard() {
     hour12: true,
   })} (local)`;
 
-  // Primary package preview & Account Allocation Donut math (100% live user balances)
+  // Primary package preview & Account Allocation Cap Breakdown (100% exact DB cap math)
+  // Both Daily ROI and Direct Referral Income count toward the package's Total Return Cap.
   const featuredPkg = pkgsList.find((p) => p && p.status === 'ACTIVE') || pkgsList[0] || null;
-  const totalAccountValue = Number((Number(walletBalance || 0) + Number(totalInvested || 0)).toFixed(2));
-  const walletSharePct = totalAccountValue > 0 ? (Number(walletBalance || 0) / totalAccountValue) * 100 : 0;
-  const packagesSharePct = totalAccountValue > 0 ? (Number(totalInvested || 0) / totalAccountValue) * 100 : 0;
+  const capDirectReceived = Number(
+    (totalReturnCap > 0 ? Math.min(totalCapUsed, totalRefBonusTx) : totalRefBonusTx).toFixed(2)
+  );
+  const capRoiReceived = Number(
+    (totalReturnCap > 0
+      ? Math.max(0, totalCapUsed - capDirectReceived)
+      : totalRoiTx
+    ).toFixed(2)
+  );
+  const capReceivedTotal = Number((capRoiReceived + capDirectReceived).toFixed(2));
+  const capReceivedPct =
+    totalReturnCap > 0 ? Math.min(100, (capReceivedTotal / totalReturnCap) * 100) : 0;
   const donutRadius = 64;
   const donutCircumference = 2 * Math.PI * donutRadius;
-  const walletDashLen = (walletSharePct / 100) * donutCircumference;
-  const packagesDashLen = (packagesSharePct / 100) * donutCircumference;
+  const roiDashLen = totalReturnCap > 0 ? (capRoiReceived / totalReturnCap) * donutCircumference : 0;
+  const directDashLen = totalReturnCap > 0 ? (capDirectReceived / totalReturnCap) * donutCircumference : 0;
+  const remainingDashLen = totalReturnCap > 0 ? (totalRemainingCap / totalReturnCap) * donutCircumference : 0;
   const userRankLabel =
     pkgsList.length > 0
       ? (pkgsList[0]?.name || 'Active')
@@ -1751,7 +1783,7 @@ export function UserDashboard() {
                     const fAmount = Number(featuredPkg.amount || 0);
                     const fEarned = Number(featuredPkg.earnedRoi || 0);
                     const fCap = Number(featuredPkg.totalRoiCap || fAmount * 1.75 || 1);
-                    const fPct = Math.min(100, Math.max(4, Math.round((fEarned / fCap) * 100)));
+                    const fPct = fEarned > 0 ? Math.min(100, Math.max(2, Number(((fEarned / fCap) * 100).toFixed(1)))) : 0;
                     const fDaily = getDailyRoiAmountForPackage(featuredPkg);
                     return (
                       <div className="rounded-xl border border-white/[0.07] bg-[#13181E] p-4 space-y-4">
@@ -1830,11 +1862,16 @@ export function UserDashboard() {
                 </button>
               </div>
 
-              {/* CARD 2: ACCOUNT ALLOCATION (Clean Interactive Donut Ring) */}
+              {/* CARD 2: ACCOUNT ALLOCATION (Exact Total Return Cap Breakdown: Daily ROI + Direct Income + Remaining) */}
               <div className="rounded-xl border border-white/[0.08] bg-[#0F1318] p-5 flex flex-col justify-between">
-                <h2 className="text-[15px] font-semibold text-white">Account Allocation</h2>
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-[15px] font-semibold text-white">Account Allocation</h2>
+                  <span className="rounded-md border border-white/[0.08] bg-white/[0.03] px-2 py-0.5 text-[11px] text-[#8E98A8] tabular-nums">
+                    {capReceivedPct.toFixed(1)}% earned
+                  </span>
+                </div>
 
-                <div className="my-5 flex items-center justify-center">
+                <div className="my-4 flex items-center justify-center">
                   <div className="relative h-44 w-44">
                     <svg className="h-full w-full -rotate-90" viewBox="0 0 160 160">
                       {/* Base Track */}
@@ -1846,8 +1883,8 @@ export function UserDashboard() {
                         stroke="rgba(255,255,255,0.07)"
                         strokeWidth="15"
                       />
-                      {/* Packages Segment (Clean Blue) */}
-                      {packagesDashLen > 0 && (
+                      {/* Remaining Return Cap Segment (Clean Blue) */}
+                      {remainingDashLen > 0 && (
                         <circle
                           cx="80"
                           cy="80"
@@ -1855,13 +1892,13 @@ export function UserDashboard() {
                           fill="none"
                           stroke="#2D9CDB"
                           strokeWidth="15"
-                          strokeDasharray={`${packagesDashLen} ${donutCircumference}`}
-                          strokeDashoffset={-walletDashLen}
+                          strokeDasharray={`${remainingDashLen} ${donutCircumference}`}
+                          strokeDashoffset={-(roiDashLen + directDashLen)}
                           strokeLinecap="butt"
                         />
                       )}
-                      {/* Wallet Segment (Warm Gold) */}
-                      {walletDashLen > 0 && (
+                      {/* Direct Income Received Segment (Warm Gold) */}
+                      {directDashLen > 0 && (
                         <circle
                           cx="80"
                           cy="80"
@@ -1869,7 +1906,21 @@ export function UserDashboard() {
                           fill="none"
                           stroke="#F5B82E"
                           strokeWidth="15"
-                          strokeDasharray={`${walletDashLen} ${donutCircumference}`}
+                          strokeDasharray={`${directDashLen} ${donutCircumference}`}
+                          strokeDashoffset={-roiDashLen}
+                          strokeLinecap="butt"
+                        />
+                      )}
+                      {/* Daily ROI Received Segment (Emerald Green) */}
+                      {roiDashLen > 0 && (
+                        <circle
+                          cx="80"
+                          cy="80"
+                          r={donutRadius}
+                          fill="none"
+                          stroke="#10B981"
+                          strokeWidth="15"
+                          strokeDasharray={`${roiDashLen} ${donutCircumference}`}
                           strokeDashoffset={0}
                           strokeLinecap="butt"
                         />
@@ -1877,30 +1928,45 @@ export function UserDashboard() {
                     </svg>
                     <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-3">
                       <span className="text-xl font-semibold text-white tabular-nums tracking-tight">
-                        {totalAccountValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        {totalReturnCap.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </span>
-                      <span className="text-[11px] text-[#6E7A8A] mt-0.5">Total value (USDT)</span>
+                      <span className="text-[11px] text-[#6E7A8A] mt-0.5">Total Return (USDT)</span>
                     </div>
                   </div>
                 </div>
 
-                <div className="space-y-2.5 pt-2 border-t border-white/[0.06] text-xs">
+                <div className="space-y-2 pt-3 border-t border-white/[0.06] text-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="inline-flex items-center gap-2 text-[#8E98A8]">
+                      <span className="h-2 w-2 rounded-full bg-[#10B981]" />
+                      Daily ROI Received
+                    </span>
+                    <span className="font-medium text-white tabular-nums">
+                      {capRoiReceived.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDT
+                    </span>
+                  </div>
                   <div className="flex items-center justify-between">
                     <span className="inline-flex items-center gap-2 text-[#8E98A8]">
                       <span className="h-2 w-2 rounded-full bg-[#F5B82E]" />
-                      Wallet
+                      Direct Income
                     </span>
                     <span className="font-medium text-white tabular-nums">
-                      {(walletBalance || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDT
+                      {capDirectReceived.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDT
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="inline-flex items-center gap-2 text-[#8E98A8]">
                       <span className="h-2 w-2 rounded-full bg-[#2D9CDB]" />
-                      Packages
+                      Remaining Cap
                     </span>
                     <span className="font-medium text-white tabular-nums">
-                      {totalInvested.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDT
+                      {totalRemainingCap.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDT
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between pt-2 mt-1 border-t border-white/[0.06]">
+                    <span className="text-[#8E98A8]">Total Received</span>
+                    <span className="font-semibold text-[#F5B82E] tabular-nums">
+                      {capReceivedTotal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} / {totalReturnCap.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDT
                     </span>
                   </div>
                 </div>
