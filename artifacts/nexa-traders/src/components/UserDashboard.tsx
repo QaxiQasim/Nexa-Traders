@@ -2706,69 +2706,8 @@ export function UserDashboard() {
               </button>
             </div>
 
-            {/* DETAILED WALLET BREAKDOWN GRID */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-              {/* Left: Exact Wallet Inflow / Outflow Breakdown */}
-              <div className="lg:col-span-5 rounded-xl border border-white/[0.08] bg-[#0F1318] p-5 space-y-3">
-                <div className="flex items-center justify-between pb-3 border-b border-white/[0.06]">
-                  <h2 className="text-[15px] font-semibold text-white">Wallet Balance Breakdown</h2>
-                  <span className="text-[11px] text-[#6E7A8A]">Live Ledger</span>
-                </div>
-
-                <div className="space-y-2.5 text-xs">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[#8E98A8]">Total Deposits Credited</span>
-                    <span className="font-medium text-[#20B26C] tabular-nums">
-                      +{walletTotalDeposited.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDT
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-[#8E98A8]">Daily ROI Credited</span>
-                    <span className="font-medium text-[#20B26C] tabular-nums">
-                      +{capRoiReceived.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDT
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-[#8E98A8]">Direct Referral Income</span>
-                    <span className="font-medium text-[#20B26C] tabular-nums">
-                      +{capDirectReceived.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDT
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between pt-2 border-t border-white/[0.05]">
-                    <span className="text-[#8E98A8]">Packages Activated</span>
-                    <span className="font-medium text-[#F6465D] tabular-nums">
-                      -{totalInvested.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDT
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-[#8E98A8]">Completed Withdrawals</span>
-                    <span className="font-medium text-[#F6465D] tabular-nums">
-                      -{walletTotalWithdrawn.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDT
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-[#8E98A8]">Pending Withdrawals ({pendingWithdrawTxs.length})</span>
-                    <span className="font-medium text-[#F7A600] tabular-nums">
-                      {walletPendingWithdrawn.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDT
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-[#8E98A8]">Pending Deposits ({pendingOxaDeposits.length})</span>
-                    <span className="font-medium text-[#38BDF8] tabular-nums">
-                      {pendingDepositAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDT
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between pt-3 mt-1 border-t border-white/[0.08]">
-                    <span className="text-[13px] font-semibold text-white">Current Available Balance</span>
-                    <span className="text-[15px] font-semibold text-[#F7A600] tabular-nums">
-                      {(walletBalance || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDT
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Right: Complete Wallet History with Filter Pills */}
-              <div className="lg:col-span-7 rounded-xl border border-white/[0.08] bg-[#0F1318] p-5 flex flex-col justify-between space-y-4">
+            {/* COMPLETE WALLET TRANSACTION HISTORY */}
+            <div className="rounded-xl border border-white/[0.08] bg-[#0F1318] p-5 flex flex-col justify-between space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white/[0.06]">
                   <div>
                     <h2 className="text-[15px] font-semibold text-white">Wallet Transaction History</h2>
@@ -2868,7 +2807,6 @@ export function UserDashboard() {
                   )}
                 </div>
               </div>
-            </div>
           </div>
         )}
 
