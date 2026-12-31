@@ -47,7 +47,14 @@ import NotFound from '@/pages/not-found';
 import AboutPage from '@/pages/AboutPage';
 import { UserDashboard } from '@/components/UserDashboard';
 import { checkUserAccountExists, fetchProfileByReferralCode } from '@/lib/supabase';
-import { establishServerOtpSession, generateOtpCode, sendOtpEmail } from '@/lib/otpService';
+import {
+  completePasswordReset,
+  establishServerOtpSession,
+  generateOtpCode,
+  sendOtpEmail,
+  verifyLoginCredentials,
+  verifyResetPasswordOtp,
+} from '@/lib/otpService';
 import { AdminLoginPage } from '@/components/admin/AdminLoginPage';
 import { AdminLayout } from '@/components/admin/AdminLayout';
 import { SeoHead } from '@/components/SeoHead';
@@ -2284,7 +2291,7 @@ function PrivacyPage() {
   return <div><PageIntro eyebrow="Legal / plain language" title="Privacy policy" copy="We keep this readable because privacy notices should help you make decisions, not hide them." /><section className="mx-auto max-w-4xl px-5 py-14 lg:px-8 lg:py-20"><div className="mb-12 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-5 font-sans text-[10px] uppercase tracking-[.16em] text-muted-foreground"><span>Effective date / May 28, 2024</span><span>Version 1.4</span></div><div className="space-y-10">{sections.map(([number, title, copy]) => <Reveal key={number}><section className="grid gap-4 sm:grid-cols-[72px_1fr]"><span className="font-sans text-sm text-primary">{number}</span><div><h2 className="text-xl font-semibold tracking-[-.03em]">{title}</h2><p className="mt-3 text-base leading-8 text-muted-foreground">{copy}</p></div></section></Reveal>)}</div><div className="mt-14 rounded-xl border border-border bg-card p-5 text-sm leading-6 text-muted-foreground">Questions about this policy? Contact <a href="mailto:privacy@nexatraders.com" className="text-primary hover:underline" data-testid="link-privacy-email">privacy@nexatraders.com</a>.</div></section></div>;
 }
 
-function AuthPage({ mode }: { mode: 'login' | 'register' }) {
+function AuthPage({ mode }: { mode: 'login' | 'register' | 'forgot' }) {
   const [, setLocation] = useLocation();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -2293,9 +2300,21 @@ function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const [refCodeInput, setRefCodeInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [authError, setAuthError] = useState<string>('');
+  const [authErrorCode, setAuthErrorCode] = useState<string>('');
+  const [resetBannerMsg, setResetBannerMsg] = useState<string>('');
   const [sponsorInfo, setSponsorInfo] = useState<{ code: string; email: string; name: string } | null>(null);
   const [refCodeNotice, setRefCodeNotice] = useState<string>('');
   const isRegister = mode === 'register';
+  const isForgot = mode === 'forgot';
+
+  // 🔑 Forgot Password Flow State (email -> otp -> new_password -> done)
+  const [forgotStep, setForgotStep] = useState<'email' | 'otp' | 'new_password' | 'done'>('email');
+  const [resetToken, setResetToken] = useState<string>('');
+  const [newPassword, setNewPassword] = useState<string>('');
+  const [confirmNewPassword, setConfirmNewPassword] = useState<string>('');
+  const [showNewPassword, setShowNewPassword] = useState<boolean>(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState<boolean>(false);
+  const [resetAccountName, setResetAccountName] = useState<string>('');
 
   // 🔒 Resend OTP State Management
   const [otpStep, setOtpStep] = useState(false);
@@ -2307,16 +2326,42 @@ function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const [otpSuccessNotice, setOtpSuccessNotice] = useState<string>('');
   const [pendingUserData, setPendingUserData] = useState<any>(null);
 
-  // 60-Second Cooldown Timer for Resend OTP
+  // Reset transient state when switching between /login, /register, /forgot-password
+  useEffect(() => {
+    setAuthError('');
+    setAuthErrorCode('');
+    setOtpSuccessNotice('');
+    setOtpStep(false);
+    setOtpDigits(['', '', '', '', '', '']);
+    setForgotStep('email');
+    setResetToken('');
+    setNewPassword('');
+    setConfirmNewPassword('');
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const qEmail = params.get('email');
+      if (qEmail && qEmail.trim()) {
+        setEmail(qEmail.trim().toLowerCase());
+      }
+      if (mode === 'login' && params.get('reset') === 'success') {
+        setResetBannerMsg('Password updated successfully! Please sign in with your new password.');
+      } else {
+        setResetBannerMsg('');
+      }
+    } catch {}
+  }, [mode]);
+
+  // 60-Second Cooldown Timer for Resend OTP (covers both Login/Register OTP & Forgot Password OTP)
   useEffect(() => {
     let timer: any;
-    if (otpStep && resendCooldown > 0) {
+    const isOtpActive = otpStep || (isForgot && forgotStep === 'otp');
+    if (isOtpActive && resendCooldown > 0) {
       timer = setInterval(() => {
         setResendCooldown(prev => prev - 1);
       }, 1000);
     }
     return () => clearInterval(timer);
-  }, [otpStep, resendCooldown]);
+  }, [otpStep, isForgot, forgotStep, resendCooldown]);
 
   const lookupSponsorCode = (code: string) => {
     const clean = code.trim().toUpperCase();
@@ -2363,6 +2408,8 @@ function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError('');
+    setAuthErrorCode('');
+    setResetBannerMsg('');
 
     const finalEmail = email.trim().toLowerCase();
     if (!finalEmail) {
@@ -2370,21 +2417,39 @@ function AuthPage({ mode }: { mode: 'login' | 'register' }) {
       return;
     }
 
+    if (password.length < 6) {
+      setAuthError('Password must be at least 6 characters.');
+      return;
+    }
+
     setLoading(true);
 
     try {
-      const accountInfo = await checkUserAccountExists(finalEmail);
+      let accountFullName = name.trim() || finalEmail.split('@')[0];
 
-      // UNREGISTERED USER LOGIN CHECK:
-      if (!isRegister && !accountInfo.exists) {
-        setLoading(false);
-        setAuthError(`Invalid Login: No account exists with email "${finalEmail}". Please Sign Up first to create your account.`);
-        return;
+      if (!isRegister) {
+        // Verify account existence & scrypt password hash strictly on server BEFORE sending OTP
+        const credCheck = await verifyLoginCredentials(finalEmail, password);
+        if (!credCheck.ok) {
+          setLoading(false);
+          setAuthErrorCode(credCheck.code || '');
+          setAuthError(credCheck.error || 'Invalid login credentials.');
+          return;
+        }
+        accountFullName = credCheck.full_name || accountFullName;
+      } else {
+        const accountInfo = await checkUserAccountExists(finalEmail);
+        if (accountInfo.exists) {
+          setLoading(false);
+          setAuthErrorCode('ACCOUNT_EXISTS');
+          setAuthError(`An account with "${finalEmail}" already exists. Please sign in or use Forgot Password.`);
+          return;
+        }
       }
 
       const rawName = isRegister
         ? (name.trim() || finalEmail.split('@')[0])
-        : (accountInfo.full_name || finalEmail.split('@')[0]);
+        : accountFullName;
       const formattedName = rawName.charAt(0).toUpperCase() + rawName.slice(1);
 
       let activeSponsorEmail = sponsorInfo?.email;
@@ -2409,13 +2474,15 @@ function AuthPage({ mode }: { mode: 'login' | 'register' }) {
         finalEmail,
         formattedName,
         activeSponsorEmail,
-        activeSponsorCode
+        activeSponsorCode,
+        password,
       });
       setGeneratedOtp(newOtpCode);
       setOtpExpiresAt(expiresAt);
+      setOtpDigits(['', '', '', '', '', '']);
 
       // Send OTP via Resend API
-      const sent = await sendOtpEmail(finalEmail, newOtpCode, formattedName);
+      const sent = await sendOtpEmail(finalEmail, newOtpCode, formattedName, 'auth');
       setLoading(false);
 
       if (sent) {
@@ -2429,6 +2496,151 @@ function AuthPage({ mode }: { mode: 'login' | 'register' }) {
     } catch (err: any) {
       setLoading(false);
       setAuthError(err?.message || 'Authentication failed. Please try again.');
+    }
+  };
+
+  // === FORGOT PASSWORD HANDLERS (Step 1: Send OTP -> Step 2: Verify OTP -> Step 3: Set New Password) ===
+  const handleForgotSendOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError('');
+    setAuthErrorCode('');
+    setOtpSuccessNotice('');
+
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail || !cleanEmail.includes('@')) {
+      setAuthError('Please enter a valid registered email address.');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const accountInfo = await checkUserAccountExists(cleanEmail);
+      if (!accountInfo.exists) {
+        setLoading(false);
+        setAuthErrorCode('ACCOUNT_NOT_FOUND');
+        setAuthError(`No account exists with email "${cleanEmail}". Please check the email address or create a new account.`);
+        return;
+      }
+
+      const displayName = accountInfo.full_name || cleanEmail.split('@')[0];
+      setResetAccountName(displayName);
+
+      const newOtpCode = generateOtpCode();
+      setGeneratedOtp(newOtpCode);
+      setOtpExpiresAt(Date.now() + 5 * 60 * 1000);
+      setOtpDigits(['', '', '', '', '', '']);
+
+      const sent = await sendOtpEmail(cleanEmail, newOtpCode, displayName, 'reset_password');
+      setLoading(false);
+
+      if (sent) {
+        setForgotStep('otp');
+        setResendCooldown(60);
+        setOtpSuccessNotice(`6-digit Password Reset OTP sent to ${cleanEmail}`);
+      } else {
+        setAuthError('Failed to send password reset OTP email. Please try again.');
+      }
+    } catch (err: any) {
+      setLoading(false);
+      setAuthError(err?.message || 'Could not initiate password reset. Please try again.');
+    }
+  };
+
+  const handleForgotResendOtp = async () => {
+    if (resendCooldown > 0 || sendingOtp) return;
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail) return;
+    setSendingOtp(true);
+    setAuthError('');
+    setOtpSuccessNotice('');
+
+    const newOtpCode = generateOtpCode();
+    setGeneratedOtp(newOtpCode);
+    setOtpExpiresAt(Date.now() + 5 * 60 * 1000);
+    setOtpDigits(['', '', '', '', '', '']);
+
+    const sent = await sendOtpEmail(cleanEmail, newOtpCode, resetAccountName || cleanEmail.split('@')[0], 'reset_password');
+    setSendingOtp(false);
+
+    if (sent) {
+      setResendCooldown(60);
+      setOtpSuccessNotice('A new 6-digit password reset OTP has been sent to your email.');
+    } else {
+      setAuthError('Failed to resend password reset OTP. Please try again.');
+    }
+  };
+
+  const handleForgotVerifyOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError('');
+    const enteredOtp = otpDigits.join('');
+    if (enteredOtp.length < 6) {
+      setAuthError('Please enter all 6 digits of the OTP code.');
+      return;
+    }
+    if (Date.now() > otpExpiresAt) {
+      setAuthError('OTP Code has expired. Click "Resend OTP Code" to get a new one.');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const cleanEmail = email.trim().toLowerCase();
+      const verifyRes = await verifyResetPasswordOtp(cleanEmail, enteredOtp);
+      setLoading(false);
+
+      if (!verifyRes.ok || !verifyRes.resetToken) {
+        setAuthError(verifyRes.error || 'Invalid or expired OTP code. Please check your email and try again.');
+        return;
+      }
+
+      setResetToken(verifyRes.resetToken);
+      setForgotStep('new_password');
+      setOtpSuccessNotice('');
+    } catch (err: any) {
+      setLoading(false);
+      setAuthError(err?.message || 'Error verifying OTP code.');
+    }
+  };
+
+  const handleForgotUpdatePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError('');
+
+    if (newPassword.length < 6) {
+      setAuthError('New password must be at least 6 characters long.');
+      return;
+    }
+    if (newPassword !== confirmNewPassword) {
+      setAuthError('Passwords do not match. Please enter the same new password in both fields.');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const cleanEmail = email.trim().toLowerCase();
+      const updateRes = await completePasswordReset(cleanEmail, resetToken, newPassword);
+      setLoading(false);
+
+      if (!updateRes.ok) {
+        setAuthError(updateRes.error || 'Failed to update password. Please try again.');
+        return;
+      }
+
+      // Clear local auth session so the user signs in cleanly with their brand-new password
+      try {
+        localStorage.removeItem('nexa_auth_user');
+        localStorage.removeItem('nexa_user_name');
+        localStorage.removeItem('nexa_user_email');
+      } catch {}
+
+      setNewPassword('');
+      setConfirmNewPassword('');
+      setResetToken('');
+      setForgotStep('done');
+    } catch (err: any) {
+      setLoading(false);
+      setAuthError(err?.message || 'Network error updating password.');
     }
   };
 
@@ -2508,7 +2720,7 @@ function AuthPage({ mode }: { mode: 'login' | 'register' }) {
     // OTP Successfully Verified! Proceed to Login/Register Completion
     setLoading(true);
     try {
-      const { finalEmail, formattedName, activeSponsorEmail, activeSponsorCode } = pendingUserData;
+      const { finalEmail, formattedName, activeSponsorEmail, activeSponsorCode, password: pendingPassword } = pendingUserData;
 
       localStorage.setItem('nexa_user_name', formattedName);
       localStorage.setItem('nexa_user_email', finalEmail);
@@ -2521,13 +2733,14 @@ function AuthPage({ mode }: { mode: 'login' | 'register' }) {
         try { localStorage.setItem(`nexa_sponsor_code_${finalEmail}`, activeSponsorCode); } catch (e) {}
       }
 
-      // Establish HttpOnly signed server session cookie & create/resolve profile atomically on server
+      // Establish HttpOnly signed server session cookie & create/resolve profile (storing scrypt password_hash)
       const sessionRes = await establishServerOtpSession({
         email: finalEmail,
         otpCode: enteredOtp,
         fullName: formattedName,
         sponsorEmail: activeSponsorEmail,
         sponsorCode: activeSponsorCode,
+        password: pendingPassword || password,
       });
 
       if (!sessionRes.ok) {
@@ -2561,14 +2774,30 @@ function AuthPage({ mode }: { mode: 'login' | 'register' }) {
         <div className="mb-6 sm:mb-8 text-center">
           <Logo compact />
           <h1 className="mt-5 sm:mt-8 text-2xl sm:text-3xl font-semibold tracking-[-.04em]">
-            {otpStep
+            {isForgot
+              ? forgotStep === 'email'
+                ? 'Reset Your Password'
+                : forgotStep === 'otp'
+                ? 'Verify Reset OTP'
+                : forgotStep === 'new_password'
+                ? 'Create New Password'
+                : 'Password Updated'
+              : otpStep
               ? 'Security Verification'
               : isRegister
               ? 'Make room for better decisions.'
               : 'Welcome back to the signal.'}
           </h1>
           <p className="mt-2.5 sm:mt-3 text-xs sm:text-sm text-muted-foreground">
-            {otpStep
+            {isForgot
+              ? forgotStep === 'email'
+                ? 'Enter your registered email to receive a 6-digit password reset OTP.'
+                : forgotStep === 'otp'
+                ? `Enter the 6-digit reset OTP sent to ${email.trim().toLowerCase()}`
+                : forgotStep === 'new_password'
+                ? 'Set a strong new password for your NexaTraders account.'
+                : 'Your password has been securely updated. Sign in with your new password.'
+              : otpStep
               ? `Enter the 6-digit OTP sent to ${pendingUserData?.finalEmail || 'your email'}`
               : isRegister
               ? 'Create your NexaTraders account in under a minute.'
@@ -2578,8 +2807,239 @@ function AuthPage({ mode }: { mode: 'login' | 'register' }) {
 
         <div className="rounded-xl border border-border bg-card/85 p-5 shadow-2xl backdrop-blur sm:p-8 space-y-4">
           
-          {/* OTP STEP UI */}
-          {otpStep ? (
+          {/* FORGOT PASSWORD MULTI-STEP UI */}
+          {isForgot ? (
+            <div className="space-y-5">
+              {/* Step Indicator */}
+              <div className="flex items-center justify-between gap-2 text-[11px] font-semibold">
+                {[
+                  { key: 'email', num: '1', label: 'Email' },
+                  { key: 'otp', num: '2', label: 'Email OTP' },
+                  { key: 'new_password', num: '3', label: 'New Password' },
+                ].map((s, idx) => {
+                  const stepOrder = { email: 0, otp: 1, new_password: 2, done: 3 };
+                  const curIdx = stepOrder[forgotStep];
+                  const isCompleted = curIdx > idx;
+                  const isCurrent = curIdx === idx;
+                  return (
+                    <div key={s.key} className="flex-1 flex flex-col items-center gap-1.5">
+                      <div className={`w-7 h-7 rounded-full flex items-center justify-center border text-xs font-bold transition-all ${
+                        isCompleted
+                          ? 'bg-[#20B26C]/20 border-[#20B26C] text-[#20B26C]'
+                          : isCurrent
+                          ? 'bg-primary text-primary-foreground border-primary'
+                          : 'bg-secondary border-border text-muted-foreground'
+                      }`}>
+                        {isCompleted ? <Check size={14} /> : s.num}
+                      </div>
+                      <span className={isCurrent ? 'text-primary' : isCompleted ? 'text-[#20B26C]' : 'text-muted-foreground'}>
+                        {s.label}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {otpSuccessNotice && (
+                <div className="rounded-xl border border-[#20B26C]/40 bg-[#20B26C]/10 p-3 text-xs font-sans text-[#20B26C] flex items-center gap-2">
+                  <CheckCircle2 size={16} className="shrink-0" /> {otpSuccessNotice}
+                </div>
+              )}
+
+              {authError && (
+                <div className="rounded-xl border border-[#F6465D]/40 bg-[#F6465D]/10 p-3.5 text-xs font-sans text-[#F6465D] flex items-start gap-2">
+                  <AlertCircle size={16} className="shrink-0 mt-0.5" /> <span>{authError}</span>
+                </div>
+              )}
+
+              {/* Step 1: Enter Email */}
+              {forgotStep === 'email' && (
+                <form onSubmit={handleForgotSendOtp} className="space-y-4">
+                  <label className="block text-sm">
+                    <span className="mb-2 block text-muted-foreground">Registered Email Address</span>
+                    <input
+                      required
+                      type="email"
+                      value={email}
+                      onChange={e => setEmail(e.target.value)}
+                      placeholder="you@domain.com"
+                      className="w-full rounded-lg border border-border bg-secondary px-3 py-3 outline-none focus:border-primary font-sans text-sm"
+                      data-testid="input-forgot-email"
+                    />
+                  </label>
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="w-full rounded-lg bg-primary px-4 py-3.5 text-sm font-semibold text-primary-foreground hover:bg-[#FFB800] transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                    data-testid="button-forgot-send-otp"
+                  >
+                    {loading ? 'Sending Reset OTP...' : <>Send Password Reset OTP <ArrowRight size={15} /></>}
+                  </button>
+                </form>
+              )}
+
+              {/* Step 2: Verify 6-Digit Email OTP */}
+              {forgotStep === 'otp' && (
+                <form onSubmit={handleForgotVerifyOtp} className="space-y-6">
+                  <div>
+                    <label className="block text-xs font-sans text-muted-foreground uppercase tracking-wider mb-3 text-center">
+                      Enter 6-Digit Reset OTP Code
+                    </label>
+                    <div className="flex items-center justify-between gap-2">
+                      {otpDigits.map((digit, idx) => (
+                        <input
+                          key={idx}
+                          id={`otp-box-${idx}`}
+                          type="text"
+                          inputMode="numeric"
+                          maxLength={6}
+                          value={digit}
+                          onChange={e => handleDigitChange(idx, e.target.value)}
+                          onKeyDown={e => handleDigitKeyDown(idx, e)}
+                          className="w-11 h-13 text-center text-xl font-sans font-bold rounded-lg border border-border bg-secondary text-primary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
+                        />
+                      ))}
+                    </div>
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={loading || otpDigits.join('').length < 6}
+                    className="w-full rounded-lg bg-primary px-4 py-3.5 text-sm font-semibold text-primary-foreground hover:bg-[#FFB800] transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                    data-testid="button-forgot-verify-otp"
+                  >
+                    {loading ? 'Verifying OTP...' : <>Verify OTP & Continue <ArrowRight size={16} /></>}
+                  </button>
+                  <div className="pt-3 border-t border-border flex items-center justify-between text-xs">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setForgotStep('email');
+                        setAuthError('');
+                        setOtpSuccessNotice('');
+                      }}
+                      className="text-muted-foreground hover:text-foreground transition-colors"
+                    >
+                      ← Change Email
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleForgotResendOtp}
+                      disabled={resendCooldown > 0 || sendingOtp}
+                      className="text-primary font-bold hover:underline disabled:opacity-50 disabled:no-underline"
+                    >
+                      {sendingOtp
+                        ? 'Sending...'
+                        : resendCooldown > 0
+                        ? `Resend OTP in ${resendCooldown}s`
+                        : 'Resend OTP Code'}
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              {/* Step 3: Create New Password */}
+              {forgotStep === 'new_password' && (
+                <form onSubmit={handleForgotUpdatePassword} className="space-y-4">
+                  <label className="block text-sm">
+                    <span className="mb-2 block text-muted-foreground">New Password</span>
+                    <div className="relative">
+                      <input
+                        required
+                        type={showNewPassword ? 'text' : 'password'}
+                        minLength={6}
+                        value={newPassword}
+                        onChange={e => setNewPassword(e.target.value)}
+                        placeholder="Minimum 6 characters"
+                        className="w-full rounded-lg border border-border bg-secondary px-3 py-3 pr-10 outline-none focus:border-primary font-sans text-sm"
+                        data-testid="input-forgot-new-password"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowNewPassword(!showNewPassword)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-1"
+                      >
+                        {showNewPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                      </button>
+                    </div>
+                  </label>
+
+                  <label className="block text-sm">
+                    <span className="mb-2 block text-muted-foreground">Confirm New Password</span>
+                    <div className="relative">
+                      <input
+                        required
+                        type={showConfirmPassword ? 'text' : 'password'}
+                        minLength={6}
+                        value={confirmNewPassword}
+                        onChange={e => setConfirmNewPassword(e.target.value)}
+                        placeholder="Re-enter new password"
+                        className="w-full rounded-lg border border-border bg-secondary px-3 py-3 pr-10 outline-none focus:border-primary font-sans text-sm"
+                        data-testid="input-forgot-confirm-password"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-1"
+                      >
+                        {showConfirmPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                      </button>
+                    </div>
+                  </label>
+
+                  {confirmNewPassword && newPassword !== confirmNewPassword && (
+                    <p className="text-xs text-[#F6465D] flex items-center gap-1.5">
+                      <AlertCircle size={13} /> Passwords do not match yet.
+                    </p>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={loading || newPassword.length < 6 || newPassword !== confirmNewPassword}
+                    className="w-full rounded-lg bg-primary px-4 py-3.5 text-sm font-semibold text-primary-foreground hover:bg-[#FFB800] transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                    data-testid="button-forgot-update-password"
+                  >
+                    {loading ? 'Updating Password...' : <>Update Password <CheckCircle2 size={16} /></>}
+                  </button>
+                </form>
+              )}
+
+              {/* Step 4: Success Confirmation */}
+              {forgotStep === 'done' && (
+                <div className="py-4 text-center space-y-5">
+                  <div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl border border-[#20B26C]/40 bg-[#20B26C]/15 text-[#20B26C]">
+                    <CheckCircle2 size={32} />
+                  </div>
+                  <div className="space-y-1.5">
+                    <h3 className="text-lg font-bold text-foreground">Password Updated Successfully!</h3>
+                    <p className="text-xs text-muted-foreground leading-relaxed">
+                      Your password for <strong className="text-foreground">{email.trim().toLowerCase()}</strong> has been updated. You can now sign in with your new password.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setLocation(`/login?email=${encodeURIComponent(email.trim().toLowerCase())}&reset=success`)}
+                    className="w-full rounded-lg bg-primary px-4 py-3.5 text-sm font-semibold text-primary-foreground hover:bg-[#FFB800] transition-all flex items-center justify-center gap-2"
+                    data-testid="button-forgot-goto-login"
+                  >
+                    Sign In with New Password <ArrowRight size={16} />
+                  </button>
+                </div>
+              )}
+
+              {forgotStep !== 'done' && (
+                <div className="pt-4 border-t border-border text-center text-xs text-muted-foreground">
+                  Remember your password?{' '}
+                  <button
+                    type="button"
+                    onClick={() => setLocation('/login')}
+                    className="text-primary hover:underline font-bold"
+                  >
+                    Back to Sign In
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : otpStep ? (
             <div className="space-y-5">
               <div className="rounded-xl border border-primary/40 bg-primary/10 p-3.5 font-sans text-xs text-primary flex items-center gap-2.5">
                 <LockKeyhole size={18} className="text-primary shrink-0 animate-pulse" />
@@ -2685,12 +3145,30 @@ function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                 </div>
               )}
 
+              {resetBannerMsg && !isRegister && (
+                <div className="rounded-xl border border-[#20B26C]/40 bg-[#20B26C]/10 p-3.5 text-xs font-sans text-[#20B26C] flex items-center gap-2">
+                  <CheckCircle2 size={16} className="shrink-0" /> {resetBannerMsg}
+                </div>
+              )}
+
               {authError && (
                 <div className="rounded-xl border border-[#F6465D]/40 bg-[#F6465D]/10 p-4 text-xs font-sans text-[#F6465D] space-y-2">
-                  <div className="flex items-center gap-2 font-bold">
-                    <AlertCircle size={16} /> {authError}
+                  <div className="flex items-start gap-2 font-bold">
+                    <AlertCircle size={16} className="shrink-0 mt-0.5" /> <span>{authError}</span>
                   </div>
-                  {!isRegister && (
+                  {!isRegister && authErrorCode === 'INVALID_PASSWORD' && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAuthError('');
+                        setLocation(`/forgot-password${email.trim() ? `?email=${encodeURIComponent(email.trim().toLowerCase())}` : ''}`);
+                      }}
+                      className="w-full rounded-lg bg-primary py-2 text-xs font-bold text-primary-foreground hover:bg-[#FFB800] transition-all mt-1"
+                    >
+                      Forgot Password? Reset via Email OTP
+                    </button>
+                  )}
+                  {!isRegister && authErrorCode !== 'INVALID_PASSWORD' && (
                     <button
                       type="button"
                       onClick={() => {
@@ -2750,7 +3228,22 @@ function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                   />
                 </label>
                 <label className="block text-sm">
-                  <span className="mb-2 block text-muted-foreground">Password</span>
+                  <div className="mb-2 flex items-center justify-between">
+                    <span className="text-muted-foreground">Password</span>
+                    {!isRegister && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAuthError('');
+                          setLocation(`/forgot-password${email.trim() ? `?email=${encodeURIComponent(email.trim().toLowerCase())}` : ''}`);
+                        }}
+                        className="text-xs font-semibold text-primary hover:text-[#FFB800] hover:underline transition-colors"
+                        data-testid="button-forgot-password-link"
+                      >
+                        Forgot Password?
+                      </button>
+                    )}
+                  </div>
                   <div className="relative">
                     <input
                       required
@@ -3513,6 +4006,7 @@ function Router() {
         <Route path="/contact" component={ContactPage} />
         <Route path="/login">{() => <AuthPage mode="login" />}</Route>
         <Route path="/register">{() => <AuthPage mode="register" />}</Route>
+        <Route path="/forgot-password">{() => <AuthPage mode="forgot" />}</Route>
         <Route component={NotFound} />
       </Switch>
     </ErrorBoundary>

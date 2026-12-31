@@ -9,6 +9,31 @@ export const ADMIN_SESSION_COOKIE = 'nexa_admin_session';
 const USER_SESSION_TTL_SEC = 7 * 24 * 60 * 60; // 7 days
 const ADMIN_SESSION_TTL_SEC = 12 * 60 * 60; // 12 hours
 const OTP_TTL_MS = 5 * 60 * 1000; // 5 minutes
+const PASSWORD_RESET_TTL_MS = 10 * 60 * 1000; // 10 minutes
+
+export function hashPassword(password) {
+  const raw = String(password || '');
+  if (raw.length < 6 || raw.length > 128) {
+    throw new Error('INVALID_PASSWORD_LENGTH');
+  }
+  const salt = crypto.randomBytes(16).toString('hex');
+  const derived = crypto.scryptSync(raw, salt, 64).toString('hex');
+  return `scrypt$${salt}$${derived}`;
+}
+
+export function verifyPasswordHash(password, storedHash) {
+  if (typeof password !== 'string' || typeof storedHash !== 'string' || !storedHash) return false;
+  const parts = storedHash.split('$');
+  if (parts.length !== 3 || parts[0] !== 'scrypt') return false;
+  const [, salt, expectedHex] = parts;
+  if (!salt || !expectedHex) return false;
+  try {
+    const derivedHex = crypto.scryptSync(password, salt, 64).toString('hex');
+    return timingSafeEqualHex(derivedHex, expectedHex);
+  } catch {
+    return false;
+  }
+}
 
 export function getAllowedCorsOrigin(req) {
   const rawOrigin = req?.headers?.origin || req?.headers?.Origin || '';
@@ -147,18 +172,20 @@ export function verifyToken(token) {
   }
 }
 
-export function createOtpChallenge({ email, otpCode }) {
+export function createOtpChallenge({ email, otpCode, purpose = 'auth' }) {
   const cleanEmail = String(email || '').trim().toLowerCase();
   const cleanOtp = String(otpCode || '').trim();
+  const cleanPurpose = purpose === 'reset_password' ? 'reset_password' : 'auth';
   const nonce = crypto.randomBytes(12).toString('hex');
   const key = getSigningSecret();
   const otpHash = crypto
     .createHmac('sha256', key)
-    .update(`${cleanEmail}:${cleanOtp}:${nonce}`)
+    .update(`${cleanEmail}:${cleanOtp}:${cleanPurpose}:${nonce}`)
     .digest('hex');
 
   return signToken({
     typ: 'otp',
+    purpose: cleanPurpose,
     email: cleanEmail,
     nonce,
     otpHash,
@@ -166,24 +193,50 @@ export function createOtpChallenge({ email, otpCode }) {
   });
 }
 
-export function verifyOtpChallenge({ otpToken, email, otpCode }) {
+export function verifyOtpChallenge({ otpToken, email, otpCode, expectedPurpose = 'auth' }) {
   const payload = verifyToken(otpToken);
   if (!payload || payload.typ !== 'otp') {
     return { valid: false, error: 'OTP_EXPIRED_OR_INVALID' };
   }
   const cleanEmail = String(email || '').trim().toLowerCase();
   const cleanOtp = String(otpCode || '').trim();
+  const tokenPurpose = payload.purpose || 'auth';
+  if (expectedPurpose && tokenPurpose !== expectedPurpose) {
+    return { valid: false, error: 'OTP_PURPOSE_MISMATCH' };
+  }
   if (!cleanEmail || payload.email !== cleanEmail) {
     return { valid: false, error: 'OTP_EMAIL_MISMATCH' };
   }
   const key = getSigningSecret();
-  const expectedHash = crypto
-    .createHmac('sha256', key)
-    .update(`${cleanEmail}:${cleanOtp}:${payload.nonce}`)
-    .digest('hex');
+  // Support both new purpose-bound HMAC and legacy tokens issued before purpose was added
+  const expectedHash = payload.purpose
+    ? crypto.createHmac('sha256', key).update(`${cleanEmail}:${cleanOtp}:${tokenPurpose}:${payload.nonce}`).digest('hex')
+    : crypto.createHmac('sha256', key).update(`${cleanEmail}:${cleanOtp}:${payload.nonce}`).digest('hex');
 
   if (!timingSafeEqualHex(payload.otpHash, expectedHash)) {
     return { valid: false, error: 'INVALID_OTP_CODE' };
+  }
+  return { valid: true, email: cleanEmail, purpose: tokenPurpose };
+}
+
+export function createPasswordResetToken({ email }) {
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  return signToken({
+    typ: 'pwd_reset',
+    email: cleanEmail,
+    nonce: crypto.randomBytes(12).toString('hex'),
+    exp: Date.now() + PASSWORD_RESET_TTL_MS,
+  });
+}
+
+export function verifyPasswordResetToken({ resetToken, email }) {
+  const payload = verifyToken(resetToken);
+  if (!payload || payload.typ !== 'pwd_reset') {
+    return { valid: false, error: 'RESET_TOKEN_EXPIRED_OR_INVALID' };
+  }
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  if (!cleanEmail || payload.email !== cleanEmail) {
+    return { valid: false, error: 'RESET_TOKEN_EMAIL_MISMATCH' };
   }
   return { valid: true, email: cleanEmail };
 }

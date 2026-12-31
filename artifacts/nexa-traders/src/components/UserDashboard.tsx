@@ -34,7 +34,8 @@ import {
   Users,
   Share2,
   Calendar,
-  Gift
+  Gift,
+  KeyRound
 } from 'lucide-react';
 import {
   AreaChart,
@@ -1435,6 +1436,16 @@ export function UserDashboard() {
         {/* SIDEBAR FOOTER TELEMETRY CARD */}
         <div className="mt-6 pt-4 border-t border-[#303136] font-sans text-[11px] space-y-3">
           <div className="space-y-2">
+            <button
+              onClick={() => {
+                setSidebarOpen(false);
+                setLocation(`/forgot-password${userEmail ? `?email=${encodeURIComponent(userEmail)}` : ''}`);
+              }}
+              className="w-full flex items-center justify-center gap-2 rounded-lg border border-primary/40 bg-primary/10 py-2.5 text-xs font-semibold text-primary hover:bg-primary/20 transition-colors duration-200"
+              data-testid="button-dashboard-forgot-password"
+            >
+              <KeyRound size={14} /> Forgot / Reset Password
+            </button>
             <button
               onClick={handleLogout}
               className="w-full flex items-center justify-center gap-2 rounded-lg border border-[#F6465D]/40 bg-[#F6465D]/10 py-2.5 text-xs font-semibold text-[#F6465D] hover:bg-[#F6465D]/20 transition-colors duration-200"

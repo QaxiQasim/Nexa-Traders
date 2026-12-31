@@ -143,7 +143,7 @@ export function createSupabaseAdmin(options = {}) {
       return res.data[0];
     },
 
-    async upsertProfile({ email, fullName, sponsorEmail, sponsorCode }) {
+    async upsertProfile({ email, fullName, sponsorEmail, sponsorCode, passwordHash = null }) {
       const clean = String(email || '').trim().toLowerCase();
       if (!useServiceRole) {
         const result = await callPaymentRpc('upsert_profile', {
@@ -151,6 +151,7 @@ export function createSupabaseAdmin(options = {}) {
           full_name: fullName || clean.split('@')[0],
           sponsor_email: sponsorEmail || null,
           sponsor_code: sponsorCode || null,
+          password_hash: passwordHash || null,
         });
         if (!result?.ok || !result?.data) {
           throw new Error(`PROFILE_CREATE_FAILED_${result?.error || 'RPC'}`);
@@ -159,7 +160,15 @@ export function createSupabaseAdmin(options = {}) {
       }
 
       const existing = await this.getProfileByEmail(clean);
-      if (existing) return existing;
+      if (existing) {
+        if (passwordHash) {
+          const creds = await this.authGetCredentialsByEmail(clean);
+          if (creds && !creds.password_hash) {
+            await this.authUpdatePasswordHash(clean, passwordHash);
+          }
+        }
+        return existing;
+      }
 
       const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
       let code = 'NEXA';
@@ -174,13 +183,51 @@ export function createSupabaseAdmin(options = {}) {
           referral_code: code,
           sponsor_email: sponsorEmail || null,
           sponsor_code: sponsorCode || null,
+          password_hash: passwordHash || null,
           created_at: new Date().toISOString(),
         }),
       });
       if (!res.ok) {
         throw new Error(`PROFILE_CREATE_FAILED_${res.status}`);
       }
-      return Array.isArray(res.data) ? res.data[0] : res.data;
+      const created = Array.isArray(res.data) ? res.data[0] : res.data;
+      if (created && 'password_hash' in created) delete created.password_hash;
+      return created;
+    },
+
+    async authGetCredentialsByEmail(email) {
+      const clean = String(email || '').trim().toLowerCase();
+      if (!clean) return null;
+      if (!useServiceRole) {
+        const result = await callPaymentRpc('auth_get_credentials_by_email', { email: clean });
+        return result?.data || null;
+      }
+      const res = await requestServiceRole(
+        `/rest/v1/profiles?select=id,email,full_name,password_hash&email=ilike.${encodeURIComponent(clean)}&limit=1`,
+        { method: 'GET' }
+      );
+      if (!res.ok || !Array.isArray(res.data) || res.data.length === 0) return null;
+      return res.data[0];
+    },
+
+    async authUpdatePasswordHash(email, passwordHash) {
+      const clean = String(email || '').trim().toLowerCase();
+      if (!clean || !passwordHash) return { ok: false, error: 'MISSING_EMAIL_OR_PASSWORD_HASH' };
+      if (!useServiceRole) {
+        return await callPaymentRpc('auth_update_password_hash', {
+          email: clean,
+          password_hash: passwordHash,
+        });
+      }
+      const res = await requestServiceRole(`/rest/v1/profiles?email=ilike.${encodeURIComponent(clean)}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ password_hash: passwordHash }),
+      });
+      if (!res.ok) return { ok: false, error: `PASSWORD_UPDATE_FAILED_${res.status}` };
+      const row = Array.isArray(res.data) ? res.data[0] : res.data;
+      if (!row) return { ok: false, error: 'USER_PROFILE_NOT_FOUND' };
+      if ('password_hash' in row) delete row.password_hash;
+      return { ok: true, data: row };
     },
 
     async insertPendingDeposit(record) {

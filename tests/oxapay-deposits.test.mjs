@@ -11,7 +11,8 @@ import { createDepositCreateHandler } from '../api/deposits/create.js';
 import { createOxaPayWebhookHandler } from '../api/oxapay/webhook.js';
 import { verifyOxaPayHmac, redactSensitiveText } from '../api/_lib/oxapay.js';
 import { createSupabaseAdmin } from '../api/_lib/supabaseAdmin.js';
-import { verifyAdminCredentials } from '../api/_lib/auth.js';
+import { createOtpChallenge, hashPassword, verifyAdminCredentials, verifyPasswordHash } from '../api/_lib/auth.js';
+import { createVerifyOtpHandler } from '../api/auth/verify-otp.js';
 import { createPackageActivateHandler, getDirectReferralRate, resolveCanonicalPlan } from '../api/packages/activate.js';
 import { createDistributeDailyRoiHandler } from '../api/distribute-daily-roi.js';
 import { createHealthDbHandler } from '../api/health-db.js';
@@ -1271,5 +1272,111 @@ test('21. Tiered direct referral income: 7% for $100/$300/$500 and 10% for $1,00
     const src = fs.readFileSync(f, 'utf8');
     assert.equal(/10%\s*(direct|bonus|referral)/i.test(src), false, `Found exposed 10% referral text in ${f}`);
     assert.equal(/7%\s*(direct|bonus|referral)/i.test(src), false, `Found exposed 7% referral text in ${f}`);
+  }
+});
+
+test('22. Forgot Password & Password Auth: OTP purpose isolation, scrypt reset, old password rejected, new password works', async () => {
+  const prevSecret = process.env.SESSION_SECRET;
+  process.env.SESSION_SECRET = 'test-session-secret-for-password-reset-suite-123456';
+  try {
+    const userStore = new Map([
+      [
+        'alice@example.com',
+        {
+          id: '11111111-1111-4111-8111-111111111111',
+          email: 'alice@example.com',
+          full_name: 'Alice',
+          wallet_balance: 250,
+          referral_code: 'NEXA1234',
+          password_hash: hashPassword('OldPass123'),
+        },
+      ],
+      [
+        'legacy@example.com',
+        {
+          id: '33333333-3333-4333-8333-333333333333',
+          email: 'legacy@example.com',
+          full_name: 'Legacy User',
+          wallet_balance: 50,
+          referral_code: 'NEXA9999',
+          password_hash: null,
+        },
+      ],
+    ]);
+
+    const mockDb = {
+      async authGetCredentialsByEmail(email) {
+        return userStore.get(email.toLowerCase()) || null;
+      },
+      async authUpdatePasswordHash(email, newHash) {
+        const u = userStore.get(email.toLowerCase());
+        if (!u) return { ok: false, error: 'USER_PROFILE_NOT_FOUND' };
+        u.password_hash = newHash;
+        return { ok: true, data: { ...u, password_hash: undefined } };
+      },
+      async upsertProfile({ email, passwordHash }) {
+        const u = userStore.get(email.toLowerCase());
+        if (u && !u.password_hash && passwordHash) {
+          u.password_hash = passwordHash;
+        }
+        return u;
+      },
+    };
+
+    const handler = createVerifyOtpHandler({ supabaseAdmin: mockDb });
+    const sameOriginHeaders = { host: 'www.nexatraders.io', origin: 'https://www.nexatraders.io' };
+
+    // 22a. Wrong password rejected on check_login
+    const rWrong = createMockRes();
+    await handler({ method: 'POST', headers: sameOriginHeaders, body: { action: 'check_login', email: 'alice@example.com', password: 'WrongPassword' } }, rWrong);
+    assert.equal(rWrong.result.statusCode, 401);
+    assert.equal(rWrong.result.body.code, 'INVALID_PASSWORD');
+
+    // 22b. Correct old password passes check_login
+    const rOldOk = createMockRes();
+    await handler({ method: 'POST', headers: sameOriginHeaders, body: { action: 'check_login', email: 'alice@example.com', password: 'OldPass123' } }, rOldOk);
+    assert.equal(rOldOk.result.statusCode, 200);
+    assert.equal(rOldOk.result.body.ok, true);
+
+    // 22c. Login OTP token cannot be replayed for password reset
+    const loginOtpToken = createOtpChallenge({ email: 'alice@example.com', otpCode: '123456', purpose: 'auth' });
+    const rWrongPurpose = createMockRes();
+    await handler({ method: 'POST', headers: sameOriginHeaders, body: { action: 'verify_reset_otp', email: 'alice@example.com', otpCode: '123456', otpToken: loginOtpToken } }, rWrongPurpose);
+    assert.equal(rWrongPurpose.result.statusCode, 401);
+    assert.equal(rWrongPurpose.result.body.code, 'OTP_PURPOSE_MISMATCH');
+
+    // 22d. Valid reset_password OTP issues resetToken
+    const resetOtpToken = createOtpChallenge({ email: 'alice@example.com', otpCode: '654321', purpose: 'reset_password' });
+    const rResetOtpOk = createMockRes();
+    await handler({ method: 'POST', headers: sameOriginHeaders, body: { action: 'verify_reset_otp', email: 'alice@example.com', otpCode: '654321', otpToken: resetOtpToken } }, rResetOtpOk);
+    assert.equal(rResetOtpOk.result.statusCode, 200);
+    assert.equal(rResetOtpOk.result.body.ok, true);
+    const resetToken = rResetOtpOk.result.body.resetToken;
+    assert.ok(resetToken && resetToken.includes('.'));
+
+    // 22e. Update password using verified resetToken
+    const rUpdatePwd = createMockRes();
+    await handler({ method: 'POST', headers: sameOriginHeaders, body: { action: 'reset_password', email: 'alice@example.com', resetToken, newPassword: 'NewSecurePass99!' } }, rUpdatePwd);
+    assert.equal(rUpdatePwd.result.statusCode, 200);
+    assert.equal(rUpdatePwd.result.body.ok, true);
+    assert.equal(verifyPasswordHash('NewSecurePass99!', userStore.get('alice@example.com').password_hash), true);
+
+    // 22f. Old password is now REJECTED, and new password SUCCEEDS!
+    const rOldRejected = createMockRes();
+    await handler({ method: 'POST', headers: sameOriginHeaders, body: { action: 'check_login', email: 'alice@example.com', password: 'OldPass123' } }, rOldRejected);
+    assert.equal(rOldRejected.result.statusCode, 401);
+
+    const rNewAccepted = createMockRes();
+    await handler({ method: 'POST', headers: sameOriginHeaders, body: { action: 'check_login', email: 'alice@example.com', password: 'NewSecurePass99!' } }, rNewAccepted);
+    assert.equal(rNewAccepted.result.statusCode, 200);
+
+    // 22g. Legacy user without stored password_hash can still pass check_login and auto-migrates hash on OTP verify
+    const rLegacy = createMockRes();
+    await handler({ method: 'POST', headers: sameOriginHeaders, body: { action: 'check_login', email: 'legacy@example.com', password: 'LegacyFirstPass1' } }, rLegacy);
+    assert.equal(rLegacy.result.statusCode, 200);
+    assert.equal(rLegacy.result.body.legacy_password_migration, true);
+  } finally {
+    if (prevSecret === undefined) delete process.env.SESSION_SECRET;
+    else process.env.SESSION_SECRET = prevSecret;
   }
 });
